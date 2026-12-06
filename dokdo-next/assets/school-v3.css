@@ -472,3 +472,7 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
 .school-v3 .v3-together-text b{color:#B6D80C;font-family:"Barlow Condensed",GmarketSans,sans-serif;font-weight:700;font-size:1.125rem;letter-spacing:.05em}
 .school-v3 .v3-together-text span{font-size:.9375rem;word-break:keep-all}
 .school-v3 .v3-together-go{font-size:1.125rem;color:#B6D80C}
+/* #91 After an answer the sticky action bar must not sit on top of the explanation.
+   scrollIntoView() stops with the whole feedback card above the bar, and the bar is opaque so nothing shows through it. */
+.school-v3 .question-feedback{scroll-margin-bottom:164px}
+.school-v3 .question-actions:has(button:not([hidden])){background:#f8faf5}
