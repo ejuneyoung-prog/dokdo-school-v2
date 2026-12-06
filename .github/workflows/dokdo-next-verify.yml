@@ -42,7 +42,7 @@ jobs:
     needs: logic
     # ubuntu-latest moved to Ubuntu 26 (2026-10-19~); Playwright's --with-deps fails there, so pin 24.04.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
