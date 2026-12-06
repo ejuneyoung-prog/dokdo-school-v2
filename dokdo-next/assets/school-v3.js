@@ -138,6 +138,20 @@ document.addEventListener('dokdo:view',()=>{if(App.lesson||!$('view-learn').hidd
 document.addEventListener('dokdo:question',()=>{document.body.classList.add('v3-in-lesson');const q=App.lesson;const scope=$('v3-question-scope');scope.textContent=q?.item?.scope||'';scope.hidden=!scope.textContent;label('v3-question-guide','답이라고 생각하는 보기를 눌러 보세요.','Tap the answer you think is right.');$('v3-question-guide').hidden=!$('teaching').hidden;if(q)$('lesson').setAttribute('aria-label',copy('독도 이야기 · '+(q.index+1)+'번째 문제','Dokdo story · Question '+(q.index+1)));});
 document.addEventListener('dokdo:answered',()=>{$('v3-question-guide').hidden=true;});
 document.addEventListener('dokdo:result',()=>{document.body.classList.remove('v3-in-lesson');decorateResult();});
+// #92 Inside a lesson the browser's back button returns to the learning area instead of leaving the site.
+// One history entry with the same address is held per lesson, so shared links and QR targets do not change.
+let lessonBack=false,lessonBackSkip=false;
+const holdLessonBack=()=>{if(lessonBack||!App.lesson)return;try{history.pushState({dokdoLesson:1},'');lessonBack=true;}catch(e){}};
+document.addEventListener('dokdo:question',holdLessonBack);
+window.addEventListener('popstate',()=>{
+ if(lessonBackSkip){lessonBackSkip=false;return;}
+ if(!lessonBack)return;
+ lessonBack=false;
+ // Same question as the "학습 나가기" button. Declining keeps the lesson and holds the entry again.
+ if(App.view('home')===false)holdLessonBack();
+});
+// Leaving by a button drops the held entry so the next back press behaves as it did before.
+document.addEventListener('dokdo:view',()=>{if(!lessonBack||App.lesson||!$('lesson-result').hidden)return;lessonBack=false;try{if(history.state&&history.state.dokdoLesson){lessonBackSkip=true;history.back();}}catch(e){}});
 window.addEventListener('storage',e=>{if(e.key===G.KEY)refresh();});window.addEventListener('pageshow',refresh);
 entryArt();refresh();if(areaParams.get('profile')==='1')App.editProfile();
 })();
