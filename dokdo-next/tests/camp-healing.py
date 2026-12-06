@@ -458,7 +458,7 @@ def card(context, label):
 
 def fun(browser):
     """3호 ④ 돈 버는 재미와 B급 웃음: 팔면 동전이 튀고, 황당한 것은 '대박!', 몸개그는 웃기기만 하고 기록은 그대로."""
-    context = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
     use_three(context)
     weather(context, 0)
     context.add_init_script("if(!localStorage.getItem('dokdo-heal'))localStorage.setItem('dokdo-heal',JSON.stringify({c:50,t:50,gift:1,fish:{jari:2,hokdom:1},odd:{boot:1,hack:3}}))")
