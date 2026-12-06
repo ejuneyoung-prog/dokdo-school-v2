@@ -46,14 +46,14 @@ test('pulling pays the trap table, counts the pull, and drops the trap again; an
   a.equal(late.items.length, S.CAP - S.ESCAPE); a.equal(late.escaped, S.ESCAPE);
 });
 
-test('the raft needs both the level and the coins, costs coins only (total earned stays), and gives the boat', () => {
+test('the raft needs the coins (and the level, when one is set), costs coins only (total earned stays), and gives the boat', () => {
   const st = fresh(); st.c = S.RAFT.coin; st.t = 300;
   a.equal(S.canRaft(st, S.RAFT.lv - 1), false); a.equal(S.build(st, S.RAFT.lv - 1), false);
   st.c = S.RAFT.coin - 1; a.equal(S.canRaft(st, 9), false);
   st.c = S.RAFT.coin + 7; S.drop(st, 1000); a.equal(S.build(st, S.RAFT.lv), true);
   a.deepEqual([st.c, st.t, st.nb, st.sh, st.sT], [7, 300, 0, S.RAFT.stage, 0]);
   a.equal(S.build(st, 9), false); a.ok(st.c >= 0);
-  a.deepEqual([S.RAFT.lv, S.RAFT.stage], [2, 3]);
+  a.deepEqual([S.RAFT.lv, S.RAFT.stage], [1, 3]); // 12/06 결정: 첫 뗏목은 레벨 조건 없이 대황만
 });
 
 test('one thing at a time: drop, then fish while it fills, pull when full, raft as soon as possible', () => {
@@ -61,7 +61,7 @@ test('one thing at a time: drop, then fish while it fills, pull when full, raft 
   a.equal(S.next(st, 1, B + 1, T, 10), 'fish'); a.equal(S.next(st, 1, B + 1, T, 0), 'wait');
   a.equal(S.next(st, 1, one, T, 0), 'pull'); a.equal(S.next(st, 1, one, T, 3), 'fish');
   a.equal(S.next(st, 1, full, T, 10), 'pull');
-  st.c = S.RAFT.coin; a.equal(S.next(st, 1, full, T, 10), 'pull'); a.equal(S.next(st, S.RAFT.lv, full, T, 10), 'raft');
+  st.c = S.RAFT.coin - 1; a.equal(S.next(st, S.RAFT.lv, full, T, 10), 'pull'); st.c = S.RAFT.coin; a.equal(S.next(st, S.RAFT.lv, full, T, 10), 'raft'); a.equal(S.next(st, S.RAFT.lv - 1, full, T, 10), 'pull');
 });
 
 test('the camp page loads shore.js before healing.js and shore-ui.js before the guide, and sends nothing', () => {

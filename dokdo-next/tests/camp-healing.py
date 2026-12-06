@@ -893,8 +893,10 @@ def shore(browser):
         expect(page.locator('#toast')).to_contain_text('통발에서')
         after = heal_state(page)
         assert after['c'] - before.get('c', 0) >= 10 and after['sN'] == 1 and after['sT'] > 0 and after['nb'] == 1, (before, after)
+        # 대황이 뗏목 값에 못 미치면 다시 낚시하기(통발 값이 운에 따라 달라 대황을 정해 놓고 본다).
+        page.evaluate("(()=>{const s=DokdoHeal.state();s.c=100;DokdoHeal.keep()})()")
         expect(act).to_have_text('낚시하기')
-        # ④ 레벨과 대황이 모이면 뗏목 만들기. 값은 shore.js의 RAFT 하나.
+        # ④ 대황이 모이면 뗏목 만들기(12/06 결정: 레벨 조건 없음). 값은 shore.js의 RAFT 하나.
         raft = page.evaluate('DokdoHealShore.RAFT')
         page.evaluate("(()=>{const s=DokdoHeal.state();s.c=%d;s.hx=%d;DokdoHeal.keep()})()" % (raft['coin'] + 3, 60 * (raft['lv'] - 1) ** 2))
         expect(act).to_have_text('뗏목 만들기')

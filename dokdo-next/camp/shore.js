@@ -2,11 +2,11 @@
 // - 새 기록은 배 없이 동도 선착장에서 시작한다(nb=1). 이전부터 기록이 있던 사람은 nb 칸이 없어 배를 가진 그대로다.
 // - 해안 통발: 내려놓으면 CAP마리까지 한 마리씩 차오른다. 다 차는 데 걸리는 시간은 trap.js 값 그대로(처음 한 번 3분, 그 뒤 60분).
 //   꽉 찬 채 하루(ESCAPE_HOURS)가 지나면 ESCAPE마리가 빠져나간다(한 번만). 건지면 바로 대황이 되고 통발은 다시 내려놓인다.
-// - 첫 뗏목(통나무 뗏목, 사다리 3단계): 레벨 RAFT.lv 이상이고 대황 RAFT.coin이 있으면 만든다. 값은 예시이고 여기 한 곳만 고치면 된다.
+// - 첫 뗏목(통나무 뗏목, 사다리 3단계): 대황 RAFT.coin이 있으면 만든다(12/06 결정: 처음에는 짧게, 레벨 조건 없음 = RAFT.lv 1). 값은 여기 한 곳만 고치면 된다.
 // 저장 칸(dokdo-heal에 덧붙임): nb 배 없음(1), sT 해안 통발을 내려놓은 시각(ms, 0이면 없음), sN 해안 통발을 건진 횟수, sh 배 단계(3=통나무 뗏목).
 (function(root){
 'use strict';
-const CAP=5,ESCAPE=2,ESCAPE_HOURS=24,RAFT={lv:2,coin:120,stage:3,name:'통나무 뗏목'};
+const CAP=5,ESCAPE=2,ESCAPE_HOURS=24,RAFT={lv:1,coin:120,stage:3,name:'통나무 뗏목'};
 function tidy(st){for(const k of ['sT','sN','sh'])if(!Number.isFinite(st[k])||st[k]<0)st[k]=0;st.nb=st.nb===1?1:0;return st}
 const boatless=st=>st.nb===1;
 // 다 차는 데 걸리는 시간(ms). 이 브라우저에서 통발을 한 번도 건진 적이 없으면 짧게.
