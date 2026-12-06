@@ -472,3 +472,8 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
 .school-v3 .v3-together-text b{color:#B6D80C;font-family:"Barlow Condensed",GmarketSans,sans-serif;font-weight:700;font-size:1.125rem;letter-spacing:.05em}
 .school-v3 .v3-together-text span{font-size:.9375rem;word-break:keep-all}
 .school-v3 .v3-together-go{font-size:1.125rem;color:#B6D80C}
+/* #90 "계속하기" stays in reach while the optional profile fields scroll underneath it.
+   The notices themselves are untouched; any error message stays visible just above the button. */
+.school-v3 #age-form>.button[type=submit]{position:sticky;bottom:0;z-index:2;box-shadow:0 26px 0 0 #fff,0 -12px 12px 4px #ffffffe0}
+.school-v3 #age-form>.button[type=submit]~.fine{position:relative;z-index:3}
+.school-v3 #age-form>#age-error:not(:empty){position:sticky;bottom:66px;z-index:2;margin:0;padding:8px 0;background:#fff}
