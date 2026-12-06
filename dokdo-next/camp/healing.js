@@ -162,9 +162,9 @@ const placeJunk=j=>{const p=j.ring[Math.floor(Math.random()*j.ring.length)];j.x=
 const plan={auto:false,route:[]};let dragT=-9999;const go=(x,z,keep)=>{if(!keep)plan.route=[];me.tx=x;me.tz=z;plan.best=Infinity;plan.idle=0};
 const dest=(p,d)=>{const a=Math.atan2(p[0]-me.x,p[2]-me.z);let x=p[0]-Math.sin(a)*d,z=p[2]-Math.cos(a)*d;go(x,z)};
 let mode=null,auto=false,dusk=0;const autoB=$('#auto'),VB={camp:$('#v-camp'),sea:$('#v-sea'),stay:$('#v-stay'),dock:$('#v-dock')};
-const setAuto=v=>{auto=v;plan.auto=v;autoB.setAttribute('aria-pressed',v);if(v){leave();plan.route=[];plan.wide=0;plan.stuck=0;SAIL.next(me,plan,hit,ctr);dist=Math.max(dist,90);pitch=.22}else{plan.route=[]}};
+const setAuto=v=>{if(v&&st.nb===1&&!creator)return;/* 3호③ 배가 없으면 항해하지 않는다 */auto=v;plan.auto=v;autoB.setAttribute('aria-pressed',v);if(v){leave();plan.route=[];plan.wide=0;plan.stuck=0;SAIL.next(me,plan,hit,ctr);dist=Math.max(dist,90);pitch=.22}else{plan.route=[]}};
 function leave(){if(!mode)return;const m=mode;mode=null;$('#vr').hidden=true;VB[m].setAttribute('aria-pressed',false);me.b.userData.parts.forEach(o=>o.visible=true);if(m==='sea'||bowView){if(bowView)bowBtn.click()}dist=70;pitch=.2;yaw=me.r;dirty=true}
-function heal(m){walk.on=false;if(mode===m){leave();return}if(auto)setAuto(false);leave();me.tx=null;ring.visible=false;mode=m;VB[m].setAttribute('aria-pressed',true);dirty=true;mark();
+function heal(m){if(m==='sea'&&st.nb===1&&!creator){/* 3호③ 배가 없으면 바다 대신 동도 선착장 */if(mode!=='dock')heal('dock');toast('뗏목을 만들면 바다로 나갈 수 있어요');return}walk.on=false;if(mode===m){leave();return}if(auto)setAuto(false);leave();me.tx=null;ring.visible=false;mode=m;VB[m].setAttribute('aria-pressed',true);dirty=true;mark();
  if(m==='sea'){if(me.z<640||Math.abs(me.x)>400){me.x=-60;me.z=900}me.r=0;setAuto(true);return}// 11/20: 바다로 나가면 어떤 길이든 자동 항해로 독도를 돈다(뱃머리 시점은 항해 메뉴에서)
  me.b.userData.parts.forEach(o=>o.visible=false);if(bowView)bowBtn.click();me.b.userData.parts.forEach(o=>o.visible=false);me.b.userData.rig.forEach(o=>{if(o===me.b.userData.who)o.visible=true});const t=SEAT[m];yaw=Math.atan2(t.x-t.lx,t.z-t.lz)+(m==='stay'?.28:m==='dock'?-.78:0);pitch=m==='camp'?.14:m==='dock'?.28:.16;dist=m==='camp'?27:m==='dock'?60:14.5;if(m==='dock'&&DK){const q=seatOf('dock',1);Object.assign(walk,{on:true,x:q.x,z:q.z,tx:null,r:Math.atan2(q.x-quay.lx,q.z-quay.lz)});if(!walk.tip){walk.tip=1;hint.textContent='선착장 바닥을 누르면 걸어가요 · 끌면 둘러보기 · 오른쪽 +/−로 가까이·멀리'}/* 알림(toast)과 겹치지 않게 처음 도움말 글로 안내 */}}// 선착장(11/20): 선장은 작게, 바다와 서도·바위가 보이게 비스듬히 멀리서
 const mark=()=>{$('#vr').hidden=!isSeat(mode)};autoB.onclick=()=>setAuto(!auto);VB.camp.onclick=()=>tryGo('camp');VB.sea.onclick=()=>heal('sea');VB.stay.onclick=()=>tryGo('stay');VB.dock.onclick=()=>tryGo('dock');
@@ -200,7 +200,7 @@ const QZ=[
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date());
 const WK='dokdo-heal',fresh=!load(WK);let st={c:0,t:0,own:0,on:0,pass:0,seen:[],qD:'',qN:0,rD:'',rN:0};try{Object.assign(st,JSON.parse(load(WK)||'{}'))}catch(e){}if(!Array.isArray(st.seen))st.seen=[];for(const k of ['c','t','own','on','pass','qN','rN'])if(!Number.isFinite(st[k]))st[k]=0;
 // 2·3단계: 레벨(스쿨 경험치 + 힐링 경험치), 낚시·교환소·요리, 바다 쓰레기 줍기. 계산은 heal-econ.js에 있다.
-const EC=window.DokdoHealEcon,FD=window.DokdoFishing;EC.tidy(st);if(fresh)st.gd=2;// 11/20: 처음 만든 기록만 사용 설명서 대기(2). 옛 기록(0)에는 띄우지 않는다.
+const EC=window.DokdoHealEcon,FD=window.DokdoFishing;EC.tidy(st);if(fresh){st.gd=2;st.nb=1/* 3호③ 새 기록은 배 없이 동도에서 시작(shore.js). 옛 기록은 nb 칸이 없어 배를 가진 그대로 */}// 11/20: 처음 만든 기록만 사용 설명서 대기(2). 옛 기록(0)에는 띄우지 않는다.
 const FISH=FD?EC.pool(FD.SP,FD.starsOf):[];
 let lvAt=0,lvHx=-1,lvV=null;const LV=()=>{const n=Date.now();if(!lvV||n-lvAt>1000||lvHx!==st.hx){lvV=EC.level(st,EC.schoolXp(load('dokdo-korea-school-cinematic-v1')));lvAt=n;lvHx=st.hx}return lvV};
 // 받침에 맞춰 조사를 고른다(은/는, 이/가, 을/를).
@@ -257,13 +257,13 @@ function fightLoop(t){if(fishS!==3||!fight)return;if(deck.hidden||dTab!=='f'){fi
 addEventListener('keydown',e=>{if(fishS===3&&(e.key===' '||e.key==='Enter')&&e.target.tagName!=='INPUT'){e.preventDefault();fightTap=true}});
 function df(){const L=LV(),d=today();EC.roll(st,d);const head=el('div','lvl'),bar=el('div','lvbar'),fill=el('i');head.append(el('b','','Lv '+L.L),el('span','','경험치 '+L.xp.toLocaleString('ko-KR')+' / '+L.next.toLocaleString('ko-KR')+' · Lv'+(L.L+1)+'까지'));fill.style.width=Math.min(100,(L.xp-L.cur)/Math.max(1,L.next-L.cur)*100)+'%';bar.append(fill);
  dBody.append(head,bar,el('p','mute','오늘 놀이 경험치 '+st.xG+'/'+EC.CAP.game+' · 바다 쓰레기 줍기 '+st.xC+'/'+EC.CAP.clean+'. 배움터에서 받은 경험치도 레벨에 들어갑니다.'));
- const left=EC.catchesLeft(st,d),seat=isSeat(mode),cast=el('button','cast',fishS===3?'당기기!':fishS===2?'! 지금 당기기':fishS===1?'찌를 보는 중…':'낚싯줄 던지기');if(fishS===2)cast.classList.add('bite');
- if(!FISH.length||(!left&&!fishS)||seat)cast.disabled=true;
- cast.onclick=()=>{if(fishS===3){fightTap=true;return}if(seat){toast('낚시는 배에서 합니다 · 쉼터 메뉴의 바다에서 보기');return}if(fishS===1){clearTimeout(fishT);fishS=0;toast('너무 일찍 당겼습니다');dview();return}
+ const left=EC.catchesLeft(st,d),seat=isSeat(mode),fseat=seat&&mode!=='dock'/* 3호③ 동도 선착장(연안)에서도 낚시 */,cast=el('button','cast',fishS===3?'당기기!':fishS===2?'! 지금 당기기':fishS===1?'찌를 보는 중…':'낚싯줄 던지기');if(fishS===2)cast.classList.add('bite');
+ if(!FISH.length||(!left&&!fishS)||fseat)cast.disabled=true;
+ cast.onclick=()=>{if(fishS===3){fightTap=true;return}if(fseat){toast('낚시는 배나 동도 선착장에서 합니다');return}if(fishS===1){clearTimeout(fishT);fishS=0;toast('너무 일찍 당겼습니다');dview();return}
   if(fishS===2){clearTimeout(fishT);fishS=3;fightF=EC.pick(FISH,Math.random());fight=FD.startFight(fightF,100,false);fightHook=100;fightLast=0;fightTap=false;dview();requestAnimationFrame(fightLoop);return}
   startAudio();fishS=1;dview();const redraw=()=>{if(!deck.hidden&&dTab==='f')dview()};fishT=setTimeout(()=>{fishS=2;redraw();fishT=setTimeout(()=>{fishS=0;toast('놓쳤습니다 · 다시 던져 보세요');redraw()},1300)},7000+Math.random()*6000)};// 11/20 교수님: 입질까지 10초쯤 기다리게(7~13초)
- if(fishS===3&&fight){const bar=el('div','fbar'),z=el('i','fzone'),b=el('b','fball');z.id='fb-zone';b.id='fb-ball';bar.append(z,b);const inf=el('p','mute','맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+FD.LIVES);inf.id='fb-info';dBody.append(el('p','mute',(fightF.kind==='weed'?'걸렸어요! ':'물었어요! ')+'공이 라임 칸에 들어올 때 당기기를 누르세요.'),bar,inf,cast)}else dBody.append(el('p','mute',seat?'낚시는 배에서 합니다. 쉼터 메뉴의 \'바다에서 보기\'로 돌아가세요.':left?'낚시 · 오늘 '+left+'마리 더 낚을 수 있습니다. 찌에 !가 뜨면 누르세요.':'오늘 낚시는 다 했습니다. 내일 다시 낚을 수 있습니다.'),cast);
- if(TC){const lf=trapLeft(),tb=el('button','trapb',lf<0?'통발 던지기':lf>0?'통발 기다리는 중 '+mmss(lf):'통발 건지기');tb.id='trap-btn';if(lf>0||(lf<0&&seat))tb.disabled=true;
+ if(fishS===3&&fight){const bar=el('div','fbar'),z=el('i','fzone'),b=el('b','fball');z.id='fb-zone';b.id='fb-ball';bar.append(z,b);const inf=el('p','mute','맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+FD.LIVES);inf.id='fb-info';dBody.append(el('p','mute',(fightF.kind==='weed'?'걸렸어요! ':'물었어요! ')+'공이 라임 칸에 들어올 때 당기기를 누르세요.'),bar,inf,cast)}else dBody.append(el('p','mute',fseat?'낚시는 배나 동도 선착장에서 합니다.':left?'낚시 · 오늘 '+left+'마리 더 낚을 수 있습니다. 찌에 !가 뜨면 누르세요.':'오늘 낚시는 다 했습니다. 내일 다시 낚을 수 있습니다.'),cast);
+ if(TC&&st.nb!==1/* 3호③ 배가 없는 동안의 통발은 아래 라임 단추가 맡는다 */){const lf=trapLeft(),tb=el('button','trapb',lf<0?'통발 던지기':lf>0?'통발 기다리는 중 '+mmss(lf):'통발 건지기');tb.id='trap-btn';if(lf>0||(lf<0&&seat))tb.disabled=true;
   tb.onclick=()=>{const now=trapLeft();if(now<0){if(isSeat(mode)){toast('통발은 배에서 던집니다');return}st.tpAt=Date.now();st.tpX=me.x;st.tpZ=me.z;trapSaid=0;keep();trapPaint();toast('통발을 던졌습니다 · '+Math.round(trapWait()/60000)+'분 뒤에 건질 수 있어요');dview();return}
    if(now===0){let r=Math.random(),c=TC.CATCH[TC.CATCH.length-1];for(const x of TC.CATCH){r-=x.p;if(r<0){c=x;break}}const k=TRAP_COIN[c.id]||2;st.c+=k;st.t+=k;st.tpN=(st.tpN|0)+1;st.tpAt=0;keep();trapPaint();chime();toast('통발에서 '+(c.rare?'★ ':'')+c.name+' · 대황 +'+k);dview()}};
   dBody.append(el('p','mute',lf<0?(seat?'통발 · 배에서 던지고 ':'통발 · 지금 이 바다에 던지고 ')+Math.round(trapWait()/60000)+'분 뒤에 건집니다. 독도새우·문어가 들어요.':lf>0?'통발 · 기다리는 동안 낚시나 항해를 즐기세요. 다 차면 알려 드려요.':'통발 · 다 찼습니다. 건져 보세요.'),tb,el('p','mute','출처: 독도새우 — 서울신문 2017(대부분 통발로 잡음), 문어 — 매일신문 2009(독도 근해 통발 전언, 근거 약함).'))}
@@ -366,12 +366,12 @@ const enter=m=>{startAudio();$('#enter').hidden=true;if(!tryGo(m))heal('sea');hi
 // '메뉴'를 누르면 목표 게이지·소리 크기·시각·날씨·안내와 원래 메뉴 줄(쉼터·항해·인사·대황·풍경만 보기)이 열린다.
 const act=$('#act'),more=$('#more'),mTop=$('#m-top'),menuRow=$('#menu');let actAt=0;
 // 글자가 바뀐 뒤 0.8초는 누름을 무시한다(두 번 눌러 '배 타고 바다로' 다음 '낚시하기'까지 눌리지 않게).
-function actUI(){const x=isSeat(mode)?'배 타고 바다로':'낚시하기';if(act.textContent!==x){act.textContent=x;actAt=Date.now()}}
+function actUI(){const SH=window.DokdoShoreUI,x=(SH&&SH.label())||/* 3호③ 배가 없는 동안의 할 일 */(isSeat(mode)?'배 타고 바다로':'낚시하기');if(act.textContent!==x){act.textContent=x;actAt=Date.now()}}
 // 배 타고 바다로: 선착장을 떠나 배에 오르고, 자동 항해로 독도를 돈다. 바다를 누르면 자동 항해를 끄고 그쪽으로 간다.
 // 배는 앉아 있던 자리(선착장 등) 바로 옆 바다에서 떠난다(11/20 레드팀: 먼 바다로 순간 이동하던 것). 자리에서 가장 가까운 물(섬·접안시설에 닿지 않는 곳)에
 // 배를 두고 섬 바깥쪽을 보게 한다. 자동 항해는 그 자리에서 각도가 가장 가까운 바퀴 점부터 이어 돈다(sail.js orbit).
 function launch(){if(!isSeat(mode))return;const p=me.b.position;for(let r=0;r<=480;r+=6)for(let k=0;k<36;k++){const a=k/36*Math.PI*2,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(!hit(x,z)){me.x=x;me.z=z;me.r=Math.atan2(ctr[0]-x,ctr[1]-z);me.tx=null;return}}}
-act.onclick=()=>{if(Date.now()-actAt<800)return;if(isSeat(mode)){launch();setAuto(true);if(st.gd!==2)toast('배가 저절로 독도를 돕니다 · 바다를 누르면 그쪽으로')}else openDeck('f');actUI()};
+act.onclick=()=>{if(Date.now()-actAt<800)return;if(window.DokdoShoreUI&&DokdoShoreUI.act()){actUI();return}/* 3호③ */if(isSeat(mode)){launch();setAuto(true);if(st.gd!==2)toast('배가 저절로 독도를 돕니다 · 바다를 누르면 그쪽으로')}else openDeck('f');actUI()};
 function setMore(v){mTop.hidden=menuRow.hidden=!v;more.setAttribute('aria-expanded',v);if(!v&&tabNow)setTab(tabNow);pad()}
 more.onclick=()=>setMore(menuRow.hidden);
 new MutationObserver(actUI).observe($('#dock'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']});actUI();
@@ -405,6 +405,9 @@ Object.assign(window.DokdoHeal,{
  level:()=>LV(),
  today:()=>{const d=today(),left=EC.catchesLeft(st,d);return{coins:st.c,left,xG:st.xG,capG:EC.CAP.game,xC:st.xC,capC:EC.CAP.clean,look:st.rD===d?st.rN:0,capL:10}}});
 // ── 합치기 2단계 끝 ──
+// ── 3호 ③ 동도 시작·해안 통발·첫 뗏목(shore-ui.js)이 쓰는 창구 ──
+Object.assign(window.DokdoHeal,{heal,hit,openDeck:k=>openDeck(k),actUI,chime,pad:()=>pad()});
+// ── 3호 ③ 끝 ──
 // ── 11/20 합치기 3단계: 태극기 게양·흔들기·외침판(wave.js)이 쓰는 창구. 새 기록 칸은 shout-core.js가 고쳐 읽고, 저장은 원래 keep()으로 한다. ──
 Object.assign(window.DokdoHeal,{
  three:()=>({T,scene:s,boat:me.b,quay}),mode:()=>mode,

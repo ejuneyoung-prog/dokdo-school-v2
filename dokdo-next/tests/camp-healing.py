@@ -40,7 +40,10 @@ def seal(browser):
     """이 브라우저로 여는 모든 창에서 운영 저장소와 분석으로 가는 길을 막습니다. 나중에 건 경로가 먼저 처리됩니다."""
     opened = browser.new_context
     def new_context(**options):
+        newcomer = options.pop('newcomer', False)
         context = opened(**options)
+        if not newcomer:
+            context.add_init_script(BOAT)
         context.route('**/*', guard)
         context.route('**/assets/site-config.js', lambda r: r.fulfill(body=unconfigured(), content_type='text/javascript'))
         sealed.append(context)
@@ -48,6 +51,10 @@ def seal(browser):
     browser.new_context = new_context
 
 sealed = []
+# 3호 ③부터 이 브라우저에서 처음 만든 기록은 배 없이 시작한다. 아래 기존 검사들은 배가 있는 흐름을 보므로,
+# 기록이 없을 때 '배가 있고 사용 설명서가 대기 중인 기록'(③ 이전의 새 기록과 같은 상태)을 넣어 둔다.
+# 진짜 처음 온 사람의 흐름은 shore()가 newcomer=True로 본다.
+BOAT = "try{if(!localStorage.getItem('dokdo-heal'))localStorage.setItem('dokdo-heal','{\"gd\":2}')}catch(e){}"
 
 def use_three(context):
     if three:
@@ -823,6 +830,118 @@ def flagday(browser):
     context.close()
     print('ok flag once a day (toast only), kept days never drop, 20 counted then voice goes on, board ×n, nickname+flag bubble')
 
+def shore(browser):
+    """3호 ③ 처음 온 사람: 배 없이 동도 선착장에서 시작 → 통발 내려놓기 → 차는 동안 낚시 → 건지기 → 뗏목 만들기 → 바다로."""
+    for label, size in [('phone', {'width': 390, 'height': 844}), ('wide', {'width': 667, 'height': 375})]:
+        context = browser.new_context(viewport=size, has_touch=True, is_mobile=True, device_scale_factor=2, newcomer=True)
+        use_three(context)
+        weather(context, 0)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(base + '/camp/')
+        # 입구: 바다에서 시작하는 길은 배가 생길 때까지 나오지 않는다.
+        page.locator('#e-more').click()
+        expect(page.locator('#start')).to_be_hidden()
+        expect(page.locator('#e-stay')).to_be_visible()
+        page.locator('#e-go').click()
+        act, note = page.locator('#act'), page.locator('#shore-note')
+        expect(act).to_have_text('통발 내려놓기')
+        expect(note).to_be_visible()
+        expect(note).to_contain_text('뗏목까지')
+        assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('#shore-note')).fontSize)") >= 14
+        assert page.evaluate("document.body.classList.contains('noboat')")
+        assert heal_state(page).get('nb') == 1
+        # 사용 설명서도 같은 일을 짚는다.
+        until(page, "!!document.querySelector('#guide')&&!document.querySelector('#guide').hidden", timeout=5000)
+        expect(page.locator('#g-say')).to_have_text('먼저 바닷가에 통발을 내려놓아요')
+        # 아래 판이 화면을 다 덮지 않고, 라임 단추가 화면 안에 있다.
+        fit = page.evaluate("(()=>{const d=document.querySelector('#dock').getBoundingClientRect(),a=document.querySelector('#act').getBoundingClientRect();return{dock:d.height/innerHeight,in:a.top>=0&&a.bottom<=innerHeight&&a.left>=0&&a.right<=innerWidth,over:document.documentElement.scrollWidth>innerWidth}})()")
+        assert fit['dock'] < .5 and fit['in'] and not fit['over'], (label, fit)
+        # 배가 없으면 바다로 나가는 길이 없다: 항해 메뉴·바다에서 보기가 숨고, 불러도 선착장에 머문다.
+        menu(page)
+        expect(page.locator('#t-sail')).to_be_hidden()
+        page.locator('#t-rest').click()
+        expect(page.locator('#v-sea')).to_be_hidden()
+        expect(page.locator('#v-dock')).to_be_visible()
+        menu(page, False)
+        page.evaluate("DokdoHeal.heal('sea')")
+        assert page.evaluate('DokdoHeal.mode()') == 'dock'
+        # ① 통발 내려놓기 → 차는 동안에는 낚시하기.
+        page.wait_for_timeout(900)
+        act.click()
+        expect(act).to_have_text('낚시하기')
+        expect(note).to_contain_text('통발 0/5')
+        assert heal_state(page).get('sT', 0) > 0
+        expect(page.locator('#g-say')).to_have_text('통발이 차는 동안 낚시를 해요')
+        # ② 선착장에서도 낚시가 된다.
+        page.wait_for_timeout(900)
+        act.click()
+        expect(page.locator('#deck')).to_be_visible()
+        expect(page.locator('#d-body .cast')).to_be_enabled()
+        assert page.locator('#trap-btn').count() == 0
+        page.locator('#d-close').click()
+        # ③ 한 마리씩 차오른다(첫 통발은 3분). 시간을 당겨 본다.
+        page.evaluate("DokdoHeal.state().sT-=40000")
+        expect(note).to_contain_text('통발 1/5')
+        page.evaluate("DokdoHeal.state().sT-=180000")
+        expect(act).to_have_text('통발 건지기')
+        expect(note).to_contain_text('통발 5/5')
+        before = heal_state(page)
+        page.wait_for_timeout(900)
+        act.click()
+        expect(page.locator('#toast')).to_contain_text('통발에서')
+        after = heal_state(page)
+        assert after['c'] - before.get('c', 0) >= 10 and after['sN'] == 1 and after['sT'] > 0 and after['nb'] == 1, (before, after)
+        expect(act).to_have_text('낚시하기')
+        # ④ 레벨과 대황이 모이면 뗏목 만들기. 값은 shore.js의 RAFT 하나.
+        raft = page.evaluate('DokdoHealShore.RAFT')
+        page.evaluate("(()=>{const s=DokdoHeal.state();s.c=%d;s.hx=%d;DokdoHeal.keep()})()" % (raft['coin'] + 3, 60 * (raft['lv'] - 1) ** 2))
+        expect(act).to_have_text('뗏목 만들기')
+        page.wait_for_timeout(900)
+        act.click()
+        expect(page.locator('#toast')).to_contain_text('통나무 뗏목')
+        got = heal_state(page)
+        assert got['nb'] == 0 and got['sh'] == raft['stage'] and got['c'] == 3 and got['sT'] == 0, got
+        expect(note).to_be_hidden()
+        assert not page.evaluate("document.body.classList.contains('noboat')")
+        # ⑤ 이제 원래 흐름: 배 타고 바다로 → 자동 항해.
+        expect(act).to_have_text('배 타고 바다로')
+        expect(page.locator('#g-say')).to_have_text('배에 올라 바다로 나가요')
+        page.wait_for_timeout(900)
+        act.click()
+        expect(act).to_have_text('낚시하기')
+        assert page.evaluate('DokdoHeal.mode()') is None
+        at = page.evaluate('DokdoHeal.boat()')
+        until(page, "(()=>{const q=DokdoHeal.boat();return Math.hypot(q.x-(%f),q.z-(%f))>3})()" % (at['x'], at['z']), timeout=20000)
+        # 다시 들어와도 뗏목은 그대로이고 바다에서 시작하는 길이 열린다.
+        page.reload()
+        page.locator('#e-more').click()
+        expect(page.locator('#start')).to_be_visible()
+        page.locator('#e-go').click()
+        expect(act).to_have_text('배 타고 바다로')
+        assert heal_state(page)['sh'] == raft['stage']
+        assert not errors, errors
+        context.close()
+    # 이전부터 기록이 있던 사람은 배를 가진 그대로다(nb 칸이 생기지 않는다).
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, newcomer=True)
+    use_three(context)
+    weather(context, 0)
+    context.add_init_script("if(!localStorage.getItem('dokdo-heal'))localStorage.setItem('dokdo-heal',JSON.stringify({c:7,t:7,gift:1,tpN:2}))")
+    page = context.new_page()
+    page.goto(base + '/camp/')
+    page.locator('#e-go').click()
+    expect(page.locator('#act')).to_have_text('배 타고 바다로')
+    expect(page.locator('#shore-note')).to_be_hidden()
+    page.wait_for_timeout(900)
+    page.locator('#act').click()
+    expect(page.locator('#act')).to_have_text('낚시하기')
+    old = heal_state(page)
+    assert 'nb' not in old or old['nb'] == 0, old
+    assert old['c'] >= 7 and old['tpN'] == 2, old
+    context.close()
+    print('ok newcomer: no boat, shore trap fills, raft, then the sea; old records keep the boat')
+
 def faces(browser):
     """선장 얼굴: 배 색(hue)을 씨앗으로 늘 같은 얼굴, 씨앗이 다르면 다른 얼굴. 팔다리. 움직임 줄이기면 껑충 뛰지 않는다."""
     seen = {}
@@ -953,6 +1072,7 @@ try:
         rain(browser)
         sizes(browser)
         board(browser)
+        shore(browser)
         flagday(browser)
         faces(browser)
         shout_fit(browser)
