@@ -244,7 +244,8 @@ let fishS=0,fishT=0,fight=null,fightF=null,fightTap=false,fightHook=100,fightLas
 // 낚시 손맛(11/20 교수님: 너무 쉽다 · 기존 낚시 놀이처럼 막대에서 공 멈추기 · 가끔 놓치게 · 복잡하지 않게).
 // 입질에 당기면 막대가 나온다. 공이 라임 칸에 있을 때 '당기기'(또는 스페이스). 별이 많을수록 칸이 좁고 빠르고 여러 번 맞혀야 한다. 세 번 빗나가면 줄이 끊어진다.
 // 규칙과 숫자는 낚시 놀이(../assets/fishing.js의 startFight·fightStep·BAR·SPEED·NEED·LIVES)를 그대로 쓴다.
-function landFish(f){const before=LV().L,r=EC.land(st,f,today());if(r){if(r.coin){st.c+=r.coin;st.t+=r.coin}keep();chime();toast((f.kind==='weed'?jo(f.name,'을','를')+' 땄습니다':f.name+' ★'+f.star)+(r.coin?' · 대황 +'+r.coin:'')+' · '+(r.xp?'경험치 +'+r.xp:'오늘 놀이 경험치는 다 채웠습니다'));grew(before)}}
+const fun=(k,d)=>dispatchEvent(new CustomEvent('dokdo-heal-fun',{detail:Object.assign({k},d)}));/* 3호④ 연출(fun-ui.js)에 일어난 일을 알린다 */
+function landFish(f){const before=LV().L,r=EC.land(st,f,today());if(r){fun('land',{star:f.star});if(r.coin){st.c+=r.coin;st.t+=r.coin}keep();chime();toast((f.kind==='weed'?jo(f.name,'을','를')+' 땄습니다':f.name+' ★'+f.star)+(r.coin?' · 대황 +'+r.coin:'')+' · '+(r.xp?'경험치 +'+r.xp:'오늘 놀이 경험치는 다 채웠습니다'));grew(before)}}
 function fightLoop(t){if(fishS!==3||!fight)return;if(deck.hidden||dTab!=='f'){fishS=0;fight=null;toast('낚싯줄을 거두었습니다');return}
  const dt=fightLast?Math.min(.05,(t-fightLast)/1000):0;fightLast=t;const r=FD.fightStep(fight,fightF,fightHook,fightTap,dt);fightTap=false;fightHook=r.hookY;
  const ball=document.getElementById('fb-ball'),zone=document.getElementById('fb-zone'),info=document.getElementById('fb-info');
@@ -252,7 +253,7 @@ function fightLoop(t){if(fishS!==3||!fight)return;if(deck.hidden||dTab!=='f'){fi
  if(zone){zone.style.left=((fight.zone-fight.zw/2)*100)+'%';zone.style.width=(fight.zw*100)+'%'}
  if(info)info.textContent='맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+FD.LIVES;
  if(r.outcome==='landed'){const f=fightF;fishS=0;fight=null;landFish(f);dview();return}
- if(r.outcome==='snapped'){fishS=0;fight=null;toast('줄이 끊어졌습니다 · 놓쳤어요');dview();return}
+ if(r.outcome==='snapped'){fishS=0;fight=null;toast('줄이 끊어졌습니다 · 놓쳤어요');fun('snap');dview();return}
  requestAnimationFrame(fightLoop)}
 addEventListener('keydown',e=>{if(fishS===3&&(e.key===' '||e.key==='Enter')&&e.target.tagName!=='INPUT'){e.preventDefault();fightTap=true}});
 function df(){const L=LV(),d=today();EC.roll(st,d);const head=el('div','lvl'),bar=el('div','lvbar'),fill=el('i');head.append(el('b','','Lv '+L.L),el('span','','경험치 '+L.xp.toLocaleString('ko-KR')+' / '+L.next.toLocaleString('ko-KR')+' · Lv'+(L.L+1)+'까지'));fill.style.width=Math.min(100,(L.xp-L.cur)/Math.max(1,L.next-L.cur)*100)+'%';bar.append(fill);
@@ -265,13 +266,14 @@ function df(){const L=LV(),d=today();EC.roll(st,d);const head=el('div','lvl'),ba
  if(fishS===3&&fight){const bar=el('div','fbar'),z=el('i','fzone'),b=el('b','fball');z.id='fb-zone';b.id='fb-ball';bar.append(z,b);const inf=el('p','mute','맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+FD.LIVES);inf.id='fb-info';dBody.append(el('p','mute',(fightF.kind==='weed'?'걸렸어요! ':'물었어요! ')+'공이 라임 칸에 들어올 때 당기기를 누르세요.'),bar,inf,cast)}else dBody.append(el('p','mute',seat?'낚시는 배에서 합니다. 쉼터 메뉴의 \'바다에서 보기\'로 돌아가세요.':left?'낚시 · 오늘 '+left+'마리 더 낚을 수 있습니다. 찌에 !가 뜨면 누르세요.':'오늘 낚시는 다 했습니다. 내일 다시 낚을 수 있습니다.'),cast);
  if(TC){const lf=trapLeft(),tb=el('button','trapb',lf<0?'통발 던지기':lf>0?'통발 기다리는 중 '+mmss(lf):'통발 건지기');tb.id='trap-btn';if(lf>0||(lf<0&&seat))tb.disabled=true;
   tb.onclick=()=>{const now=trapLeft();if(now<0){if(isSeat(mode)){toast('통발은 배에서 던집니다');return}st.tpAt=Date.now();st.tpX=me.x;st.tpZ=me.z;trapSaid=0;keep();trapPaint();toast('통발을 던졌습니다 · '+Math.round(trapWait()/60000)+'분 뒤에 건질 수 있어요');dview();return}
-   if(now===0){let r=Math.random(),c=TC.CATCH[TC.CATCH.length-1];for(const x of TC.CATCH){r-=x.p;if(r<0){c=x;break}}const k=TRAP_COIN[c.id]||2;st.c+=k;st.t+=k;st.tpN=(st.tpN|0)+1;st.tpAt=0;keep();trapPaint();chime();toast('통발에서 '+(c.rare?'★ ':'')+c.name+' · 대황 +'+k);dview()}};
+   if(now===0){let r=Math.random(),c=TC.CATCH[TC.CATCH.length-1];for(const x of TC.CATCH){r-=x.p;if(r<0){c=x;break}}const k=TRAP_COIN[c.id]||2;st.c+=k;st.t+=k;st.tpN=(st.tpN|0)+1;st.tpAt=0;keep();trapPaint();chime();toast('통발에서 '+(c.rare?'★ ':'')+c.name+' · 대황 +'+k);fun('trap',{id:c.id});dview()}};
   dBody.append(el('p','mute',lf<0?(seat?'통발 · 배에서 던지고 ':'통발 · 지금 이 바다에 던지고 ')+Math.round(trapWait()/60000)+'분 뒤에 건집니다. 독도새우·문어가 들어요.':lf>0?'통발 · 기다리는 동안 낚시나 항해를 즐기세요. 다 차면 알려 드려요.':'통발 · 다 찼습니다. 건져 보세요.'),tb,el('p','mute','출처: 독도새우 — 서울신문 2017(대부분 통발로 잡음), 문어 — 매일신문 2009(독도 근해 통발 전언, 근거 약함).'))}
  const have=FISH.filter(f=>st.fish[f.id]>0),here=EC.COOK_AT.includes(mode),fire=st.own&64?1:0,dishes=EC.menu(fire),full=st.xG>=EC.CAP.game;
  dBody.append(el('p','mute',have.length?'교환소 · 물고기를 대황으로 바꿉니다'+(here?'. 이 자리에서는 요리해 먹을 수 있습니다.':'. 요리는 동도 선착장이나 동도 정상 캠핑 자리에서 합니다.'):'교환소 · 낚은 물고기를 대황으로 바꾸거나, 동도 선착장·캠핑 자리에서 요리해 먹을 수 있습니다.'));
- have.forEach(f=>{const r=el('div','item'),sp=el('span'),n=st.fish[f.id];sp.append(el('b','',f.name+(f.kind==='weed'?'':' ★'+f.star)),el('small','',n+EC.unit(f)));const box=el('span','acts'),sell=el('button','','대황 '+(EC.SELL[f.star]||1));sell.onclick=()=>{const k=EC.sell(st,f);if(k)gain(k,f.name+' 교환');dview()};box.append(sell);
+ have.forEach(f=>{const r=el('div','item'),sp=el('span'),n=st.fish[f.id];sp.append(el('b','',f.name+(f.kind==='weed'?'':' ★'+f.star)),el('small','',n+EC.unit(f)));const box=el('span','acts'),sell=el('button','','대황 '+(EC.SELL[f.star]||1));sell.onclick=()=>{const k=EC.sell(st,f);if(k){gain(k,f.name+' 교환');fun('sell',{coin:k,star:f.star,at:sell})}dview()};box.append(sell);
   if(here&&f.kind!=='weed')dishes.filter(dish=>dish.id!=='stew'||f.kind==='fish').forEach(dish=>{const c=el('button','',dish.name);if(n<dish.need||full)c.disabled=true;c.onclick=()=>{const before=LV().L,x=EC.cook(st,f,dish,fire,today());if(x){keep();chime();toast(jo(x.name,'을','를')+' 먹었습니다 · '+(x.xp?'경험치 +'+x.xp:'오늘 놀이 경험치는 다 채웠습니다'));grew(before)}dview()};box.append(c)});
   r.append(sp,box);dBody.append(r)});
+ if(window.DokdoFunUI)DokdoFunUI.shelf(dBody,el);/* 3호④ 황당한 것 팔기 */
  if(here&&full&&have.length)dBody.append(el('p','mute','오늘 놀이 경험치를 다 채워서 요리는 내일 할 수 있습니다. 교환은 지금도 됩니다.'));if(here&&!fire)dBody.append(el('p','mute','꾸미기의 모닥불을 피우면 매운탕도 끓일 수 있습니다.'))}
 function dview(){dBody.textContent='';deck.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===dTab));if(dTab==='q')dq();else if(dTab==='i')di();else if(dTab==='f')df();else dr()}
 const stopFish=()=>{clearTimeout(fishT);fishS=0};
@@ -398,6 +400,9 @@ window.DokdoHeal={seated:()=>isSeat(mode),fishing:()=>!deck.hidden&&dTab==='f',t
  spot:()=>{if(isSeat(mode))return null;const W=innerWidth,H=innerHeight,lim=$('#dock').getBoundingClientRect().top-50;
   for(const[a,b]of[[.25,.68],[.75,.68],[.25,.58],[.75,.58],[.5,.8]]){const x=a*W,y=Math.min(b*H,lim);spotN.set(x/W*2-1,-y/H*2+1);spotR.setFromCamera(spotN,cam);if(spotR.ray.intersectPlane(spotPl,spotP)&&!hit(spotP.x,spotP.z)&&document.elementFromPoint(x,y)===cv)return{x,y}}return null}};// 바위 안내판 등이 덮은 자리는 빼고
 // ── 합치기 1단계 끝 ──
+// ── 3호 ④ 돈 버는 재미와 B급 웃음(fun-ui.js)이 쓰는 창구: 대황 판을 다시 그린다 ──
+window.DokdoHeal.redeck=()=>{ui();if(!deck.hidden)dview()};
+// ── 3호 ④ 끝 ──
 // ── 11/20 합치기 2단계: 메뉴의 '내 배' 판(board.js)이 읽는 창구. 읽기만 한다. 계산은 원래 것(LV·EC)을 그대로 쓴다. ──
 Object.assign(window.DokdoHeal,{
  map:()=>({cell:CELL,land,dock:[quay.x,quay.z],ctr,ext:ISLE.ext,peaks:{w:[peakW[0],peakW[2]],e:[peakE[0],peakE[2]]}}),// 지형 칸(땅) 목록, 선착장, 섬 무게중심
