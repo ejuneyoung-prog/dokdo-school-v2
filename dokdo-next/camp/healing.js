@@ -286,7 +286,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!deck.hidden)closeDeck()});
 const dock=$('#dock'),TAB=['rest','sail','talk'];let tabNow='';function setTab(k){tabNow=tabNow===k?'':k;TAB.forEach(q=>{$('#p-'+q).hidden=q!==tabNow;$('#t-'+q).setAttribute('aria-expanded',q===tabNow)});$('#say').hidden=tabNow!=='talk';pad()}
 const pad=()=>{const h=dock.offsetHeight,base=h?$('#quick').offsetHeight+12:0;document.documentElement.style.setProperty('--dk',h+'px');if(base)cam.setViewOffset(innerWidth,innerHeight,0,base/2,innerWidth,innerHeight);else cam.clearViewOffset()};
 // 풍경만 보기: 판과 이름표를 모두 숨기고 독도만 남긴다. 구석의 작은 단추나 Esc로 돌아온다.
-const sceneB=$('#unscene');function setScene(v){scene=v;body.classList.toggle('scenery',v);sceneB.hidden=!v;if(v){stopFish();deck.hidden=true;toastE.hidden=true;sceneB.focus()}else $('#scenery').focus();pad()}
+const sceneB=$('#unscene');function setScene(v){scene=v;body.classList.toggle('scenery',v);sceneB.hidden=!v;if(v){stopFish();deck.hidden=true;toastE.hidden=true;sceneB.focus()}else $('#scenery').focus();pad();/* 3호② hide.js */dispatchEvent(new CustomEvent('dokdo-scenery',{detail:v}))}
 $('#scenery').onclick=()=>setScene(true);sceneB.onclick=()=>setScene(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&scene)setScene(false)});TAB.forEach(q=>$('#t-'+q).onclick=()=>setTab(q));pad();
 // 3분 쉬기
 const RS=180;let rest=null;
@@ -308,7 +308,7 @@ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pt
  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist=Math.min(900,Math.max(zmin(),dist*pinch/d));pinch=d;moved=99;return}
  const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);dragT=performance.now();yaw-=dx*.009;pitch=Math.min(1.25,Math.max(bowView?-.3:-.5,pitch+dy*.004))});
 const zmin=()=>isSeat(mode)?10:26;const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),nd=new T.Vector2(),pp=new T.Vector3();
-const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(moved<7&&e.type==='pointerup'){nd.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(nd,cam);if(!mode||mode==='sea'){if(ray.ray.intersectPlane(pl,pp)&&!hit(pp.x,pp.z)){if(auto){setAuto(false);resumeT=1;if(!resumeSaid){resumeSaid=1;toast('잠시 뒤 다시 저절로 돌아요')}}if(mode)leave();go(pp.x,pp.z);dispatchEvent(new CustomEvent('dokdo-heal-tap'))}}else if(mode==='dock'&&walk.on&&DK){const pd=new T.Plane(new T.Vector3(0,1,0),-DK.top);if(ray.ray.intersectPlane(pd,pp)&&(onDock(pp.x,pp.z)||atStairs(pp.x,pp.z))){walk.tx=pp.x;walk.tz=pp.z}}}};
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;/* 3호② 숨긴 동안 화면을 톡 치면 다시 나타난다 */if(scene&&moved<7&&e.type==='pointerup'){setScene(false);return}if(moved<7&&e.type==='pointerup'){nd.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(nd,cam);if(!mode||mode==='sea'){if(ray.ray.intersectPlane(pl,pp)&&!hit(pp.x,pp.z)){if(auto){setAuto(false);resumeT=1;if(!resumeSaid){resumeSaid=1;toast('잠시 뒤 다시 저절로 돌아요')}}if(mode)leave();go(pp.x,pp.z);dispatchEvent(new CustomEvent('dokdo-heal-tap'))}}else if(mode==='dock'&&walk.on&&DK){const pd=new T.Plane(new T.Vector3(0,1,0),-DK.top);if(ray.ray.intersectPlane(pd,pp)&&(onDock(pp.x,pp.z)||atStairs(pp.x,pp.z))){walk.tx=pp.x;walk.tz=pp.z}}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(900,Math.max(zmin(),dist*(1+e.deltaY*.001)))},{passive:false});
 const keys={};addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1});
@@ -419,6 +419,9 @@ Object.assign(window.DokdoHeal,{
  sound:()=>{startAudio();return{AC,mix,on}},// 소리 켜고 끄기와 크기는 mix가 따른다
  nick:()=>clean(nick.value.trim())||'친구'});
 // ── 합치기 3단계 끝 ──
+// ── 3호 ② 메뉴 숨기기(hide.js)가 쓰는 창구 ──
+Object.assign(window.DokdoHeal,{scenery:()=>scene,setScenery:v=>setScene(!!v)});
+// ── 3호 ② 끝 ──
 addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')AC.resume()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)AC.resume();if(!document.hidden&&silent)silent.play().catch(()=>{})});
 if(window.claude&&claude.use)Promise.all([claude.use('db'),claude.use('user')]).then(async([db,u])=>{if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.doc('data/users/'+id+'/wallet'),sn=await ref.get();wallet=ref;const v=sn.exists&&sn.data();let baseT=st.t;if(creator){try{baseT=JSON.parse(stBack).t}catch(e){}}if(v&&typeof v.t==='number'&&v.t>=baseT){if(creator){try{const b=JSON.parse(stBack);Object.assign(b,v);stBack=JSON.stringify(b)}catch(e){}return}Object.assign(st,v);EC.tidy(st);deco(me.b,st.on);dirty=true;save(WK,JSON.stringify(st));ui()}else if(st.t)keep()}).catch(()=>{}).finally(giveGift);
 // 함께 있는 사람들

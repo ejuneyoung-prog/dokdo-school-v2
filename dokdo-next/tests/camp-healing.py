@@ -279,13 +279,15 @@ def walk(context, label):
     expect(page.locator('#say')).to_be_hidden()
     expect(page.locator('#m-top')).to_be_hidden()
     menu(page)
-    # 풍경만 보기: 판이 모두 사라지고 작은 단추로 돌아온다.
+    # 풍경만 보기: 판이 모두 사라지고, 늘 같은 자리의 단추(3호 ②)로 돌아온다.
     page.locator('#scenery').click()
     expect(page.locator('#dock')).to_be_hidden()
     expect(page.locator('#top')).to_be_hidden()
-    expect(page.locator('#unscene')).to_be_visible()
-    page.locator('#unscene').click()
+    expect(page.locator('#unscene')).to_be_hidden()
+    expect(page.locator('#hide-ui')).to_have_text('보이기')
+    page.locator('#hide-ui').click()
     expect(page.locator('#dock')).to_be_visible()
+    expect(page.locator('#hide-ui')).to_have_text('숨기기')
     # 11/20: 자동 항해 중에 바다를 누르면 자동 항해를 끄고 그쪽으로 간다. 배가 닿고 15초 동안 아무것도 안 하면 다시 저절로 돈다.
     page.locator('#t-sail').click()
     if not page.locator('#auto').get_attribute('aria-pressed') == 'true':
@@ -990,6 +992,86 @@ def shout_fit(browser):
         context.close()
     print('ok shout tab leaves the top and bottom buttons, info card, boat and toast free')
 
+def hide(browser):
+    """3호 ② 메뉴 숨기기: 단추는 늘 같은 자리, 숨긴 동안에도 배와 소리는 계속, 화면을 톡 치면 다시 나타남, 다음에 들어와도 기억."""
+    for label, size in [('phone', {'width': 390, 'height': 844}), ('wide', {'width': 667, 'height': 375})]:
+        context = browser.new_context(viewport=size, has_touch=True, is_mobile=True, device_scale_factor=2)
+        use_three(context)
+        weather(context, 0)
+        page = context.new_page()
+        page.goto(base + '/camp/')
+        expect(page.locator('#enter')).to_be_visible()
+        # 입구가 떠 있는 동안에는 숨기기 단추가 없다.
+        expect(page.locator('#hide-ui')).to_be_hidden()
+        page.locator('#e-go').click()
+        skip_guide(page)
+        # 배를 타고 바다로 나간다(자동 항해).
+        expect(page.locator('#act')).to_have_text('배 타고 바다로')
+        page.wait_for_timeout(900)
+        page.locator('#act').click()
+        expect(page.locator('#act')).to_have_text('낚시하기')
+        b = page.locator('#hide-ui')
+        expect(b).to_be_visible()
+        expect(b).to_have_text('숨기기')
+        expect(b).to_have_attribute('aria-pressed', 'false')
+        before = b.bounding_box()
+        assert before['height'] >= 44 and before['width'] >= 44, before
+        assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('#hide-ui')).fontSize)") >= 14
+        # 위쪽의 홈·소리 단추와 겹치지 않는다.
+        for sel in ['#top .back', '#snd']:
+            o = page.locator(sel).bounding_box()
+            assert before['x'] >= o['x'] + o['width'] or o['x'] >= before['x'] + before['width'], (label, sel, before, o)
+        # 숨기면 판·이름표·글자가 모두 사라지고 단추만 같은 자리에 남는다.
+        b.click()
+        for sel in ['#top', '#dock', '#sub', '#tags', '#zoom', '#shout', '#toast', '#unscene']:
+            expect(page.locator(sel)).to_be_hidden()
+        expect(b).to_have_text('보이기')
+        expect(b).to_have_attribute('aria-pressed', 'true')
+        assert b.bounding_box() == before, (label, b.bounding_box(), before)
+        expect(page.locator('#hide-tip')).to_have_text('화면을 톡 치면 다시 나와요')
+        assert page.evaluate("localStorage.getItem('dokdo-heal-hide')") == '1'
+        # 숨긴 동안에도 배는 계속 간다(자동 항해).
+        at = page.evaluate('DokdoHeal.boat()')
+        until(page, "(()=>{const q=DokdoHeal.boat();return Math.hypot(q.x-(%f),q.z-(%f))>3})()" % (at['x'], at['z']), timeout=20000)
+        # 끌어서 둘러보는 것은 숨긴 채로 된다.
+        w, h = size['width'], size['height']
+        page.mouse.move(w * .5, h * .6); page.mouse.down(); page.mouse.move(w * .5 + 80, h * .6, steps=4); page.mouse.up()
+        expect(b).to_have_text('보이기')
+        # 화면을 한 번 톡 치면 다시 나타난다. 이때 배는 그쪽으로 가지 않는다(자동 항해 그대로).
+        page.touchscreen.tap(w * .5, h * .7)
+        expect(page.locator('#dock')).to_be_visible()
+        expect(page.locator('#top')).to_be_visible()
+        expect(b).to_have_text('숨기기')
+        assert b.bounding_box() == before
+        assert page.evaluate("localStorage.getItem('dokdo-heal-hide')") is None
+        menu(page); page.locator('#t-sail').click()
+        expect(page.locator('#auto')).to_have_attribute('aria-pressed', 'true')
+        menu(page, False)
+        # Esc로도 돌아온다.
+        b.click(); expect(page.locator('#dock')).to_be_hidden()
+        page.keyboard.press('Escape'); expect(page.locator('#dock')).to_be_visible()
+        # 다음에 들어와도 숨긴 상태를 기억한다. 기록(dokdo-heal)은 그대로다.
+        b.click()
+        kept = heal_state(page)
+        page.reload()
+        expect(page.locator('#enter')).to_be_visible()
+        expect(page.locator('#hide-ui')).to_be_hidden()
+        page.locator('#e-go').click()
+        expect(page.locator('#dock')).to_be_hidden()
+        expect(page.locator('#hide-ui')).to_have_text('보이기')
+        assert page.locator('#hide-ui').bounding_box() == before
+        now = heal_state(page)
+        assert all(now.get(k) == v for k, v in kept.items() if k in ('c', 't', 'own', 'on', 'pass', 'hx', 'kN', 'gd')), (kept, now)
+        page.touchscreen.tap(w * .5, h * .7)
+        expect(page.locator('#dock')).to_be_visible()
+        # 3분 쉬기 화면에서는 그 화면의 단추만 둔다.
+        menu(page); page.locator('#t-rest').click(); page.locator('#breath').click()
+        expect(page.locator('#hide-ui')).to_be_hidden()
+        page.locator('#r-end').click()
+        expect(page.locator('#hide-ui')).to_be_visible()
+        context.close()
+    print('ok hide menu: same place, tap to return, remembered')
+
 def blocked(browser):
     context = browser.new_context()
     context.route(CDN, lambda r: r.abort())
@@ -1040,6 +1122,7 @@ try:
         flagday(browser)
         faces(browser)
         shout_fit(browser)
+        hide(browser)
         member(browser)
         blocked(browser)
         browser.close()

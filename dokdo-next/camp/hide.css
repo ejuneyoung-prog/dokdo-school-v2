@@ -1,0 +1,12 @@
+/* 메뉴 숨기기 단추(위탁 3호 ②). 늘 위쪽 가운데 같은 자리. 숨긴 동안에는 풍경을 덜 가리게 반투명. */
+#hide-ui{position:fixed;z-index:5;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:84px;min-height:44px;padding:4px 10px;border-radius:999px;background:#232528;color:#FFFFFF;font-size:15px;box-shadow:0 2px 6px rgba(35,37,40,.45)}
+#hide-ui[hidden]{display:none}
+#hide-ui[aria-pressed=true]{background:rgba(35,37,40,.55);box-shadow:none}
+#hide-ui:focus-visible{outline:2px solid #B6D80C;outline-offset:2px}
+/* 원래 있던 오른쪽 아래 '메뉴 보기'는 같은 자리 단추가 대신한다. */
+#unscene{display:none!important}
+#hide-tip{position:fixed;z-index:5;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));margin:0;padding:6px 12px;border-radius:10px;background:rgba(35,37,40,.75);color:#FFFFFF;font-size:14px;white-space:nowrap;pointer-events:none}
+#hide-tip[hidden]{display:none}
+/* 3분 쉬기, 2D 바라보기 화면에서는 그 화면의 단추만 둔다. */
+body.resting #hide-ui,body.v2d #hide-ui,body.resting #hide-tip,body.v2d #hide-tip{display:none!important}
+@media (max-width:360px){#hide-ui{width:72px;font-size:14px;padding-inline:6px}}
