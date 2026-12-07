@@ -465,6 +465,90 @@ def card(context, label):
     fresh.close()
     print('ok card', label)
 
+def fun(browser):
+    """3호 ④ 돈 버는 재미와 B급 웃음: 팔면 동전이 튀고, 황당한 것은 '대박!', 몸개그는 웃기기만 하고 기록은 그대로."""
+    # 이 검사는 제 기록을 직접 심으므로(배가 있는 옛 기록) 기본 기록 심기를 끈다.
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, newcomer=True)
+    use_three(context)
+    weather(context, 0)
+    context.add_init_script("if(!localStorage.getItem('dokdo-heal'))localStorage.setItem('dokdo-heal',JSON.stringify({c:50,t:50,gift:1,fish:{jari:2,hokdom:1},odd:{boot:1,hack:3}}))")
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(base + '/camp/')
+    page.locator('#e-go').click()
+    page.wait_for_timeout(900)
+    page.locator('#act').click()
+    expect(page.locator('#act')).to_have_text('낚시하기')
+    page.wait_for_timeout(900)
+    page.locator('#act').click()
+    expect(page.locator('#deck')).to_be_visible()
+    coins = lambda: page.evaluate("JSON.parse(localStorage.getItem('dokdo-heal')).c")
+    # 물고기를 팔면 동전이 튄다. 별이 낮으면 '대박!'은 없다.
+    start = coins()
+    page.locator('#d-body .item', has_text='자리돔').locator('button', has_text='대황').click()
+    until(page, "document.querySelectorAll('#fun .fun-coin').length>=3", timeout=3000)
+    assert page.locator('#fun .fun-big').count() == 0
+    assert coins() == start + 2, (start, coins())
+    # 별 다섯 물고기는 '대박!'.
+    page.locator('#d-body .item', has_text='혹돔').locator('button', has_text='대황').click()
+    expect(page.locator('#fun .fun-big')).to_have_text('대박!')
+    assert coins() == start + 2 + 8
+    # 황당한 것: 저장된 것 가운데 아는 물건만 보이고, 물고기보다 비싸게 팔리며 '대박!'.
+    expect(page.locator('#d-body')).to_contain_text('황당한 것')
+    assert page.locator('#d-body button[data-odd]').count() == 1
+    page.wait_for_timeout(1600)
+    page.locator('#d-body button[data-odd="boot"]').click()
+    expect(page.locator('#fun .fun-big')).to_have_text('대박!')
+    assert coins() == start + 2 + 8 + 10
+    assert page.locator('#d-body button[data-odd]').count() == 0
+    assert page.evaluate("JSON.parse(localStorage.getItem('dokdo-heal')).odd") == {}
+    # 연출은 누를 수 없고 화면 읽기에서 빠진다. 글자는 14px 이상.
+    look = page.evaluate("(()=>{const f=document.querySelector('#fun'),b=document.querySelector('#fun .fun-big');return{pe:getComputedStyle(f).pointerEvents,hid:f.getAttribute('aria-hidden'),size:b?parseFloat(getComputedStyle(b).fontSize):99}})()")
+    assert look == {'pe': 'none', 'hid': 'true', 'size': look['size']} and look['size'] >= 14, look
+    page.locator('#d-close').click()
+    # 몸개그: 웃기기만 한다. 대황·경험치·기록은 그대로.
+    kept = heal_state(page)
+    quips = page.evaluate("Object.values(DokdoHealFun.QUIP).flat()")
+    for kind, sel, say in [('gull', '.fun-splat', '갈매기 똥'), ('ink', '.fun-ink', '먹물'), ('dunk', None, '풍덩'), ('boot', None, '장화')]:
+        page.evaluate("DokdoFunUI.play('%s')" % kind)
+        expect(page.locator('#toast')).to_contain_text(say)
+        if sel:
+            expect(page.locator('#fun ' + sel)).to_have_count(1)
+    page.wait_for_timeout(1600)
+    said = page.evaluate("document.querySelector('#tags .tag.me .bubble').textContent")
+    assert said == '' or said in quips, said
+    now = heal_state(page)
+    # 배가 저절로 돌며 만나는 바위마다 대황 1개를 받으므로(원래 있던 규칙) 그만큼은 빼고 본다.
+    found = len(now['seen']) - len(kept['seen'])
+    assert now['c'] == kept['c'] + found and now['t'] == kept['t'] + found, (kept, now)
+    assert all(now.get(k) == kept.get(k) for k in ('xG', 'fN', 'fish', 'odd')), (kept, now)  # 쓰레기 줍기 경험치(xC·hx)는 배가 돌며 따로 오를 수 있다
+    # 풍경만 보기 중에는 몸개그도 나오지 않는다.
+    page.wait_for_timeout(2700)
+    menu(page)
+    page.locator('#scenery').click()
+    page.evaluate("DokdoFunUI.play('gull')")
+    page.wait_for_timeout(300)
+    assert page.locator('#fun .fun-splat').count() == 0
+    assert not errors, errors
+    context.close()
+    # 움직임 줄이기 설정: 동전은 튀지 않고 '대박!' 글자만.
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce', newcomer=True)
+    use_three(context)
+    weather(context, 0)
+    context.add_init_script("if(!localStorage.getItem('dokdo-heal'))localStorage.setItem('dokdo-heal',JSON.stringify({c:50,t:50,gift:1,odd:{oldcoin:1}}))")
+    page = context.new_page()
+    page.goto(base + '/camp/')
+    page.locator('#e-go').click()
+    menu(page)
+    page.locator('#t-deck').click()
+    page.locator('#deck .tabs button[data-d="f"]').click()
+    page.locator('#d-body button[data-odd="oldcoin"]').click()
+    expect(page.locator('#fun .fun-big')).to_have_text('대박!')
+    assert page.locator('#fun .fun-coin').count() == 0
+    context.close()
+    print('ok fun: coins on sale, 대박 for big sales and odd finds, gags change nothing, quiet in scenery and reduced motion')
+
 def rain(browser):
     results = {}
     for code, name in [(0, 'clear'), (63, 'rain')]:
@@ -1154,6 +1238,7 @@ try:
         picture(browser, {'viewport': {'width': 1280, 'height': 800}})
         picture(browser, {k: v for k, v in pw.devices['iPhone 13'].items() if k != 'default_browser_type'})
         rain(browser)
+        fun(browser)
         sizes(browser)
         board(browser)
         shore(browser)
