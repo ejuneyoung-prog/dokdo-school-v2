@@ -435,7 +435,7 @@ let sent=0;function push(n){if(!room||!dirty||n-sent<220)return;sent=n;dirty=fal
 // 움직임
 function fit(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pad()}addEventListener('resize',fit);fit();
 const bob=(b,x,z,rot,n)=>{const a=calm?0:1;b.position.set(x,a*Math.sin(n*.0013+x*.01)*.5,z);b.rotation.set(a*Math.sin(n*.0011+z*.01)*.04,rot,a*Math.sin(n*.0009)*.05)};
-const duskC=new T.Color('#fdb78f'),nightC=new T.Color('#0d1430'),greyC=new T.Color('#b9c2ca');const nearShore=()=>Math.min(Math.hypot(me.x-peakW[0],me.z-peakW[2]),Math.hypot(me.x-peakE[0],me.z-peakE[2]));let last=performance.now(),nearNow=null,infoTm=0;const info=$('#info'),infoN=$('#info b'),infoT=$('#info span');
+const duskC=new T.Color('#fdb78f'),nightC=new T.Color('#0d1430'),greyC=new T.Color('#b9c2ca'),greyN=new T.Color();const nearShore=()=>Math.min(Math.hypot(me.x-peakW[0],me.z-peakW[2]),Math.hypot(me.x-peakE[0],me.z-peakE[2]));let last=performance.now(),nearNow=null,infoTm=0;const info=$('#info'),infoN=$('#info b'),infoT=$('#info span');
 function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame(tick);return}// 2D 그림을 보는 동안 3D는 그리지 않는다(배터리). 같이 있는 사람에게 내 배 위치를 보내는 push도 이때는 쉰다(그림만 보는 중이라 3D에 내 배가 없음).
  const dt=Math.min(.05,(n-last)/1000);last=n;seaU.t.value=n/1000;
  const seated=isSeat(mode);let mv=0,tr=0;if(!seated){if(keys.w||keys.arrowup)mv=1;if(keys.s||keys.arrowdown)mv=-.6;if(keys.a||keys.arrowleft)tr=1;if(keys.d||keys.arrowright)tr=-1}
@@ -473,8 +473,8 @@ function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame
  cam.lookAt(aim);
  const lk=Math.min(1,dt*.6);['d','n','g','r'].forEach(k=>{sky[k]+=(sky.tg[k]-sky[k])*lk});skyU.d.value=sky.d;skyU.n.value=sky.n;skyU.g.value=sky.g;
  const el=Math.max(.09,sky.e*Math.PI/180);sun.position.set(Math.sin(sky.az)*Math.cos(el)*900,Math.sin(el)*900,-Math.cos(sky.az)*Math.cos(el)*900);sun.intensity=(2.3-sky.d*.9)*(1-.92*sky.n)*(1-.55*sky.g);hemi.intensity=1.5*(1-.82*sky.n)*(1-.15*sky.g);
- s.fog.color.copy(hor).lerp(duskC,sky.d).lerp(nightC,sky.n).lerp(greyC,sky.g*.8);s.fog.near=1800-900*sky.g;s.fog.far=9000-4500*sky.g;
- const cl=1-.72*sky.n-.3*sky.g;cm.color.setRGB(cl,cl,cl*(1+.03*sky.n));extra.visible=sky.g>.3;stars.material.opacity=sky.n*(1-sky.g);moon.material.opacity=sky.n*(1-.9*sky.g);
+ s.fog.color.copy(hor).lerp(duskC,sky.d).lerp(nightC,sky.n).lerp(greyN.copy(greyC).multiplyScalar(Math.pow(1-.78*sky.n,2.2))/* 밤에는 흐린 안개도 하늘 그림(1-.78n)만큼 어둡게. 2.2는 화면 밝기 보정. 밤비에 구름이 흰 조각으로 뜨던 것 */,sky.g*.8);s.fog.near=1800-900*sky.g;s.fog.far=9000-4500*sky.g;
+ const cl=Math.max(.05,1-.72*sky.n-.3*sky.g);cm.color.setRGB(cl,cl,cl*(1+.03*sky.n));extra.visible=sky.g>.3;stars.material.opacity=sky.n*(1-sky.g);moon.material.opacity=sky.n*(1-.9*sky.g);
  lampM.emissiveIntensity=.8+sky.n*5;beam.rotation.y=n*.00045;beam.children.forEach(c=>c.material.opacity=.08*sky.n);winMs.forEach(m=>{m.color.setHex(sky.n>.4?0xffe59a:0x6d8aa0)});
  rain.visible=sky.r>.05;if(rain.visible){rain.position.set(cam.position.x,0,cam.position.z);const p=rainG.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*150;if(y<0)y+=200;p.setY(i,y)}p.needsUpdate=true}
  flame.scale.y=1+.25*Math.sin(n*.021)+.15*Math.sin(n*.037);fireL.intensity=(50+18*Math.sin(n*.029))*(1+1.6*sky.n);
