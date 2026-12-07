@@ -1,0 +1,4 @@
+/* 동도 시작·해안 통발·첫 뗏목(위탁 3호 ③). 배가 없는 동안에는 바다로 나가는 길을 내지 않는다. */
+#shore-note{margin:0;padding:2px 6px;color:#FFFFFF;font-size:14px;line-height:1.4}
+#shore-note[hidden]{display:none}
+body.noboat #t-sail,body.noboat #p-sail,body.noboat #v-sea,body.noboat #start{display:none!important}
