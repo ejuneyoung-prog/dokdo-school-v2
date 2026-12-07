@@ -353,6 +353,9 @@ def walk(context, label):
     page.wait_for_timeout(600)
     expect(page.locator('#guide')).to_have_count(0)
     # 기록이 없던 브라우저(새 기록)에는 나온다. 건너뛰면 새로고침해도 다시 나오지 않는다.
+    # 들어온 지 1.2초 뒤 태극기를 올리며 기록을 저장한다(wave.js). 그 저장이 기록을 지운 뒤에 끼어들면
+    # 옛 기록이 되살아나 설명서가 뜨지 않으므로(GitHub에서 가끔 실패하던 원인), 올린 것을 본 뒤에 지운다.
+    until(page, "!!JSON.parse(localStorage.getItem('dokdo-heal')||'{}').kD", timeout=10000)
     page.evaluate("localStorage.removeItem('dokdo-heal')")
     page.reload()
     page.locator('#e-go').click()
