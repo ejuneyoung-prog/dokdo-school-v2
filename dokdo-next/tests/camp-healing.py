@@ -811,14 +811,15 @@ def flagday(browser):
     assert not mp3, 'voices are not loaded with the page'
     wave = page.locator('#flagwave')
     wave.click()
+    # 오른팔을 머리 위로 들어 손깃발을 흔든다. 흔들기는 2초면 끝나므로(wave.js) 누른 바로 뒤에 본다.
+    # 다른 확인을 먼저 하면 느린 실행기에서는 팔이 이미 내려가 있다(이슈 #101의 원인).
+    until(page, "DokdoWave.waving()&&DokdoWave.arm()<-2&&DokdoWave.handTop().flag>DokdoWave.handTop().head", timeout=3000)
     # 말풍선: 첫 줄 [국기] 닉네임(3D 이름표와 같은 이름), 둘째 줄 독도는 한국 땅!
     bubble = page.locator('#tags .tag.me .bubble')
     expect(bubble).to_have_text('독도는 한국 땅!')
     expect(bubble).to_be_visible()
     assert page.get_attribute('#tags .tag.me .bubble', 'data-who') == '🇰🇷 바다'
     assert page.evaluate("document.querySelector('#tags .tag.me .name').textContent") == '바다'
-    # 오른팔을 머리 위로 들어 손깃발을 흔든다.
-    until(page, "DokdoWave.waving()&&DokdoWave.arm()<-2&&DokdoWave.handTop().flag>DokdoWave.handTop().head", timeout=3000)
     if page.evaluate("!!(window.DokdoHaptic&&DokdoHaptic.available)"):
         assert page.evaluate("(window.__vib||[]).slice(-1)[0]") == 22, 'a slightly stronger buzz (haptic.js cue)'
     until(page, "window.__voices.length===1", timeout=8000)
@@ -1066,10 +1067,10 @@ def faces(browser):
     page.wait_for_timeout(2000)  # 페이지를 연 뒤 처음 1.8초의 몸짓(healing.js 원래 동작)이 끝난 다음에 잰다
     base_y = page.evaluate("DokdoWave.hop()")
     page.locator('#flagwave').click()
+    until(page, "DokdoWave.arm()<-2", timeout=2000)  # 팔은 그대로 든다(흔들지는 않음). 2초면 내리므로 누른 바로 뒤에 본다(이슈 #101).
     for _ in range(8):
         page.wait_for_timeout(120)
         assert page.evaluate("DokdoWave.hop()") == base_y, 'reduced motion: no hop on wave'
-    until(page, "DokdoWave.arm()<-2", timeout=2000)  # 팔은 그대로 든다(흔들지는 않음)
     context.close()
     print('ok seeded faces stay the same, differ across seeds, arms raise, shared geometry, no hop with reduced motion')
 
