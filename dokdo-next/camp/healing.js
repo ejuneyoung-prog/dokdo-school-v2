@@ -275,7 +275,7 @@ function df(){const L=LV(),d=today();EC.roll(st,d);const head=el('div','lvl'),ba
   r.append(sp,box);dBody.append(r)});
  if(window.DokdoFunUI)DokdoFunUI.shelf(dBody,el);/* 3호④ 황당한 것 팔기 */
  if(here&&full&&have.length)dBody.append(el('p','mute','오늘 놀이 경험치를 다 채워서 요리는 내일 할 수 있습니다. 교환은 지금도 됩니다.'));if(here&&!fire)dBody.append(el('p','mute','꾸미기의 모닥불을 피우면 매운탕도 끓일 수 있습니다.'))}
-function dview(){dBody.textContent='';deck.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===dTab));if(dTab==='q')dq();else if(dTab==='i')di();else if(dTab==='f')df();else dr()}
+function dview(){dBody.textContent='';deck.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===dTab));if(dTab==='q')dq();else if(dTab==='i')di();else if(dTab==='f')df();else dr();/* 3호 낚시 띠 cast.js: 낚시 상태(0 쉼,1 기다림,2 입질,3 겨루기)를 알린다 */dispatchEvent(new CustomEvent('dokdo-heal-fish',{detail:{s:dTab==='f'?fishS:0}}))}
 const stopFish=()=>{clearTimeout(fishT);fishS=0};
 deck.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.d!=='f')stopFish();dTab=b.dataset.d;dview()});
 const closeDeck=()=>{stopFish();deck.hidden=true;$('#t-deck').focus()};$('#d-close').onclick=closeDeck;
@@ -423,7 +423,7 @@ Object.assign(window.DokdoHeal,{
  nick:()=>clean(nick.value.trim())||'친구'});
 // ── 합치기 3단계 끝 ──
 // ── 3호 ② 메뉴 숨기기(hide.js)가 쓰는 창구 ──
-Object.assign(window.DokdoHeal,{scenery:()=>scene,setScenery:v=>setScene(!!v)});/* 3호 바로 들어가기 direct.js */Object.assign(window.DokdoHeal,{enter:m=>enter(m,true),startAudio});
+Object.assign(window.DokdoHeal,{scenery:()=>scene,setScenery:v=>setScene(!!v)});/* 3호 바로 들어가기 direct.js */Object.assign(window.DokdoHeal,{enter:m=>enter(m,true),startAudio});/* 3호 낚시 띠 cast.js: 찌를 화면에 보이는 바다에 놓으려고 카메라를 읽는다 */window.DokdoHeal.cam=()=>cam;
 // ── 3호 ② 끝 ──
 addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')AC.resume()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)AC.resume();if(!document.hidden&&silent)silent.play().catch(()=>{})});
 if(window.claude&&claude.use)Promise.all([claude.use('db'),claude.use('user')]).then(async([db,u])=>{if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.doc('data/users/'+id+'/wallet'),sn=await ref.get();wallet=ref;const v=sn.exists&&sn.data();let baseT=st.t;if(creator){try{baseT=JSON.parse(stBack).t}catch(e){}}if(v&&typeof v.t==='number'&&v.t>=baseT){if(creator){try{const b=JSON.parse(stBack);Object.assign(b,v);stBack=JSON.stringify(b)}catch(e){}return}Object.assign(st,v);EC.tidy(st);deco(me.b,st.on);dirty=true;save(WK,JSON.stringify(st));ui()}else if(st.t)keep()}).catch(()=>{}).finally(giveGift);

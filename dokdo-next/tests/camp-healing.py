@@ -260,7 +260,10 @@ def walk(context, label):
     expect(page.locator('#g-ring')).to_have_count(0)
     assert heal_state(page)['gd'] == 1
     assert '선착장으로 돌아올' not in (page.locator('#toast').text_content() or '')
-    page.locator('#d-close').click()
+    # 12/10 낚시 띠: 던지면 판이 아래 띠로 접힌다. 띠의 '낚시 그만하기'로 닫는다.
+    expect(page.locator('#deck')).to_have_class(re.compile(r'\bfishing\b'))
+    page.locator('#cast-stop').click()
+    expect(page.locator('#deck')).to_be_hidden()
 
     # 메뉴를 누르면 목표 게이지·소리 크기·시각·날씨·가상 체험 안내와 원래 메뉴 줄이 열린다.
     menu(page)
@@ -1258,6 +1261,78 @@ def blocked(browser):
     context.close()
     print('ok three.js blocked path')
 
+def cast(browser):
+    """12/10 낚시 띠와 찌: 던지면 큰 판이 아래 띠로 접혀 바다가 보이고, 찌가 바다에 뜬다. 입질에 !가 뜨고, 겨루기 막대도 띠 안에 있다. 기록은 그대로."""
+    for size, where in [({'width': 390, 'height': 844}, 'dock'), ({'width': 667, 'height': 375}, 'sea')]:
+        context = browser.new_context(viewport=size, has_touch=True, is_mobile=True)
+        use_three(context)
+        weather(context, 0)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(f'{base}/camp/')
+        arrive(page, where)
+        page.wait_for_timeout(1500)
+        before = page.evaluate('Object.keys(localStorage).sort()')
+        page.evaluate("DokdoHeal.openDeck('f')")
+        expect(page.locator('#deck .tabs')).to_be_visible()
+        expect(page.locator('#cast-row')).to_be_hidden()
+        assert page.evaluate("DokdoCast.float()") in (None, {'on': False, 'x': 0, 'y': 0, 'z': 0, 'mark': False, 'land': False})
+        page.locator('#d-body .cast').click()
+        # 띠: 화면 아래에 붙고, 탭·레벨·교환소 글은 보이지 않는다. 띠 위로 바다(캔버스)가 보인다.
+        expect(page.locator('#deck')).to_have_class(re.compile(r'\bfishing\b'))
+        expect(page.locator('#deck .tabs')).to_be_hidden()
+        expect(page.locator('#deck .dhead')).to_be_hidden()
+        expect(page.locator('#d-body .lvl')).to_be_hidden()
+        expect(page.locator('#cast-say')).to_contain_text('찌를 보고 있어요')
+        expect(page.locator('#d-body .cast')).to_have_text('찌를 보는 중…')
+        box = page.evaluate("(()=>{const r=document.querySelector('#deck').getBoundingClientRect();return{top:r.top,bottom:r.bottom,h:r.height,H:innerHeight,W:innerWidth,l:r.left,r:r.right}})()")
+        assert box['bottom'] <= box['H'] and box['top'] >= box['H'] * (0.72 if size['height'] > 500 else 0.4), box
+        assert box['l'] >= 0 and box['r'] <= box['W'], box
+        assert page.evaluate("document.elementFromPoint(innerWidth/2,innerHeight*.3).tagName") == 'CANVAS'
+        assert page.evaluate("['#cast-say','#cast-wide','#cast-stop'].every(q=>parseFloat(getComputedStyle(document.querySelector(q)).fontSize)>=14)")
+        assert page.evaluate("['#cast-wide','#cast-stop','#d-body .cast'].every(q=>document.querySelector(q).getBoundingClientRect().height>=44)")
+        # 찌: 바다 위(땅이 아닌 곳)에 뜨고 아직 !는 없다.
+        until(page, "(()=>{const f=DokdoCast.float();return f&&f.on&&!f.land&&!f.mark&&f.y<1.5})()", timeout=5000)
+        # 입질(7~13초): 찌 위에 !가 뜨고 단추가 라임으로 바뀐다. 바로 누르면 겨루기 막대가 띠 안에 나온다.
+        until(page, "DokdoCast.state().s===2&&DokdoCast.float().mark", timeout=16000)
+        page.evaluate("document.querySelector('#d-body .cast').click()")
+        expect(page.locator('#d-body .fbar')).to_be_visible()
+        expect(page.locator('#fb-info')).to_be_visible()
+        expect(page.locator('#deck')).to_have_class(re.compile(r'\bfight\b'))
+        expect(page.locator('#cast-row')).to_be_hidden()
+        assert not page.evaluate("DokdoCast.float().mark")
+        fit = page.evaluate("(()=>{const d=document.querySelector('#deck'),r=d.getBoundingClientRect();return{fits:d.scrollHeight<=d.clientHeight+1,top:r.top,bottom:r.bottom,H:innerHeight}})()")
+        assert fit['fits'] and fit['bottom'] <= fit['H'] and fit['top'] >= fit['H'] * 0.35, fit
+        # 겨루기가 끝나면(잡든 놓치든) 띠는 그대로 남아 한 번 더 던질 수 있다.
+        for _ in range(60):
+            if page.evaluate("DokdoCast.state().s") == 0:
+                break
+            page.evaluate("document.querySelector('#d-body .cast').click()")
+            page.wait_for_timeout(250)
+        assert page.evaluate("DokdoCast.state().s") == 0
+        expect(page.locator('#deck')).to_have_class(re.compile(r'\bfishing\b'))
+        expect(page.locator('#d-body .cast')).to_have_text('낚싯줄 던지기')
+        expect(page.locator('#cast-say')).to_have_text('한 번 더 던져 보세요')
+        assert not page.evaluate("DokdoCast.float().on")
+        # 판 펼치기: 넓은 판(탭·교환소)으로 돌아간다. 다시 던지면 또 접힌다.
+        page.locator('#cast-wide').click()
+        expect(page.locator('#deck .tabs')).to_be_visible()
+        expect(page.locator('#cast-say')).to_have_count(0)
+        page.locator('#d-body .cast').click()
+        expect(page.locator('#deck .tabs')).to_be_hidden()
+        until(page, "DokdoCast.float().on", timeout=3000)
+        # 낚시 그만하기: 판이 닫히고 찌도 사라진다.
+        page.locator('#cast-stop').click()
+        expect(page.locator('#deck')).to_be_hidden()
+        assert not page.evaluate("DokdoCast.float().on")
+        assert not page.evaluate("document.body.classList.contains('casting')")
+        # 이 파일은 따로 저장하는 것이 없다(낚은 것은 원래대로 dokdo-heal에만 적힌다).
+        assert page.evaluate('Object.keys(localStorage).sort()') == before
+        assert not errors, errors
+        context.close()
+    print('ok fishing strip: the panel folds to the bottom, float on the water, ! on a bite, bar inside the strip')
+
 try:
     with sync_playwright() as pw:
         browser = getattr(pw, engine).launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] if engine == 'chromium' else [])
@@ -1281,6 +1356,7 @@ try:
         faces(browser)
         shout_fit(browser)
         direct(browser)
+        cast(browser)
         hide(browser)
         member(browser)
         blocked(browser)
