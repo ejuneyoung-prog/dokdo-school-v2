@@ -1261,6 +1261,11 @@ def blocked(browser):
     context.close()
     print('ok three.js blocked path')
 
+# 찌에서 (dx,dz)만큼 떨어진 자리가 화면 어디인지, 그 자리가 땅인지, 그 화면 자리에 무엇이 있는지.
+AIM = """(()=>{const f=DokdoCast.float(),X=DokdoHeal.three(),v=new X.T.Vector3(f.x+(%d),0,f.z+(%d)),x=v.x,z=v.z;v.project(DokdoHeal.cam());
+ const sx=(v.x+1)/2*innerWidth,sy=(1-v.y)/2*innerHeight,e=document.elementFromPoint(sx,sy);
+ return{x,z,sx,sy,in:v.z<1&&sx>8&&sx<innerWidth-8&&sy>8&&sy<innerHeight-8,tag:e?e.tagName:'',land:!!DokdoHeal.hit(x,z)}})()"""
+
 def cast(browser):
     """12/10 낚시 띠와 찌: 던지면 큰 판이 아래 띠로 접혀 바다가 보이고, 찌가 바다에 뜬다. 입질에 !가 뜨고, 겨루기 막대도 띠 안에 있다. 기록은 그대로."""
     for size, where in [({'width': 390, 'height': 844}, 'dock'), ({'width': 667, 'height': 375}, 'sea')]:
@@ -1275,6 +1280,8 @@ def cast(browser):
         page.wait_for_timeout(1500)
         before = page.evaluate('Object.keys(localStorage).sort()')
         page.evaluate("DokdoHeal.openDeck('f')")
+        view0 = page.evaluate("DokdoHeal.view()")
+        mode0 = page.evaluate("DokdoHeal.mode()")
         expect(page.locator('#deck .tabs')).to_be_visible()
         expect(page.locator('#cast-row')).to_be_hidden()
         assert page.evaluate("DokdoCast.float()") in (None, {'on': False, 'x': 0, 'y': 0, 'z': 0, 'mark': False, 'land': False})
@@ -1294,6 +1301,26 @@ def cast(browser):
         assert page.evaluate("['#cast-wide','#cast-stop','#d-body .cast'].every(q=>document.querySelector(q).getBoundingClientRect().height>=44)")
         # 찌: 바다 위(땅이 아닌 곳)에 뜨고 아직 !는 없다.
         until(page, "(()=>{const f=DokdoCast.float();return f&&f.on&&!f.land&&!f.mark&&f.y<1.5})()", timeout=5000)
+        # 낚시 시점: 선장 어깨 너머로 찌 쪽을 본다(찌가 화면 안, 띠 위에 보인다).
+        assert page.evaluate("DokdoCast.state().shoulder")
+        page.wait_for_timeout(1000)
+        seen = page.evaluate(AIM % (0, 0))
+        assert seen['in'] and seen['tag'] == 'CANVAS', seen
+        assert page.evaluate("DokdoHeal.mode()") == mode0
+        # 던질 자리 고르기: 기다리는 동안 바다를 톡 치면 배는 그대로 있고 찌가 그 자리로 옮겨 간다.
+        spot = next((q for q in (page.evaluate(AIM % (dx, dz)) for dx, dz in [(7, 0), (-7, 0), (0, 7), (0, -7), (5, 5), (-5, -5)]) if q['in'] and q['tag'] == 'CANVAS' and not q['land']), None)
+        assert spot, 'a nearby patch of sea is on screen'
+        boat0 = page.evaluate("DokdoHeal.boat()")
+        OFF = "(()=>{const f=DokdoCast.float(),b=DokdoHeal.boat();return[f.x-b.x,f.z-b.z]})()"
+        off0 = page.evaluate(OFF)
+        page.touchscreen.tap(spot['sx'], spot['sy'])
+        if where == 'dock':
+            until(page, "(()=>{const f=DokdoCast.float();return Math.hypot(f.x-(%f),f.z-(%f))<3})()" % (spot['x'], spot['z']), timeout=4000)
+        else:  # 바다에서는 배가 움직이고 찌가 따라가므로, 배에서 본 찌 자리가 바뀌었는지를 본다
+            until(page, "(()=>{const o=%s;return Math.hypot(o[0]-(%f),o[1]-(%f))>4})()" % (OFF, off0[0], off0[1]), timeout=4000)
+        assert page.evaluate("DokdoCast.state().s") == 1 and page.evaluate("DokdoHeal.mode()") == mode0
+        if where == 'dock':
+            assert page.evaluate("DokdoHeal.boat()") == boat0
         # 입질(7~13초): 찌 위에 !가 뜨고 단추가 라임으로 바뀐다. 바로 누르면 겨루기 막대가 띠 안에 나온다.
         until(page, "DokdoCast.state().s===2&&DokdoCast.float().mark", timeout=16000)
         page.evaluate("document.querySelector('#d-body .cast').click()")
@@ -1313,7 +1340,7 @@ def cast(browser):
         assert page.evaluate("DokdoCast.state().s") == 0
         expect(page.locator('#deck')).to_have_class(re.compile(r'\bfishing\b'))
         expect(page.locator('#d-body .cast')).to_have_text('낚싯줄 던지기')
-        expect(page.locator('#cast-say')).to_have_text('한 번 더 던져 보세요')
+        expect(page.locator('#cast-say')).to_have_text('바다를 톡 치면 그 자리로 던져요')
         assert not page.evaluate("DokdoCast.float().on")
         # 판 펼치기: 넓은 판(탭·교환소)으로 돌아간다. 다시 던지면 또 접힌다.
         page.locator('#cast-wide').click()
@@ -1327,6 +1354,9 @@ def cast(browser):
         expect(page.locator('#deck')).to_be_hidden()
         assert not page.evaluate("DokdoCast.float().on")
         assert not page.evaluate("document.body.classList.contains('casting')")
+        # 보던 각도와 거리로 돌아간다.
+        until(page, "(()=>{const v=DokdoHeal.view();return Math.abs(v.dist-(%f))<.5&&Math.abs(v.pitch-(%f))<.02})()" % (view0['dist'], view0['pitch']), timeout=4000)
+        assert not page.evaluate("DokdoCast.state().shoulder")
         # 이 파일은 따로 저장하는 것이 없다(낚은 것은 원래대로 dokdo-heal에만 적힌다).
         assert page.evaluate('Object.keys(localStorage).sort()') == before
         assert not errors, errors
