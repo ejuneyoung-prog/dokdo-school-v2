@@ -1,0 +1,17 @@
+/* 낚시 띠(위탁 3호, 12/10 교수님: 낚시하는 동안 창이 시야를 다 가린다 → 찌 부분만 아래로).
+   낚싯줄을 던지면 대황 판(#deck)이 화면 아래의 낮은 띠로 접히고, 바다와 찌가 보인다. '판 펼치기'로 돌아간다. */
+#deck.fishing{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 12px;gap:8px;max-height:60dvh;z-index:6;box-shadow:0 2px 10px rgba(35,37,40,.5)}
+#deck.fishing .dhead,#deck.fishing .tabs,#deck.fishing #d-body>*{display:none}
+#deck.fishing #d-body>.cast,#deck.fishing #d-body>.fbar,#deck.fishing #d-body>#fb-info,#deck.fishing #d-body>#cast-say{display:block}
+#deck.fishing #d-body>.cast{width:100%}
+#deck.fishing #d-body{gap:6px}
+#cast-row{display:none;gap:8px}
+#deck.fishing #cast-row{display:flex}
+#deck.fishing.fight #cast-row{display:none}/* 겨루는 동안은 막대와 당기기만 */
+#cast-row button{flex:1;min-height:44px;font-size:15px;background:#232528;color:#FFFFFF;border-radius:12px}
+#cast-row button:focus-visible{outline:2px solid #B6D80C;outline-offset:2px}
+#cast-say{margin:0;color:#FFFFFF;font-size:15px;text-align:center}
+/* 띠가 떠 있는 동안 알림은 위쪽에(띠와 겹치지 않게). */
+body.casting #toast{top:calc(64px + env(safe-area-inset-top,0px))!important;bottom:auto!important}
+/* 띠가 아래 판 자리를 대신한다(뒤에서 비어져 나오지 않게). */
+body.casting #dock{visibility:hidden}
