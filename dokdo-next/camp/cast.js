@@ -67,8 +67,15 @@ window.DokdoCast.tap=tap;
 let shot=null,vraf=0,home=null;
 function glide(to,done){if(!H.view)return;const a=H.view(),t0=performance.now(),calm=H.calm&&H.calm();let dy=to.yaw-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
  cancelAnimationFrame(vraf);const step=n=>{const k=calm?1:Math.min(1,(n-t0)/700),e=k*k*(3-2*k);H.view({yaw:a.yaw+dy*e,pitch:a.pitch+(to.pitch-a.pitch)*e,dist:a.dist+(to.dist-a.dist)*e});if(k<1)vraf=requestAnimationFrame(step);else if(done)done()};vraf=requestAnimationFrame(step)}
+// 각도 후보 가운데 찌가 화면 안, 띠 위쪽에 보이는 첫 후보를 고른다(healing.js의 카메라 식과 같은 계산).
 function shoulder(){if(!H.view||!to||!F)return;const h=hand();if(!shot)shot={v:home||H.view(),m:H.mode?H.mode():null};// 돌아가는 중에 다시 던지면 돌아가려던 각도를 기억한다
- const d=Math.hypot(to[0]-h[0],to[1]-h[2]),c=H.cam&&H.cam(),half=c?Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect):.3;// 화면 가로 반쪽 각도
- glide({yaw:Math.atan2(h[0]-to[0],h[2]-to[1])+Math.min(.4,half*.5),pitch:.2,dist:Math.max(H.seated&&H.seated()?30:36,Math.min(60,d*.6+16))})}// 찌가 선장 옆으로 보이게 조금 비껴 선다
+ const X=H.three(),T=X.T,c=H.cam&&H.cam(),seat=H.seated&&H.seated(),b=H.boat?H.boat():{x:h[0],z:h[2]},base=seat?X.quay.y:0,d=Math.hypot(to[0]-h[0],to[1]-h[2]);
+ const half=c?Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect):.3,back=Math.atan2(h[0]-to[0],h[2]-to[1]),d0=Math.max(seat?30:36,Math.min(60,d*.6+16));
+ const top=Math.min(.9,Math.max(.3,(deck.getBoundingClientRect().top-64)/innerHeight));let best={yaw:back+Math.min(.4,half*.5),pitch:.2,dist:d0};
+ if(c){const k=c.clone(),v=new T.Vector3(),aim=new T.Vector3();
+  find:for(const dist of[d0,d0*1.4,d0*1.9])for(const pitch of[.2,.12,.3,.06,.42,.55])for(const sd of[.5,-.5,.25,-.25,0]){const yaw=back+sd*Math.min(.8,half),rd=Math.cos(pitch)*dist;
+   k.position.set(b.x+Math.sin(yaw)*rd,Math.max(base+2.2,Math.sin(pitch)*dist+6+base),b.z+Math.cos(yaw)*rd);aim.set(b.x,base+10+Math.max(0,.04-pitch)*dist*2.4,b.z);k.lookAt(aim);k.updateMatrixWorld();
+   v.set(to[0],0,to[1]).project(k);const sx=(v.x+1)/2,sy=(1-v.y)/2;if(v.z<1&&sx>.1&&sx<.9&&sy>.16&&sy<top){best={yaw,pitch,dist};break find}}}
+ glide(best)}
 function unshoulder(){if(!shot)return;const b=shot;shot=null;if(H.mode&&H.mode()!==b.m)return;home=b.v;glide(b.v,()=>{home=null})}
 })();
