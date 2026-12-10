@@ -362,7 +362,7 @@ cBtn.onclick=async()=>{if(creator){setCreator(false);return}if(await checkOwner(
 addEventListener('storage',e=>{if(!e.key||/^dokdo-account-session/.test(e.key))checkOwner()});addEventListener('pageshow',()=>checkOwner());checkOwner();
 if(!signedIn()){$('#enter').classList.add('guest');$('#login-cta').hidden=false}
 if(matchMedia('(pointer:coarse)').matches)hint.textContent='바다를 누르면 이동, 끌면 둘러보기, 두 손가락으로 가까이 보기';
-const enter=m=>{startAudio();$('#enter').hidden=true;if(!tryGo(m))heal('sea');hint.hidden=false;setTimeout(()=>{hint.style.opacity=0},9000)};$('#start').onclick=()=>enter('sea');$('#e-camp').onclick=()=>enter('camp');$('#e-stay').onclick=()=>enter('stay');$('#e-go').onclick=()=>enter('dock');
+const enter=(m,quiet)=>{if(!quiet)startAudio();/* 3호 바로 들어가기: 누르지 않고 들어올 때는 소리를 첫 누름까지 미룬다(direct.js) */$('#enter').hidden=true;if(!tryGo(m))heal('sea');hint.hidden=false;setTimeout(()=>{hint.style.opacity=0},9000)};$('#start').onclick=()=>enter('sea');$('#e-camp').onclick=()=>enter('camp');$('#e-stay').onclick=()=>enter('stay');$('#e-go').onclick=()=>enter('dock');
 // ── 11/20 합치기 1단계(교수님: "자동으로 많이 되게, 누가 봐도 직관적이고 쉽게. 메뉴가 다 나와 있어서 복잡하다") ──
 // 아래 판 기본은 둘: 장소에 맞는 라임 단추 하나와 '메뉴'. 선착장·서도·정상에서는 '배 타고 바다로', 바다에서는 '낚시하기'.
 // '메뉴'를 누르면 목표 게이지·소리 크기·시각·날씨·안내와 원래 메뉴 줄(쉼터·항해·인사·대황·풍경만 보기)이 열린다.
@@ -423,7 +423,7 @@ Object.assign(window.DokdoHeal,{
  nick:()=>clean(nick.value.trim())||'친구'});
 // ── 합치기 3단계 끝 ──
 // ── 3호 ② 메뉴 숨기기(hide.js)가 쓰는 창구 ──
-Object.assign(window.DokdoHeal,{scenery:()=>scene,setScenery:v=>setScene(!!v)});
+Object.assign(window.DokdoHeal,{scenery:()=>scene,setScenery:v=>setScene(!!v)});/* 3호 바로 들어가기 direct.js */Object.assign(window.DokdoHeal,{enter:m=>enter(m,true),startAudio});
 // ── 3호 ② 끝 ──
 addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')AC.resume()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)AC.resume();if(!document.hidden&&silent)silent.play().catch(()=>{})});
 if(window.claude&&claude.use)Promise.all([claude.use('db'),claude.use('user')]).then(async([db,u])=>{if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.doc('data/users/'+id+'/wallet'),sn=await ref.get();wallet=ref;const v=sn.exists&&sn.data();let baseT=st.t;if(creator){try{baseT=JSON.parse(stBack).t}catch(e){}}if(v&&typeof v.t==='number'&&v.t>=baseT){if(creator){try{const b=JSON.parse(stBack);Object.assign(b,v);stBack=JSON.stringify(b)}catch(e){}return}Object.assign(st,v);EC.tidy(st);deco(me.b,st.on);dirty=true;save(WK,JSON.stringify(st));ui()}else if(st.t)keep()}).catch(()=>{}).finally(giveGift);

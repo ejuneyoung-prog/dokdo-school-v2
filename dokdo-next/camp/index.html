@@ -162,6 +162,9 @@ body:has(#view.watching) #toast{top:calc(60px + env(safe-area-inset-top,0px))}/*
 #m-top #goal{flex:1 1 auto}
 #dock #sub{position:static;transform:none;width:auto;justify-content:flex-start;text-align:left;text-shadow:none;pointer-events:auto;padding-inline:4px}
 #m-top .mnote{margin:0;padding-inline:4px;color:var(--mute);font-size:14px}
+#enter{display:none!important}/* 12/10 바로 들어가기: 입구 화면은 보이지 않는다 */
+#m-top .mnote a{color:var(--mute)}
+#m-login{display:block;align-self:center;text-align:center;color:var(--white);font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:10px;min-height:44px;box-sizing:border-box}#m-login[hidden]{display:none}
 #vr{display:none!important}/* 가상 체험 안내는 메뉴의 한 줄(.mnote)이 늘 보여 준다 */
 #top .back,#snd{box-shadow:0 2px 6px rgba(35,37,40,.45)}
 #snd,#snd[aria-pressed=true]{background:var(--ink);color:var(--white);min-height:44px;padding-inline:14px}/* 라임은 아래 할 일 단추 하나에만 */
@@ -197,6 +200,7 @@ body.scenery #zoom,body.v2d #zoom{display:none!important}
 <div id="hint" hidden>바다를 누르면 이동, 끌면 둘러보기, 휠이나 두 손가락으로 가까이 보기</div>
 <div id="toast" role="status" hidden></div>
 <div id="rest" hidden><div id="r-dot"><span id="r-word">들이쉬고</span></div><div id="r-left">3:00</div><input class="vol" type="range" min="0" max="100" aria-label="소리 크기"><button id="r-end">끝내기</button></div>
+<!-- 12/10 바로 들어가기: 입구 화면은 띄우지 않는다(위 스타일의 display:none, direct.js가 곧장 동도 선착장으로 들인다). 아래 단추들은 healing.js가 이름으로 찾고, 들어왔는지도 이 칸의 hidden으로 알리므로 남겨 둔다. -->
 <div id="enter"><div><h2>독도에서 힐링하기</h2><p>동도 선착장에서 배를 타고 독도 바다로 나갑니다.</p><button id="e-go"><span id="e-dock">동도 선착장</span>에서 시작</button><a id="login-cta" class="login-cta" href="../account.html?next=camp%2F" hidden>로그인하고 들어가기</a><button id="e-more" aria-expanded="false" aria-controls="e-alt">다른 곳에서 시작</button><div class="alt" id="e-alt" hidden><button id="start">바다에서 독도 보기</button><button id="e-stay">서도 주민숙소</button><button id="e-camp">동도 정상 캠핑</button></div><p class="note">화면 속 가상 체험입니다. 실제 독도는 천연보호구역이라 머물 수 있는 곳과 시간이 제한됩니다. 날씨 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p><a class="back" href="../" aria-label="홈 · 처음 화면으로">⌂ 홈으로 돌아가기</a></div></div>
 <section id="view" aria-labelledby="v-title" hidden><svg id="v-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <defs>
@@ -227,7 +231,7 @@ body.scenery #zoom,body.v2d #zoom{display:none!important}
 </section>
 <div id="info" class="card" hidden><b></b><span></span></div>
 <div id="dock" class="card">
- <div id="m-top" hidden><div class="mrow"><button id="goal" hidden><span id="g-text"></span><span id="g-bar"><span id="g-fill"></span></span></button><input class="vol" type="range" min="0" max="100" aria-label="소리 크기"></div><div id="sub"><span id="now"></span><span id="count">바다로 나가는 중</span><span id="vr" hidden>화면 속 가상 체험입니다</span><span id="cmode" hidden>크리에이터 모드 · 기록 저장 안 함</span></div><p class="mnote">화면 속 가상 체험입니다. 실제 독도는 천연보호구역이라 머물 수 있는 곳과 시간이 제한됩니다.</p></div>
+ <div id="m-top" hidden><div class="mrow"><button id="goal" hidden><span id="g-text"></span><span id="g-bar"><span id="g-fill"></span></span></button><input class="vol" type="range" min="0" max="100" aria-label="소리 크기"></div><div id="sub"><span id="now"></span><span id="count">바다로 나가는 중</span><span id="vr" hidden>화면 속 가상 체험입니다</span><span id="cmode" hidden>크리에이터 모드 · 기록 저장 안 함</span></div><p class="mnote">화면 속 가상 체험입니다. 실제 독도는 천연보호구역이라 머물 수 있는 곳과 시간이 제한됩니다. 날씨 자료 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p><a id="m-login" href="../account.html?next=camp%2F" hidden>로그인하기</a></div>
  <div class="row" id="p-rest" hidden><button id="v-sea" aria-pressed="false">바다에서 보기</button><button id="v-dock" aria-pressed="false">동도 선착장</button><button id="v-stay" aria-pressed="false">서도 주민숙소</button><button id="v-camp" aria-pressed="false">동도 정상 캠핑</button><button id="breath">3분 쉬기</button><button id="v-look">독도 바라보기</button><button id="creator" hidden aria-pressed="false">크리에이터 모드</button></div>
  <div class="row" id="p-sail" hidden><button id="go-seo">서도로 가기</button><button id="go-dong">동도로 가기</button><button id="auto" aria-pressed="false">자동 항해</button><button id="look">360도 둘러보기</button><button id="bow" aria-pressed="false">뱃머리 시점</button></div>
  <div class="row" id="p-talk" hidden><button id="wave">손 흔들기</button><button class="q">풍경이 참 좋아요</button><button class="q">같이 쉬어요</button><button class="q">또 만나요</button></div>
@@ -254,4 +258,5 @@ body.scenery #zoom,body.v2d #zoom{display:none!important}
 <script src="./flag.js"></script>
 <script src="./shout-core.js"></script>
 <script src="./wave.js"></script><script src="./hide.js"></script>
+<script src="./direct.js"></script>
 </body></html>

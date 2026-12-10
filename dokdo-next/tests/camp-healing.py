@@ -75,6 +75,19 @@ def until(page, script, timeout=30000):
 def heal_state(page):
     return json.loads(page.evaluate("localStorage.getItem('dokdo-heal')||'{}'"))
 
+def arrive(page, where='dock'):
+    """12/10 바로 들어가기: 입구 화면 없이 곧장 동도 선착장에 선다. 다른 곳(바다·서도)은 메뉴의 쉼터에서 고른다.
+    예전에는 입구 단추를 누르며 소리가 켜졌으므로, 검사에서는 들어온 뒤 소리를 켜 둔다(실제로는 첫 누름에 켜진다)."""
+    until(page, "!!window.DokdoHeal&&document.querySelector('#enter').hidden&&DokdoHeal.mode()==='dock'", timeout=15000)
+    page.evaluate("DokdoHeal.startAudio()")
+    if where != 'dock':
+        menu(page)
+        if page.locator('#m-extra').is_hidden():
+            page.locator('#b-more').click()
+        page.locator('#t-rest').click()
+        page.locator('#v-' + where).click()
+        menu(page, False)
+
 def into3d(page):
     page.locator('#v-3d').click()
     expect(page.locator('#view')).to_be_hidden()
@@ -153,38 +166,32 @@ def walk(context, label):
     page.on('request', lambda r: external.append(r.url) if '127.0.0.1' not in r.url and not r.url.startswith(('data:', 'blob:')) else None)
 
     page.goto(f'{base}/camp/?nick={quote(NICK)}')
-    # 11/20: 들어오면 바로 3D. 2D 그림은 첫 화면이 아니다. 입구의 큰 단추 하나가 동도 선착장에서 시작한다.
-    expect(page.locator('#enter')).to_be_visible()
+    # 12/10: 입구 화면 없이 곧장 3D의 동도 선착장에 선다(홈에서 한 번만 누르면 된다). 2D 그림은 첫 화면이 아니다.
+    arrive(page)
+    expect(page.locator('#toast')).to_contain_text('처음 오신 것을 환영합니다')
+    expect(page.locator('#enter')).to_be_hidden()
     expect(page.locator('#view')).to_be_hidden()
     assert not page.evaluate("document.body.classList.contains('v2d')")
-    expect(page.locator('#enter h2')).to_have_text('독도에서 힐링하기')
-    expect(page.locator('#enter .note').first).to_contain_text('가상 체험')
-    expect(page.locator('#enter a.back')).to_have_attribute('href', '../')
     expect(page.locator('#top a.back')).to_have_attribute('href', '../')
-    expect(page.locator('#login-cta')).to_have_attribute('href', '../account.html?next=camp%2F')
-    # 큰 라임 단추는 '동도 선착장에서 시작' 하나. 로그인은 그 아래 작은 글자 링크(주소·동작은 그대로).
-    expect(page.locator('#login-cta')).to_be_visible()
-    expect(page.locator('#e-go')).to_have_text('동도 선착장에서 시작')
-    entry = page.evaluate("""()=>{const q=e=>document.querySelector(e),b=e=>q(e).getBoundingClientRect(),c=e=>getComputedStyle(q(e));
-      return {lime:[...q('#enter').querySelectorAll('a,button')].filter(e=>e.offsetParent&&getComputedStyle(e).backgroundColor==='rgb(182, 216, 12)').map(e=>e.id),
-              loginBelow:b('#login-cta').top>=b('#e-go').bottom,loginSize:parseFloat(c('#login-cta').fontSize),goFirst:b('#e-go').top<b('#e-more').top}}""")
-    assert entry == {'lime': ['e-go'], 'loginBelow': True, 'loginSize': entry['loginSize'], 'goFirst': True} and entry['loginSize'] >= 14, entry
-    # 다른 곳(바다·서도·동도 정상)은 접어 둔 링크 하나 뒤에
-    expect(page.locator('#e-alt')).to_be_hidden()
-    expect(page.locator('#e-more')).to_have_attribute('aria-expanded', 'false')
-    page.locator('#e-more').click()
-    expect(page.locator('#e-alt')).to_be_visible()
-    expect(page.locator('#start')).to_have_text('바다에서 독도 보기')
-    page.locator('#e-more').click()
-    expect(page.locator('#e-alt')).to_be_hidden()
-    # 입구가 떠 있는 동안 아래 판과 환영 알림은 숨어 있다(입구 단추를 가리지 않게).
-    expect(page.locator('#dock')).to_be_hidden()
-    page.wait_for_timeout(1200)
-    expect(page.locator('#toast')).to_be_hidden()
+    expect(page.locator('#dock')).to_be_visible()
+    # 입구에 있던 것은 메뉴 안에: 가상 체험 안내와 날씨 출처, 손님에게는 로그인 길(주소는 그대로), 다른 시작 장소는 쉼터.
+    expect(page.locator('#m-login')).to_be_hidden()
+    menu(page)
+    expect(page.locator('#m-login')).to_be_hidden()  # 메뉴가 길어지지 않게 '더 보기' 안에 있다
+    page.locator('#b-more').click()
+    expect(page.locator('#m-login')).to_be_visible()
+    expect(page.locator('#m-top .mnote')).to_be_visible()
+    expect(page.locator('#m-login')).to_have_attribute('href', '../account.html?next=camp%2F')
+    assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('#m-login')).fontSize)") >= 14
+    assert '가상 체험' in page.evaluate("document.querySelector('#m-top .mnote').textContent")
+    assert page.evaluate("document.querySelector('#m-top .mnote a').href") == 'https://open-meteo.com/'
+    page.locator('#t-rest').click()
+    expect(page.locator('#v-sea')).to_have_text('바다에서 보기')
+    page.locator('#b-more').click()
+    expect(page.locator('#m-extra')).to_be_hidden()
+    menu(page, False)
     # 동도 선착장은 처음부터 열림(Lv1). 서도 Lv10, 동도 정상 Lv20은 그대로.
-    expect(page.locator('#e-dock')).to_have_text('동도 선착장')
-    expect(page.locator('#e-stay')).to_contain_text('Lv10')
-    expect(page.locator('#e-camp')).to_contain_text('Lv20')
+    assert page.evaluate("['#v-dock','#v-stay','#v-camp'].map(q=>document.querySelector(q).textContent)") == ['동도 선착장', '서도 주민숙소 · Lv10', '동도 정상 캠핑 · Lv20']
     expect(page.locator('#g-text')).to_contain_text('Lv1 · 서도까지 4,860')
     assert heal_state(page)['gift'] == 1 and heal_state(page)['c'] == 100, 'welcome gift 100 대황 once'
     assert page.locator('#meet').count() == 0, 'old visitor room is gone'
@@ -194,10 +201,6 @@ def walk(context, label):
     for sel in ['#goal', '#sub', '.vol']:
         assert page.locator('#m-top ' + sel).count() == 1, sel
 
-    page.locator('#e-go').click()
-    expect(page.locator('#enter')).to_be_hidden()
-    expect(page.locator('#dock')).to_be_visible()
-    expect(page.locator('#toast')).to_contain_text('처음 오신 것을 환영합니다')
     assert not page.evaluate("document.body.classList.contains('v2d')")
     expect(page.locator('#v-dock')).to_have_attribute('aria-pressed', 'true')
     # 아래 판 기본: 라임 단추 하나 + 메뉴. 메뉴 줄과 판은 닫혀 있다.
@@ -349,7 +352,7 @@ def walk(context, label):
     # 이전부터 기록이 있던 사람(gd 칸 없음)에게는 설명서를 띄우지 않는다.
     page.evaluate("localStorage.setItem('dokdo-heal',JSON.stringify({c:20}))")
     page.reload()
-    page.locator('#e-go').click()
+    arrive(page)
     page.wait_for_timeout(600)
     expect(page.locator('#guide')).to_have_count(0)
     # 기록이 없던 브라우저(새 기록)에는 나온다. 건너뛰면 새로고침해도 다시 나오지 않는다.
@@ -358,7 +361,7 @@ def walk(context, label):
     until(page, "!!JSON.parse(localStorage.getItem('dokdo-heal')||'{}').kD", timeout=10000)
     page.evaluate("localStorage.removeItem('dokdo-heal')")
     page.reload()
-    page.locator('#e-go').click()
+    arrive(page)
     expect(page.locator('#g-say')).to_have_text('배에 올라 바다로 나가요')
     expect(page.locator('#g-num')).to_have_text('1 / 4')
     page.emulate_media(reduced_motion='reduce')
@@ -377,9 +380,8 @@ def walk(context, label):
     page.reload()
     assert heal_state(page)['own'] & 1 and page.input_value('#nick') == NICK[:8]
     expect(page.locator('#guide')).to_have_count(0)
-    # 입구의 '바다에서 독도 보기'도 자동 항해로 시작한다.
-    page.locator('#e-more').click()
-    page.locator('#start').click()
+    # 쉼터의 '바다에서 보기'도 자동 항해로 시작한다.
+    arrive(page, 'sea')
     expect(page.locator('#act')).to_have_text('낚시하기')
     expect(page.locator('#auto')).to_have_attribute('aria-pressed', 'true')
     expect(page.locator('#bow')).to_have_attribute('aria-pressed', 'false')
@@ -389,7 +391,7 @@ def walk(context, label):
 
     assert all('cdn.jsdelivr.net' in u or 'api.open-meteo.com' in u for u in external), external
     assert all('nick' not in u for u in external), 'nickname stays out of outside requests'
-    page.locator('#enter a.back').click()
+    page.locator('#top a.back').click()
     page.wait_for_function("location.pathname.endsWith('/') && !location.pathname.includes('/camp')")
     expect(page.locator('#v3-entry')).to_be_visible()
     assert not errors, errors
@@ -479,7 +481,7 @@ def fun(browser):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(base + '/camp/')
-    page.locator('#e-go').click()
+    arrive(page)
     page.wait_for_timeout(900)
     page.locator('#act').click()
     expect(page.locator('#act')).to_have_text('낚시하기')
@@ -542,7 +544,7 @@ def fun(browser):
     context.add_init_script("if(!localStorage.getItem('dokdo-heal'))localStorage.setItem('dokdo-heal',JSON.stringify({c:50,t:50,gift:1,odd:{oldcoin:1}}))")
     page = context.new_page()
     page.goto(base + '/camp/')
-    page.locator('#e-go').click()
+    arrive(page)
     menu(page)
     page.locator('#t-deck').click()
     page.locator('#deck .tabs button[data-d="f"]').click()
@@ -562,8 +564,7 @@ def rain(browser):
         # 비 소리 음량은 1.2초에 걸쳐 바뀌는 값으로만 설정된다. 그 값을 모아 소리가 났는지 판단한다.
         page.add_init_script("window.__gain=[];const o=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(v,t,c){if(c===1.2)window.__gain.push(v);return o.call(this,v,t,c)}")
         page.goto(f'{base}/camp/')
-        page.locator('#e-more').click()
-        page.locator('#start').click()
+        arrive(page, 'sea')
         expect(page.locator('#now')).to_contain_text('비' if name == 'rain' else '맑음', timeout=25000)
         until(page, 'window.__gain.length>20', timeout=25000)
         if name == 'rain':
@@ -581,10 +582,13 @@ def member(browser):
     context.add_init_script("localStorage.setItem('dokdo-account-session-v1',JSON.stringify({user:{id:'fixture'}}));localStorage.setItem('nick','독코')")
     page = context.new_page()
     page.goto(f'{base}/camp/')
-    expect(page.locator('#login-cta')).to_be_hidden()
-    expect(page.locator('#start')).to_have_text('바다에서 독도 보기')
-    expect(page.locator('#e-go')).to_have_text('동도 선착장에서 시작', use_inner_text=True)
-    assert page.evaluate("getComputedStyle(document.querySelector('#e-go')).backgroundColor") == 'rgb(182, 216, 12)', 'signed in: the dock start is the one lime button'
+    # 로그인한 사람도 곧장 선착장에 서고, 메뉴에 로그인 길은 나오지 않는다.
+    arrive(page)
+    menu(page)
+    page.locator('#b-more').click()
+    expect(page.locator('#m-top .mnote')).to_be_visible()
+    expect(page.locator('#m-login')).to_be_hidden()
+    assert page.evaluate("getComputedStyle(document.querySelector('#act')).backgroundColor") == 'rgb(182, 216, 12)', 'the one lime button is the action'
     page.goto(f'{base}/')
     expect(page.locator('#account-link')).to_have_text('내 기록')
     open_profile(page)
@@ -605,7 +609,7 @@ def picture(browser, options):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(f'{base}/camp/')
     expect(page.locator('#view')).to_be_hidden()
-    page.locator('#e-go').click()
+    arrive(page)
     menu(page)
     page.locator('#t-rest').click()
     page.locator('#v-look').click()
@@ -615,18 +619,18 @@ def picture(browser, options):
     print('ok 3D first, 2D picture from 쉼터')
 
 def sizes(browser):
-    # 휴대폰 작은 화면(375×667)에서 입구 카드가 넘기지 않고 다 보이고, 가로(844×390)에서는 메뉴가 화면을 덮지 않는다.
+    # 휴대폰 작은 화면(375×667)에서 들어오자마자 아래 판이 다 보이고, 가로(844×390)에서는 메뉴가 화면을 덮지 않는다.
     for w, h in [(375, 667), (844, 390)]:
         context = browser.new_context(viewport={'width': w, 'height': h})
         use_three(context)
         weather(context, 0)
         page = context.new_page()
         page.goto(f'{base}/camp/')
-        expect(page.locator('#e-go')).to_be_visible()
+        arrive(page)
         if (w, h) == (375, 667):
-            fit = page.evaluate("(()=>{const e=document.querySelector('#enter'),c=e.firstElementChild.getBoundingClientRect();return {scroll:e.scrollHeight<=e.clientHeight+1,top:c.top>=0,bottom:c.bottom<=innerHeight}})()")
-            assert fit == {'scroll': True, 'top': True, 'bottom': True}, fit
-        page.locator('#e-go').click()
+            # 입구 화면이 없으므로, 들어오자마자 보이는 아래 판이 화면 안에 다 들어오는지 본다.
+            fit = page.evaluate("(()=>{const d=document.querySelector('#dock').getBoundingClientRect();return {top:d.top>=0,bottom:d.bottom<=innerHeight,left:d.left>=0,right:d.right<=innerWidth}})()")
+            assert fit == {'top': True, 'bottom': True, 'left': True, 'right': True}, fit
         menu(page)
         fits = "(()=>{const d=document.querySelector('#dock').getBoundingClientRect(),q=document.querySelector('#quick').getBoundingClientRect();return d.height<=innerHeight*.62+1&&q.bottom<=innerHeight&&q.top>=d.top})()"
         if h < 500:
@@ -656,7 +660,7 @@ def board(browser):
         page.evaluate("""(()=>{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date());
           localStorage.setItem('dokdo-heal',JSON.stringify({c:123,t:123,gift:1,xD:d,fN:3,xG:40,xC:15,hx:55,rD:d,rN:4}))})()""")
         page.reload()
-        page.locator('#e-go').click()
+        arrive(page)
         expect(page.locator('#board')).to_be_hidden()
         menu(page)
         expect(page.locator('#board')).to_be_visible()
@@ -760,10 +764,8 @@ def flagday(browser):
     page.on('request', lambda r: mp3.append(r.url.rsplit('/', 1)[-1]) if '/voice/' in r.url else None)
     page.on('request', lambda r: outside.append(r.url) if '127.0.0.1' not in r.url and not r.url.startswith(('data:', 'blob:', 'https://cdn.jsdelivr.net/npm/three@')) and 'api.open-meteo.com' not in r.url else None)
     page.goto(f'{base}/camp/')
-    # 입구에 있는 동안은 올리지 않는다(장소를 고른 뒤에).
-    page.wait_for_timeout(1500)
-    assert heal_state(page).get('kN', 0) == 0
-    page.locator('#e-go').click()
+    # 12/10 바로 들어가기: 입구 화면이 없으므로 들어오자마자(선착장에 서면) 올린다.
+    arrive(page)
     skip_guide(page)
     until(page, "(JSON.parse(localStorage.getItem('dokdo-heal')||'{}').kN||0)===1", timeout=8000)
     assert heal_state(page)['kD'] == page.evaluate(KDAY)
@@ -774,7 +776,7 @@ def flagday(browser):
     expect(page.locator('#shout')).to_be_hidden()
     # 같은 날 다시 와도 그대로 1일째.
     page.reload()
-    page.locator('#e-go').click()
+    arrive(page)
     page.wait_for_timeout(2500)
     assert heal_state(page)['kN'] == 1
     assert page.evaluate("DokdoWave.flags().pole") is not None, 'already raised today: the flag stays up'
@@ -784,13 +786,11 @@ def flagday(browser):
         page.evaluate(f"localStorage.setItem('__shift',String({shift}*{DAY}))")
         page.reload()
         if where == 'sea':
-            page.locator('#e-more').click()
-            page.locator('#start').click()
+            arrive(page, 'sea')
         elif where == 'stay':
-            page.locator('#e-more').click()
-            page.locator('#e-stay').click()
+            arrive(page, 'stay')
         else:
-            page.locator('#e-go').click()
+            arrive(page)
         page.wait_for_timeout(2600)
         assert heal_state(page)['kN'] == want, (shift, heal_state(page))
         if where == 'sea':
@@ -803,7 +803,7 @@ def flagday(browser):
     # 흔들기 단추: 라임 단추 바로 옆, 작은 태극기와 '흔들기' 글자. 375 폭에서 라임 단추 150px 이상.
     page.evaluate("localStorage.removeItem('__shift')")
     page.reload()
-    page.locator('#e-go').click()
+    arrive(page)
     expect(page.locator('#flagwave')).to_be_visible()
     row = page.evaluate("""(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),a=r('#act'),f=r('#flagwave'),m=r('#more'),c=getComputedStyle(document.querySelector('#flagwave')),t=document.querySelector('#flagwave .fw-txt');
       return {order:[...document.querySelectorAll('#quick button')].map(e=>e.id),line:Math.abs(a.top-f.top)<2&&Math.abs(f.top-m.top)<2,actW:a.width,bg:c.backgroundColor,label:document.querySelector('#flagwave').getAttribute('aria-label'),h:f.height,txt:t.textContent,size:parseFloat(getComputedStyle(t).fontSize),inside:t.getBoundingClientRect().bottom<=f.bottom&&document.querySelector('#flagwave canvas').getBoundingClientRect().bottom<=t.getBoundingClientRect().top+1}})()""")
@@ -930,11 +930,12 @@ def shore(browser):
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(base + '/camp/')
-        # 입구: 바다에서 시작하는 길은 배가 생길 때까지 나오지 않는다.
-        page.locator('#e-more').click()
-        expect(page.locator('#start')).to_be_hidden()
-        expect(page.locator('#e-stay')).to_be_visible()
-        page.locator('#e-go').click()
+        # 바다로 가는 길은 배가 생길 때까지 나오지 않는다(쉼터의 '바다에서 보기').
+        arrive(page)
+        menu(page); page.locator('#t-rest').click()
+        expect(page.locator('#v-sea')).to_be_hidden()
+        expect(page.locator('#v-stay')).to_be_visible()
+        menu(page, False)
         act, note = page.locator('#act'), page.locator('#shore-note')
         expect(act).to_have_text('통발 내려놓기')
         expect(note).to_be_visible()
@@ -1008,9 +1009,10 @@ def shore(browser):
         until(page, "(()=>{const q=DokdoHeal.boat();return Math.hypot(q.x-(%f),q.z-(%f))>3})()" % (at['x'], at['z']), timeout=20000)
         # 다시 들어와도 뗏목은 그대로이고 바다에서 시작하는 길이 열린다.
         page.reload()
-        page.locator('#e-more').click()
-        expect(page.locator('#start')).to_be_visible()
-        page.locator('#e-go').click()
+        arrive(page)
+        menu(page); page.locator('#t-rest').click()
+        expect(page.locator('#v-sea')).to_be_visible()
+        menu(page, False)
         expect(act).to_have_text('배 타고 바다로')
         assert heal_state(page)['sh'] == raft['stage']
         assert not errors, errors
@@ -1022,7 +1024,7 @@ def shore(browser):
     context.add_init_script("if(!localStorage.getItem('dokdo-heal'))localStorage.setItem('dokdo-heal',JSON.stringify({c:7,t:7,gift:1,tpN:2}))")
     page = context.new_page()
     page.goto(base + '/camp/')
-    page.locator('#e-go').click()
+    arrive(page)
     expect(page.locator('#act')).to_have_text('배 타고 바다로')
     expect(page.locator('#shore-note')).to_be_hidden()
     page.wait_for_timeout(900)
@@ -1062,7 +1064,7 @@ def faces(browser):
     shared = page.evaluate("""(()=>{const T=DokdoHeal.three().T,a=new T.Group(),b=new T.Group();[a,b].forEach(g=>{g.add(new T.Mesh(new T.SphereGeometry(1),new T.MeshStandardMaterial()),new T.Mesh(new T.SphereGeometry(1),new T.MeshStandardMaterial()),new T.Mesh(new T.SphereGeometry(1),new T.MeshStandardMaterial()))});
       DokdoCaptain.dress(a,.3,T);DokdoCaptain.dress(b,.7,T);return a.userData.armR.children[0].geometry===b.userData.armR.children[0].geometry})()""")
     assert shared, 'arm geometry is shared'
-    page.locator('#e-go').click()
+    arrive(page)
     skip_guide(page)
     page.wait_for_timeout(2000)  # 페이지를 연 뒤 처음 1.8초의 몸짓(healing.js 원래 동작)이 끝난 다음에 잰다
     base_y = page.evaluate("DokdoWave.hop()")
@@ -1083,7 +1085,7 @@ def shout_fit(browser):
         context.add_init_script(SHIFT)
         page = context.new_page()
         page.goto(f'{base}/camp/')
-        page.locator('#e-go').click()
+        arrive(page)
         page.locator('#flagwave').click()
         skip_guide(page)
         for i in range(3):
@@ -1126,10 +1128,8 @@ def hide(browser):
         weather(context, 0)
         page = context.new_page()
         page.goto(base + '/camp/')
-        expect(page.locator('#enter')).to_be_visible()
-        # 입구가 떠 있는 동안에는 숨기기 단추가 없다.
-        expect(page.locator('#hide-ui')).to_be_hidden()
-        page.locator('#e-go').click()
+        arrive(page)
+        expect(page.locator('#hide-ui')).to_be_visible()
         skip_guide(page)
         # 배를 타고 바다로 나간다(자동 항해).
         expect(page.locator('#act')).to_have_text('배 타고 바다로')
@@ -1180,9 +1180,7 @@ def hide(browser):
         b.click()
         kept = heal_state(page)
         page.reload()
-        expect(page.locator('#enter')).to_be_visible()
-        expect(page.locator('#hide-ui')).to_be_hidden()
-        page.locator('#e-go').click()
+        arrive(page)
         expect(page.locator('#dock')).to_be_hidden()
         expect(page.locator('#hide-ui')).to_have_text('보이기')
         assert page.locator('#hide-ui').bounding_box() == before
@@ -1197,6 +1195,39 @@ def hide(browser):
         expect(page.locator('#hide-ui')).to_be_visible()
         context.close()
     print('ok hide menu: same place, tap to return, remembered')
+
+def direct(browser):
+    """12/10 바로 들어가기: 입구 화면 없이 곧장 동도 선착장. 소리는 처음 누른 뒤에만 켠다."""
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    use_three(context)
+    weather(context, 0)
+    context.add_init_script("window.__ac=0;['AudioContext','webkitAudioContext'].forEach(k=>{const A=window[k];if(A)window[k]=function(...a){window.__ac++;return new A(...a)}})")
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(base + '/camp/')
+    until(page, "!!window.DokdoHeal&&DokdoHeal.mode()==='dock'", timeout=15000)
+    expect(page.locator('#enter')).to_be_hidden()
+    expect(page.locator('#e-go')).to_be_hidden()
+    expect(page.locator('#dock')).to_be_visible()
+    expect(page.locator('#act')).to_have_text('배 타고 바다로')
+    expect(page.locator('#v-dock')).to_have_attribute('aria-pressed', 'true')
+    # 누르기 전에는 소리를 켜지 않는다.
+    page.wait_for_timeout(1500)
+    assert page.evaluate('window.__ac') == 0, 'no sound before the first press'
+    # 처음 누르면(어디를 누르든) 그때 켠다. 한 번만 만든다.
+    page.locator('#z-in').tap()
+    until(page, 'window.__ac===1', timeout=3000)
+    page.locator('#z-out').tap()
+    page.wait_for_timeout(300)
+    assert page.evaluate('window.__ac') == 1
+    # 새로고침해도 다시 곧장 선착장이다.
+    page.reload()
+    until(page, "!!window.DokdoHeal&&DokdoHeal.mode()==='dock'", timeout=15000)
+    expect(page.locator('#enter')).to_be_hidden()
+    assert not errors, errors
+    context.close()
+    print('ok direct entry: no gate, straight to the dock, sound only after the first press')
 
 def blocked(browser):
     context = browser.new_context()
@@ -1249,6 +1280,7 @@ try:
         flagday(browser)
         faces(browser)
         shout_fit(browser)
+        direct(browser)
         hide(browser)
         member(browser)
         blocked(browser)
