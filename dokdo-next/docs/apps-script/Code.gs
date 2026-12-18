@@ -244,8 +244,8 @@ function handleWeekly_() {
     today: todayTries,                       // 오늘 문제를 푼 횟수
     people: Object.keys(todayWho).length,    // 오늘 참여한 사람 수
     people_week: Object.keys(people).length, // 이번 주 참여한 사람 수
-    // weekStart는 V2가, weekOf는 V1 송출 화면이 읽습니다. 같은 값을 두 이름으로
-    // 함께 내보내 두 화면 모두 깨지지 않게 합니다.
+    // weekOf는 V1 송출 화면(hall.html)이 머리글에 쓰는 이름입니다. weekStart는
+    // 지금 읽는 화면이 없지만, 예전 응답에 있던 이름이라 그대로 함께 내보냅니다.
     week: week, schools: schoolOut, recent: recentOut,
     weekStart: weekStart, weekOf: weekStart });
   try { cache.put('weekly', payload, 60); } catch (e) {}
