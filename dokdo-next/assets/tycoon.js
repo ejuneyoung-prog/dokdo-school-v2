@@ -1526,6 +1526,11 @@ cvs.addEventListener('pointermove',e=>{hover=e.pointerType=='mouse'?find(...coor
 cvs.addEventListener('pointerleave',()=>hover=null)
 window.addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ // 출처 겹판이 열려 있으면 게임 단축키를 가로채지 않습니다. 가로채면 스페이스로
+ // 닫기 버튼을 누르지도, 목록을 굴려 내리지도 못하고, Esc는 뒤에 있는 도감만
+ // 닫아 버립니다.
+ const over=document.getElementById('srcbox')
+ if(over&&!over.hidden){if(e.code=='Escape'){over.hidden=true;const c=document.querySelector('canvas');if(c)c.focus();e.preventDefault()}return}
  if(['Space','Escape','KeyB','KeyI','KeyH'].includes(e.code)){start();e.preventDefault()}
  if(e.code=='Escape')show(mode?'':'pause')
  else if(!mode){
