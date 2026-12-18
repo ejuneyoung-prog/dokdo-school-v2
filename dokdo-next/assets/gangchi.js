@@ -447,17 +447,27 @@ function drawGull(c,x,y,s,t){
 const FLK=[[0,0],[-22,-11],[-22,11],[-44,-22],[-44,22]];
 function drawFlock(c,x,y,n,t){for(let i=0;i<n;i++)drawGull(c,x+FLK[i][0]*0.8+14,y+FLK[i][1]*0.75,1.15,t+i*0.13)}
 function drawLion(c,x,y,ang,inAir,t,alpha,sc){
+ // 강치는 바다사자입니다. 예전 그림은 세로로 갈라진 꼬리와 등지느러미, 목 없는
+ // 방추형 몸이라 참치로 보였습니다. 바다사자를 바다사자로 보이게 하는 것만
+ // 남겼습니다: 솟은 목과 따로 보이는 머리, 튀어나온 주둥이, 작은 귓바퀴,
+ // 날개 같은 긴 앞지느러미 한 장, 뒤로 나란히 뻗은 뒷지느러미 두 장.
+ // 등지느러미는 없습니다.
  c.save();if(alpha<1)c.globalAlpha=alpha;c.translate(x,y);c.rotate(ang);if(sc!==1)c.scale(sc,sc);
- const wag=Math.sin(t*(inAir?3:9))*(inAir?1:5);
+ const wag=Math.sin(t*(inAir?3:9))*(inAir?1:4);
+ c.fillStyle=C('#4b423b');
+ c.beginPath();c.moveTo(-23,-1);c.quadraticCurveTo(-31,-6+wag*.5,-39,-4+wag);c.quadraticCurveTo(-33,1+wag*.4,-24,2);c.closePath();c.fill();
+ c.beginPath();c.moveTo(-23,1);c.quadraticCurveTo(-30,4+wag*.5,-38,7+wag);c.quadraticCurveTo(-31,8+wag*.4,-23,4);c.closePath();c.fill();
  c.fillStyle=C('#5a5048');
- c.beginPath();c.moveTo(-26,0);c.lineTo(-35,-6+wag*.4);c.lineTo(-33,-.5);c.lineTo(-35,6+wag*.4);c.closePath();c.fill();
- c.beginPath();c.moveTo(-27,0);c.quadraticCurveTo(-14,-9,0,-12);c.quadraticCurveTo(18,-14,26,-3);c.quadraticCurveTo(30,2,24,6);c.quadraticCurveTo(10,13,-6,9);c.quadraticCurveTo(-18,6,-27,0);c.fill();
- c.fillStyle=C('#8b7d6c');c.beginPath();c.moveTo(-18,3);c.quadraticCurveTo(0,10,22,5);c.quadraticCurveTo(10,11,-4,9);c.quadraticCurveTo(-14,7,-18,3);c.fill();
- c.fillStyle=C('#5a5048');
- if(inAir){c.beginPath();c.moveTo(4,5);c.lineTo(-13,10);c.lineTo(-1,10.5);c.closePath();c.fill()}
- else{const w=Math.sin(t*9)*3;c.beginPath();c.moveTo(6,5);c.lineTo(-6+w,16);c.lineTo(10,10);c.closePath();c.fill();c.beginPath();c.moveTo(0,-8);c.lineTo(-9,-17+w);c.lineTo(8,-11);c.closePath();c.fill()}
- c.fillStyle=C('#14262e');c.beginPath();c.arc(17,-5,2.2,0,6.2832);c.fill();c.fillStyle=C('#f6f4ee');c.beginPath();c.arc(17.8,-5.8,.9,0,6.2832);c.fill();
- c.strokeStyle=C('#f6f4ee');c.lineWidth=1;c.beginPath();c.moveTo(24,-.5);c.lineTo(32,-3.5);c.moveTo(24,1.5);c.lineTo(32,3);c.stroke();
+ c.beginPath();c.moveTo(-26,1);c.quadraticCurveTo(-14,-7,0,-10);c.quadraticCurveTo(9,-12,15,-14);c.quadraticCurveTo(22,-16,27,-11);c.quadraticCurveTo(31,-9,33,-6);c.quadraticCurveTo(33,-3,28,-2);c.quadraticCurveTo(22,0,17,4);c.quadraticCurveTo(8,11,-6,9);c.quadraticCurveTo(-18,6,-26,1);c.fill();
+ c.fillStyle=C('#8b7d6c');
+ c.beginPath();c.moveTo(28,-2);c.quadraticCurveTo(22,0,17,4);c.quadraticCurveTo(8,11,-6,9);c.quadraticCurveTo(-14,7.5,-19,5);c.quadraticCurveTo(-4,6,8,2.5);c.quadraticCurveTo(18,-.5,28,-2);c.fill();
+ c.fillStyle=C('#4b423b');
+ if(inAir){c.beginPath();c.moveTo(8,5);c.quadraticCurveTo(-2,9,-14,12);c.quadraticCurveTo(-4,12.5,6,9);c.closePath();c.fill()}
+ else{const w=Math.sin(t*9)*4;c.beginPath();c.moveTo(9,5);c.quadraticCurveTo(6,14,-5+w,21);c.quadraticCurveTo(2+w*.5,15,13,8);c.closePath();c.fill()}
+ c.fillStyle=C('#3d352f');c.beginPath();c.ellipse(18,-10.5,1.8,1,-.6,0,6.2832);c.fill();
+ c.fillStyle=C('#14262e');c.beginPath();c.arc(24,-9,2.1,0,6.2832);c.fill();c.fillStyle=C('#f6f4ee');c.beginPath();c.arc(24.7,-9.7,.8,0,6.2832);c.fill();
+ c.fillStyle=C('#14262e');c.beginPath();c.arc(32.4,-5.6,1.2,0,6.2832);c.fill();
+ c.strokeStyle=C('#f6f4ee');c.lineWidth=1;c.beginPath();c.moveTo(30,-3.5);c.lineTo(37,-2);c.moveTo(29.5,-2.6);c.lineTo(36,1.5);c.moveTo(29,-2);c.lineTo(33.5,4);c.stroke();
  c.restore();
 }
 function drawSeaweed(c,x,y,h,t,i){
