@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="dokdo-mode" content="live">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0d3b4a">
+<meta name="description" content="돌아온 강치: 독도 바다를 헤엄치는 강치를 한 손으로 조종해 독도를 한 바퀴 돕니다. 도감 20장의 사실은 정부·공공기관 자료로 확인했습니다. 기록은 이 기기에만 저장합니다.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>돌아온 강치 · 독도 코리아 스쿨</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<style>
+:root{--paper:#f6f4ee;--ink:#14262e;--sub:#4c5f66;--acc:#e8593a;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;padding:0}
+html,html[data-theme="dark"],html[data-theme="light"]{background:#1f6f8b;color:#14262e}
+body{word-break:keep-all;overflow-wrap:anywhere;background:#1f6f8b;color:#14262e;font:16px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow:hidden;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-text-size-adjust:100%}
+#stage{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#1f6f8b}
+#cv{position:absolute;left:0;top:0;display:block;touch-action:none;background:#1f6f8b;outline:none}
+#frame{position:absolute;top:0;bottom:0;left:0;width:100%;pointer-events:none}
+button{font:inherit;color:inherit}
+.btn{font-weight:700;min-height:48px;min-width:48px;padding:0 18px;border-radius:14px;border:2px solid #14262e;background:#f6f4ee;color:#14262e;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:17px;touch-action:manipulation;pointer-events:auto}
+.btn.pri{background:#e8593a;border-color:#e8593a;color:#0d1b21}
+.btn.big{min-height:64px;font-size:24px;width:100%;border-radius:18px}
+.btn:focus-visible,.card:focus-visible,.tab:focus-visible,#pausebtn:focus-visible{outline:3px solid #14262e;outline-offset:2px;box-shadow:0 0 0 6px #f6f4ee}
+.btn svg{width:22px;height:22px;flex:none}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(var(--sat) + 8px) max(10px,var(--sar)) 0 max(10px,var(--sal));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.ps{background:rgba(246,244,238,.94);color:#14262e;border-radius:14px;padding:6px 10px}
+#hud .hl{width:136px;flex:none}
+#hud .hc{flex:1;min-width:92px;text-align:center}
+.hl .row{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;line-height:1.3;font-weight:700}
+.bar{height:12px;border-radius:8px;background:#c9d6d6;overflow:hidden;margin:3px 0 5px}
+.bar i{display:block;height:100%;width:70%;background:#1f6f8b;border-radius:8px}
+.bar.low i{background:#e8593a}
+#dots{display:flex;gap:4px;margin-bottom:2px}
+#dots b{width:11px;height:11px;border-radius:50%;background:#c9d6d6;display:block}
+#dots b.on{background:#1f6f8b}
+#dots b.cur{background:#14262e}
+#secname{font-size:14px;line-height:1.3;color:#4c5f66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc .lbl{font-size:14px;line-height:1.2;color:#4c5f66;display:block}
+.hc .num{font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums;font-weight:800;display:block}
+#cmb{font-size:14px;font-weight:700;color:#14262e;display:block;min-height:18px;line-height:1.3}
+#pausebtn{pointer-events:auto;width:48px;height:48px;border-radius:14px;border:2px solid #14262e;background:#f6f4ee;color:#14262e;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0;touch-action:manipulation}
+#pausebtn svg{width:22px;height:22px}
+#notes{position:absolute;left:0;right:0;top:calc(var(--sat) + 104px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.note{background:rgba(246,244,238,.95);color:#14262e;border-radius:12px;padding:4px 14px;font-size:17px;font-weight:700;line-height:1.5}
+#hint{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 28px);text-align:center;pointer-events:none}
+#hint span{display:inline-block;background:rgba(246,244,238,.95);color:#14262e;border-radius:14px;padding:6px 16px;font-size:18px;font-weight:700}
+#screen{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:calc(var(--sat) + 12px) max(12px,var(--sar)) calc(var(--sab) + 16px) max(12px,var(--sal));box-sizing:border-box;overflow:auto;pointer-events:auto;touch-action:pan-y}
+#screen:empty{pointer-events:none}
+#screen.scrim{background:rgba(14,38,47,.5);justify-content:center}
+#screen.book{padding:0;justify-content:stretch;background:#f6f4ee}
+.panel{background:#f6f4ee;color:#14262e;border-radius:22px;padding:18px;width:min(100%,430px);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;border:2px solid rgba(20,38,46,.18)}
+.panel h1,.panel h2,.panel h3{margin:0;font-family:"Gowun Dodum",-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.25}
+.panel h1{font-size:40px;text-align:center}
+.panel h2{font-size:28px}
+.panel h3{font-size:20px}
+.panel p{margin:0}
+.sub{text-align:center;color:#4c5f66;font-size:18px;margin-top:-6px}
+.row2{display:flex;gap:10px}
+.row2 .btn{flex:1}
+.cnt{font-variant-numeric:tabular-nums}
+.best{text-align:center;color:#4c5f66}
+.best b,.num{font-variant-numeric:tabular-nums}
+.hintline{text-align:center;color:#4c5f66;font-size:16px}
+.res{max-height:100%}
+.res .mid{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:10px;flex:1 1 auto}
+.bigscore{font-size:44px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chips .btn{min-height:44px;font-size:16px;padding:0 14px}
+.acts{display:flex;flex-direction:column;gap:10px;flex:none}
+.count{font-size:120px;font-weight:800;color:#f6f4ee;line-height:1;font-variant-numeric:tabular-nums;font-family:"Gowun Dodum",sans-serif}
+.book{display:flex;flex-direction:column;width:100%;height:100%;box-sizing:border-box;padding:calc(var(--sat) + 10px) max(12px,var(--sar)) calc(var(--sab) + 10px) max(12px,var(--sal));color:#14262e;max-width:980px;margin:0 auto}
+.bhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bhead h2{margin:0;font-size:26px;font-family:"Gowun Dodum",sans-serif;flex:1;min-width:110px}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tab{flex:1;min-height:48px;border-radius:12px;border:2px solid #14262e;background:#f6f4ee;color:#14262e;font-weight:700;font-size:15px;line-height:1.25;cursor:pointer;padding:2px 4px;touch-action:manipulation}
+.tab[aria-selected="true"]{background:#14262e;color:#f6f4ee}
+.grid{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:10px;overflow:auto;flex:1;min-height:0;padding:2px 2px 8px}
+.grid>.card{flex:0 0 calc(50% - 5px)}
+@media (min-width:700px){.grid>.card{flex-basis:calc((100% - 20px)/3)}}
+.card{display:block;box-sizing:border-box;word-break:keep-all;overflow-wrap:anywhere;text-align:left;border-radius:16px;border:2px solid rgba(20,38,46,.35);background:#fff;padding:8px;cursor:pointer;min-height:44px;touch-action:manipulation}
+.card.locked{background:#eef2f1;cursor:default}
+.card canvas{width:100%;height:auto;aspect-ratio:3/2;border-radius:10px;display:block}
+.card .t{display:block;margin-top:6px;font-weight:700;font-size:16px;line-height:1.35}
+.card .cond{display:block;margin-top:4px;font-size:14px;line-height:1.4;color:#4c5f66}
+.detail{overflow:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.detail canvas{width:100%;height:auto;aspect-ratio:2/1;border-radius:14px;display:block;max-height:46vh;object-fit:contain}
+.detail h3{font-size:26px}
+.detail .body{font-size:17px;line-height:1.6;margin:0}
+.detail .src{font-size:15px;color:#4c5f66;margin:0}
+.detail .note2{font-size:15px;color:#14262e;background:#e4eded;border-radius:10px;padding:6px 10px;margin:0}
+@media (max-height:560px){.panel h1{font-size:32px}.bigscore{font-size:34px}.btn.big{min-height:56px}}
+</style>
+<script defer src="./assets/gangchi.js"></script>
+</head>
+<body>
+<a class="skip" href="#stage">게임으로 바로가기</a>
+<div id="stage">
+  <canvas id="cv" role="img" aria-label="독도 바다를 헤엄치는 강치 게임 화면"></canvas>
+  <div id="frame">
+    <div id="hud" hidden>
+      <div class="hl ps">
+        <div class="row"><span>기운</span><b id="en" class="num">70</b></div>
+        <div class="bar" id="bar"><i id="enf"></i></div>
+        <div id="dots" role="img" aria-label="구간 표시"></div>
+        <div id="secname">1구간</div>
+      </div>
+      <div class="hc ps"><span class="lbl">점수</span><b id="sc" class="num">0</b><span id="cmb"></span></div>
+      <button id="pausebtn" type="button" data-act="pause" data-testid="pause" aria-label="일시정지"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
+    </div>
+    <div id="notes" aria-live="polite"><div id="lmname" class="note" hidden></div><div id="toast" class="note" hidden></div></div>
+    <div id="hint" hidden><span>누르면 잠수, 떼면 솟구쳐요</span></div>
+    <div id="screen"></div>
+  </div>
+</div>
+<script type="application/json" id="facts">{
+ "checked_at": "2026-12-18",
+ "_note": "세션이 공공 출처로 확인한 문장만 담았다. 게임은 이 문장을 고치거나 보태지 않는다. 명소 구간 순서는 게임용 배치이며 실제 섬 둘레 순서가 아니다. 출처끼리 엇갈리는 내용(예: 1794년 '가지도'가 독도인지)은 넣지 않았다. 출처는 독도 코리아 스쿨 240문항이 쓰는 정부·공공기관 자료와 맞췄다. 아직 1차 자료를 찾지 못한 카드(한반도바위·촛대바위·삼형제굴바위·코끼리바위·오징어·독도새우)는 백과사전 출처를 그대로 둔다.",
+ "cards": [
+  {
+   "id": "place_1",
+   "group": "place",
+   "order": 1,
+   "title": "독도 등대",
+   "body": "1954년 8월 사람이 없는 등대로 처음 불을 밝혔고, 1998년 12월부터 사람이 머무는 등대가 됐어요.",
+   "source_name": "대한민국 외교부 · 독도 주요시설물",
+   "source_url": "https://dokdo.mofa.go.kr/kor/introduce/facility.jsp",
+   "draw": "동도 꼭대기 바위 언덕 위 흰 원통 등대(강조색 지붕), 옆에 낮은 건물 한 채"
+  },
+  {
+   "id": "place_2",
+   "group": "place",
+   "order": 2,
+   "title": "독립문바위",
+   "body": "독립문처럼 가운데가 뚫린 모양이라 붙은 이름이에요.",
+   "source_name": "대한민국 한국관광공사 · 독립문바위",
+   "source_url": "https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=0fe4eeb6-3f6a-48b1-ab75-c8d4ab6b43be",
+   "draw": "물에서 솟은 두툼한 바위 가운데가 아치로 뚫림, 아치 아래로 바다가 보임"
+  },
+  {
+   "id": "place_3",
+   "group": "place",
+   "order": 3,
+   "title": "천장굴",
+   "body": "파도에 깎이고 무너져 내려 천장이 뻥 뚫린 굴이에요.",
+   "source_name": "대한민국 한국관광공사 · 천장굴",
+   "source_url": "https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=21978541-1e2d-4dd8-83fd-92ce4f55dec6",
+   "draw": "위가 열린 우묵한 절벽 덩어리, 가운데 어두운 구멍이 위로 트여 있음"
+  },
+  {
+   "id": "place_4",
+   "group": "place",
+   "order": 4,
+   "title": "한반도바위",
+   "body": "북쪽에서 바라보면 한반도와 꼭 닮아 붙은 이름이에요.",
+   "source_name": "한국민족문화대백과사전 '독도'",
+   "source_url": "https://encykorea.aks.ac.kr/Article/E0015953",
+   "draw": "왼쪽 위가 넓고 오른쪽 아래로 길게 내려오는 비탈 바위, 꼭대기에 풀"
+  },
+  {
+   "id": "place_5",
+   "group": "place",
+   "order": 5,
+   "title": "촛대바위",
+   "body": "촛대처럼 길쭉하게 솟은 바위예요. '권총바위'라고도 불러요.",
+   "source_name": "한국민족문화대백과사전 '독도'",
+   "source_url": "https://encykorea.aks.ac.kr/Article/E0015953",
+   "draw": "가늘고 높게 솟은 바위 기둥 하나, 밑동에 흰 물거품"
+  },
+  {
+   "id": "place_6",
+   "group": "place",
+   "order": 6,
+   "title": "삼형제굴바위",
+   "body": "바위에 동굴 3개가 뚫려 있어 어민들이 삼형제굴바위라고 불렀어요.",
+   "source_name": "한국민족문화대백과사전 '독도'",
+   "source_url": "https://encykorea.aks.ac.kr/Article/E0015953",
+   "draw": "큼직한 덩어리 바위 아래쪽에 어두운 굴 입구 3개가 나란히"
+  },
+  {
+   "id": "place_7",
+   "group": "place",
+   "order": 7,
+   "title": "코끼리바위",
+   "body": "코끼리가 바닷물을 마시는 모습을 닮은 바위예요.",
+   "source_name": "한국민족문화대백과사전 '독도'",
+   "source_url": "https://encykorea.aks.ac.kr/Article/E0015953",
+   "draw": "둥근 머리 덩어리에서 코처럼 휜 부분이 물에 닿아 아치를 이룸"
+  },
+  {
+   "id": "place_8",
+   "group": "place",
+   "order": 8,
+   "title": "탕건봉",
+   "body": "서도 북쪽 봉우리로 옛 모자 '탕건'을 닮았어요. 꼭대기에 용암이 식어 생긴 기둥 모양 주상절리가 있어요.",
+   "source_name": "대한민국 한국해양과학기술원 · 독도의 지명",
+   "source_url": "https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=65",
+   "draw": "위가 뭉툭하고 층진 봉우리, 윗부분에 세로 기둥 무늬(주상절리)"
+  },
+  {
+   "id": "life_seal",
+   "group": "life",
+   "order": 1,
+   "title": "강치",
+   "body": "예전에는 독도 주변 바위에 바다사자 '강치'가 많이 살았어요. 일제강점기의 지나친 사냥으로 지금은 사라진 것으로 봐요.",
+   "source_name": "대한민국 해양수산부 · 독도 강치 연구 발표(2022)",
+   "source_url": "https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=10&docSeq=45126&menuSeq=971",
+   "draw": "게임 주인공 강치 도형을 크게"
+  },
+  {
+   "id": "life_gull",
+   "group": "life",
+   "order": 2,
+   "title": "괭이갈매기",
+   "body": "울음소리가 고양이를 닮아 괭이갈매기예요. 독도는 괭이갈매기가 떼 지어 알을 낳는 곳이고, 번식기는 3~7월이에요.",
+   "source_name": "대한민국 국가유산청 · 독도 천연보호구역",
+   "source_url": "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=16%2C03360000%2C37&pageNo=1_1_2_0",
+   "draw": "게임 속 괭이갈매기 도형"
+  },
+  {
+   "id": "life_fish",
+   "group": "life",
+   "order": 3,
+   "title": "물고기 77종",
+   "body": "1997년 조사 때 58종이 확인됐고, 그 뒤 19종이 더 발견돼 독도 연안 물고기는 77종이 기록돼 있어요.",
+   "source_name": "대한민국 한국해양과학기술원 · 독도 섬효과",
+   "source_url": "https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82",
+   "draw": "게임 속 작은 물고기 도형"
+  },
+  {
+   "id": "life_squid",
+   "group": "life",
+   "order": 4,
+   "title": "오징어",
+   "body": "독도 북쪽 대화퇴어장에는 오징어가 많이 살아요. 여름·가을에 오징어 어장이 생겨요.",
+   "source_name": "한국민족문화대백과사전 '독도'",
+   "source_url": "https://encykorea.aks.ac.kr/Article/E0015953",
+   "draw": "게임 속 오징어 도형"
+  },
+  {
+   "id": "life_shrimp",
+   "group": "life",
+   "order": 5,
+   "title": "독도새우",
+   "body": "'독도새우'는 한 종이 아니라 도화새우·물렁가시붉은새우·가시배새우를 함께 부르는 이름이에요.",
+   "source_name": "국립국어원 우리말샘 '독도새우'",
+   "source_url": "https://opendict.korean.go.kr/",
+   "draw": "게임 속 새우 도형"
+  },
+  {
+   "id": "life_bigfish",
+   "group": "life",
+   "order": 6,
+   "title": "찬물과 따뜻한 물",
+   "body": "독도 바다는 북한한류와 동한난류가 만나 플랑크톤이 많아요. 대구·명태·꽁치 같은 물고기가 철 따라 몰려와요.",
+   "source_name": "대한민국 한국해양과학기술원 · 독도 섬효과",
+   "source_url": "https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82",
+   "draw": "게임 속 큰 물고기 도형"
+  },
+  {
+   "id": "life_seaweed",
+   "group": "life",
+   "order": 7,
+   "title": "바닷속 숲",
+   "body": "독도 연안에는 대황·감태·미역 같은 큰 갈조류를 포함해 해조류 160여 종이 기록돼 있어요.",
+   "source_name": "대한민국 외교부 · 독도의 자연환경",
+   "source_url": "https://dokdo.mofa.go.kr/kor/introduce/nature.jsp",
+   "draw": "해저 해조류 띠 도형"
+  },
+  {
+   "id": "life_plant",
+   "group": "life",
+   "order": 8,
+   "title": "섬기린초와 해국",
+   "body": "울릉도 고유종인 섬기린초가 독도에도 자라고, 해국도 바위틈에 자라요.",
+   "source_name": "대한민국 외교부 · 독도의 자연환경",
+   "source_url": "https://dokdo.mofa.go.kr/kor/introduce/nature.jsp",
+   "draw": "바위틈에 노란 꽃 무리(섬기린초)와 연보라 꽃 몇 송이(해국)"
+  },
+  {
+   "id": "history_1",
+   "group": "history",
+   "order": 1,
+   "title": "독도는 어디에",
+   "body": "독도는 경상북도 울릉군에 속하고, 울릉도에서 87.4km 떨어져 있어요. 동도·서도와 89개 돌섬으로 이루어져 있어요.",
+   "source_name": "대한민국 해양수산부 · 독도의 주소와 위치",
+   "source_url": "https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=27&docSeq=20937&menuSeq=929",
+   "draw": "동도·서도 두 봉우리 실루엣"
+  },
+  {
+   "id": "history_2",
+   "group": "history",
+   "order": 2,
+   "title": "맑은 날이면 보이는 섬",
+   "body": "『세종실록』 「지리지」는 우산(독도)과 무릉(울릉도) 두 섬이 멀지 않아 날씨가 맑으면 바라볼 수 있다고 적었어요.",
+   "source_name": "대한민국 외교부 자료실 · 세종실록 지리지(1454)",
+   "source_url": "https://dokdo.mofa.go.kr/kor/pds/part06_view02.jsp",
+   "draw": "수평선 너머 작은 섬 실루엣"
+  },
+  {
+   "id": "history_3",
+   "group": "history",
+   "order": 3,
+   "title": "섬 전체가 천연기념물",
+   "body": "1982년 천연기념물 '독도해조류번식지'로 지정됐고, 1999년 '독도천연보호구역'으로 이름이 바뀌었어요.",
+   "source_name": "대한민국 국가유산청 · 독도 천연보호구역",
+   "source_url": "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=16%2C03360000%2C37&pageNo=1_1_2_0",
+   "draw": "두 봉우리 실루엣 위 괭이갈매기 몇 마리"
+  },
+  {
+   "id": "history_4",
+   "group": "history",
+   "order": 4,
+   "title": "1900년 칙령 제41호",
+   "body": "대한제국은 1900년 10월 25일 칙령 제41호로 울도군을 만들고 울릉도·죽도·석도(독도)를 맡게 했어요.",
+   "source_name": "대한민국 외교부 자료실 · 대한제국 칙령 제41호",
+   "source_url": "https://dokdo.mofa.go.kr/kor/pds/part02_view02.jsp",
+   "draw": "말린 종이 두루마리 도형"
+  }
+ ]
+}</script>
+<script defer src="./assets/gangchi.js"></script>
+</body></html>
