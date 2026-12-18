@@ -4,7 +4,7 @@
 'use strict';
 (()=>{
 const cvs=document.querySelector('canvas'),out=cvs.getContext('2d',{alpha:false})
-let g, W,H,X,Y,S, compact, scene,waves=[],clouds=[],sam,night,fp
+let g, W,H,X,Y,S, compact, scene,waves=[],clouds=[],sam,night,fp,peaks,peaks0
 const R=Math.round,F=Math.floor,A=Math.abs,M=Math.min,B=Math.max,pi=Math.PI, sin=Math.sin,cos=Math.cos,rand=Math.random,lim=(a,x,b)=>M(b,B(a,x)),D=(x,y)=>Math.hypot(x,y)
 function rng(n){return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
 let rs=rng(132)
@@ -58,7 +58,7 @@ function foam(x,y,w,h){
  oval(x,y,w-2,B(1,h-2),'#228eb1')
 }
 function sea(){
- ramp(-Y,82+Y,[[75,178,255],[109,210,255],[186,246,255],[255,254,214]],3)
+ ramp(-Y,82+Y,[[75,178,255],[109,210,255],[186,246,255],[255,254,214]],1)
  let sx=366,sy=59
  if(Y>62){cloud(105,16,94,16);cloud(356,-Y+R(Y*.69),106,23);cloud(210,-Y+R(Y*.77),65,11)}
  for(let i=34;i>=0;i-=4)oval(sx,sy,i,i,'#fffcb11e')
@@ -67,7 +67,7 @@ function sea(){
  for(let x=-X-12;x<480+X+48;x+=roll(40,96))cloud(x,roll(73,82),roll(66,108),roll(5,14))
  for(let [x,y,w,h] of [[-5,47,90,19],[66,63,83,15],[205,39,77,14],[270,60,63,11],[443,56,99,22],[520,27,64,9],[-89,24,82,13]])cloud(x,y,w,h)
  box(-X,81,W,2,'#faffd9')
- ramp(83,H-83-Y,[[38,158,217],[29,184,224],[45,209,224],[39,190,223],[36,153,214]],4)
+ ramp(83,H-83-Y,[[38,158,217],[29,184,224],[45,209,224],[39,190,223],[36,153,214]],1)
  for(let i=0;i<W*1.85;i++){
  let y=roll(84,H-Y),x=roll(-X,480+X),q=roll(2,16)
  box(x,y,q,1,of(['#7cfcff60','#6bf2fe6b','#0385cb40','#117dc52b','#cdfdfc71']))
@@ -103,11 +103,12 @@ function flowers(x,y,k){
  box(x,y-2,1,3,'#368b47');box(x-1,y-1,3,1,'#59aa43')
  box(x-1,y-3,3,1,c);box(x,y-4,1,3,c);box(x,y-3,1,1,k==2?'#e9833b':'#ffb12c')
 }
-function turf(x,y,w,h,n){
+function turf(x,y,w,h,n,keep){
  for(let i=0;i<n;i++){
  let dx=roll(-w,w),dy=roll(-h,h)
  if(dx*dx/w/w+dy*dy/h/h>.94)continue
  let u=x+dx,v=y+dy
+ if(keep&&!(inside(keep,u,v-2)&&inside(keep,u+3,v)))continue
  let c=of(['#80c64f','#c4e76a','#aee25b','#6fba4c','#d4eb71'])
  box(u,v,roll(1,4),1,c)
  if(i%3===0){box(u,v-1,1,1,c);box(u+2,v-2,1,2,c)}
@@ -138,12 +139,17 @@ function outcrop(x,y,w,h,m=0){
  rock(x+4,y,w*.94,h*.75,m);rock(x-3,y+1,w*1.15,h,m)
  if(w>9)rock(x+R(w*.57),y+1,w*.61,h*.4)
 }
+// 독도는 섬 하나가 아니라 동도와 서도 두 섬입니다. 서도를 위로 올리고 동도의
+// 북서쪽 해안을 깎아, 둘 사이에 바닷길이 보이게 합니다.
+const SDX=-4,SDY=-10
 function seodo(){
+ g.save();g.translate(SDX,SDY)
  foam(119,134,72,14)
  poly([[56,132],[69,98],[87,87],[97,66],[116,50],[127,55],[142,79],[165,99],[185,127],[137,139]],'#304961',1)
  for(let p of [[148,128,35,41],[96,129,44,56],[124,123,33,60],[111,112,24,53],[120,97,20,44],[132,108,16,40],[89,124,17,42],[78,124,16,29],[100,114,18,45],[111,120,19,42],[145,124,22,38],[156,123,17,24],[169,130,18,25],[127,126,25,28],[66,132,13,22],[87,134,19,24],[105,137,21,29],[153,136,13,21],[130,139,21,18],[75,134,16,15],[177,130,9,15]])rock(...p,1)
  for(let [u,v,w] of [[118,65,7],[101,85,6],[144,104,8],[93,113,7],[75,120,6],[114,111,10],[128,125,10],[160,121,7]])bush(u,v,w)
  for(let j=0;j<13;j++)rock(58+j*10,roll(135,139),roll(6,14),roll(6,14),j%2)
+ g.restore()
 }
 function walkway(x,y,w,l){
  box(x-w-1,y,2*w+2,l+3,'#215673')
@@ -168,25 +174,26 @@ function hill(){
  }
  for(let p of [[277,125,9],[296,115,6],[340,115,7],[353,115,7],[361,137,9],[322,136,7],[293,132,6]])bush(...p)
 }
-const island=[[89,176],[105,161],[127,155],[140,145],[184,140],[207,128],[244,126],[269,133],[314,132],[344,141],[371,146],[389,165],[383,180],[398,191],[387,207],[359,212],[339,224],[298,224],[276,231],[230,230],[204,225],[178,227],[148,218],[119,216],[102,206],[84,200],[80,188]]
+function inside(a,x,y){let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++){let [p,q]=a[i],[u,v]=a[j];if((q>y)!=(v>y)&&x<(u-p)*(y-q)/(v-q)+p)c=!c}return c}
+const island=[[89,181],[104,172],[126,167],[146,160],[186,154],[208,140],[244,129],[269,133],[314,132],[344,141],[371,146],[389,165],[383,180],[398,191],[387,207],[359,212],[339,224],[298,224],[276,231],[230,230],[204,225],[178,227],[148,218],[119,216],[102,206],[84,200],[80,188]]
 function plateau(){
  function layer(arr,p,q,d,c,n=1){poly(arr.map(([x,y])=>[240+(x-240)*p,180+(y-180)*q+d]),c,n)}
  for(let [a,b,d,c] of [[1.13,1.31,5,'#20c2cb'],[1.10,1.22,4,'#54e7da'],[1.06,1.15,4,'#8cf5dc'],[1.03,1.09,4,'#d3fff0'],[1.016,1.06,4,'#fffde3'],[1,1,5,'#db8c50'],[1,1,3,'#ffc365'],[1,1,0,'#ffdd89'],[.96,.95,-1,'#ffeaac']])layer(island,a,b,d,c,2)
  for(let i=0;i<630;i++){
- let u=roll(-146,146),v=roll(-39,43);if((u/148)**2+(v/46)**2>1)continue
+ let u=roll(-146,146),v=roll(-39,43);if((u/148)**2+(v/46)**2>1||!inside(island,240+u,178+v))continue
  box(240+u,180+v,roll(1,3),1,of(['#f7cf79','#fff5c2','#f7c371']))
  }
- for(let [x,y,w,h] of [[98,182,17,16],[110,178,20,15],[121,172,16,15],[164,162,24,20],[192,156,18,18],[214,142,30,25],[236,139,30,31],[256,140,18,23],[270,149,22,24],[364,168,24,21],[379,177,16,16],[368,185,13,14]])rock(x,y,w,h,1)
- let a=[[105,167],[131,150],[166,139],[195,142],[219,131],[243,136],[277,128],[302,134],[337,133],[358,149],[373,169],[355,184],[324,183],[310,199],[269,193],[245,201],[207,194],[176,200],[154,193],[118,192]]
+ for(let [x,y,w,h] of [[98,186,17,14],[110,182,20,13],[121,178,16,12],[164,170,22,14],[192,164,18,14],[214,152,26,18],[236,142,30,27],[256,140,18,23],[270,149,22,24],[364,168,24,21],[379,177,16,16],[368,185,13,14]])rock(x,y,w,h,1)
+ let a=[[106,178],[130,170],[160,163],[192,158],[216,146],[243,139],[277,128],[302,134],[337,133],[358,149],[373,169],[355,184],[324,183],[310,199],[269,193],[245,201],[207,194],[176,200],[154,193],[118,192]]
  for(let [d,c] of [[6,'#bf814d'],[4,'#678341'],[2,'#76b847'],[0,'#a4da55']])layer(a,1,1,d,c)
- turf(238,165,127,33,560)
+ turf(238,165,127,33,560,a)
  function lane(a,b,u,v,w){
  let n=R(D(u-a,v-b)/2)
  for(let i=0;i<=n;i++){let x=a+i*(u-a)/n,y=b+i*(v-b)/n;oval(x,y,w+roll(-1,1),R(w*.63),'#f5cd7e');oval(x,y,w-2,R(w*.55),'#ffdf95');box(x+roll(-w,w),y+roll(-2,2),2,1,'#eeb978')}
  }
  lane(130,183,185,173,8);lane(185,173,251,181,9);lane(247,181,310,164,8);lane(305,165,346,175,7);lane(243,182,231,207,12);lane(276,173,297,141,6)
- for(let [x,y,w] of [[111,166,8],[122,158,7],[149,148,10],[164,144,7],[187,146,8],[202,142,7],[219,136,8],[238,136,8],[259,139,8],[271,139,7],[313,139,7],[334,138,10],[346,145,8],[353,147,6],[363,167,9],[354,176,6],[106,174,6],[142,194,6],[150,194,4],[310,195,5],[302,196,4]])bush(x,y,w,x%3===0)
- for(let [x,y,n] of [[140,152,26],[178,148,22],[201,143,31],[217,137,22],[337,146,27],[350,149,18],[271,141,21]])pine(x,y,n)
+ for(let [x,y,w] of [[112,178,7],[124,172,7],[150,166,9],[166,163,7],[188,160,8],[203,154,7],[220,148,8],[238,140,8],[259,139,8],[271,139,7],[313,139,7],[334,138,10],[346,145,8],[353,147,6],[363,167,9],[354,176,6],[104,183,6],[142,194,6],[150,194,4],[310,195,5],[302,196,4]])bush(x,y,w,x%3===0)
+ for(let [x,y,n] of [[140,168,22],[178,162,20],[202,158,26],[218,150,22],[337,146,27],[350,149,18],[271,141,21]])pine(x,y,n)
  for(let [x,y] of [[128,189],[154,193],[210,160],[258,193],[344,182],[279,149],[178,196],[112,176],[310,148]])for(let i=0;i<6;i++)flowers(x+roll(-6,6),y+roll(-2,3),i%4)
  for(let p of [[85,194,11,13],[95,203,12,8],[114,215,10,7],[142,220,7,6],[197,226,8,5],[330,221,8,5],[390,200,19,12],[382,208,10,8],[360,216,12,7],[400,190,10,9],[275,229,6,5]])rock(...p)
  walkway(236,221,12,32)
@@ -214,7 +221,15 @@ function drawScene(){
  scene=png(W,H);g=scene.getContext('2d');g.save();g.translate(X,Y)
  rs=rng(136);sea()
  for(let p of [[26,114,11,16],[40,112,6,7],[225,107,12,21],[242,106,7,13],[421,123,15,24],[438,121,7,9],[456,181,13,13],[459,188,6,6],[-17,229,17,16],[515,150,12,21]])outcrop(...p,1)
- seodo();hill();plateau()
+ // 서도는 따로 한 장에 그려 둡니다. 노을·밤 하늘을 덧칠한 뒤, 수평선 위로 솟은
+ // 봉우리를 같은 색조로 다시 올리기 위해서입니다.
+ let main=g;peaks=['','#ff856128','#1e1b6585'].map(tint=>{
+ let c=png(W,H);g=c.getContext('2d')
+ if(tint){g.drawImage(peaks0,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=tint;g.fillRect(0,0,W,H)}
+ else{g.save();g.translate(X,Y);seodo();g.restore();peaks0=c}
+ return c})
+ g=main;g.drawImage(peaks[0],-X,-Y)
+ hill();plateau()
  for(let i=0;i<11;i++){let x=311-i,y=113+i*2;box(x-10,y,21,2,'#774937');box(x-9,y,19,1,'#ffc768');box(x-9,y+1,19,1,'#c37d4c');if(!(i%3))for(let d of [-10,9]){box(x+d,y-4,2,6,'#7b4230');box(x+d,y-4,2,1,'#ffdf89')}}
  for(let p of [[49,214,13,19],[34,218,6,8],[102,242,11,9],[90,244,5,5],[394,239,15,15],[409,243,7,7],[303,259,7,6],[427,160,6,8],[71,166,9,11]])outcrop(...p,1)
  g.restore()
@@ -1195,6 +1210,7 @@ function drawMap(){
  g.globalAlpha=amount
  box(-X,-Y,W,Y+83,'#ff819075');box(-X,83,W,H-Y-83,'#ff856128')
  g.globalAlpha=1
+ if(!s.ended){g.drawImage(peaks[0],0,0,W,Y+83,-X,-Y,W,Y+83);g.globalAlpha=amount;g.drawImage(peaks[1],0,0,W,Y+83,-X,-Y,W,Y+83);g.globalAlpha=1}
  }
  if(s.ended){
  box(-X,-Y,W,H,'#1e1b6585')
@@ -1206,11 +1222,7 @@ function drawMap(){
  }
  oval(378,51,12,12,'#fff5af')
  oval(383,48,10,10,'#855593')
- for(let i=51;i<82;i++){
- let w=R((i-51)*.73)+6
- g.drawImage(scene,X+117-w,Y+i,w*2,1,117-w,i,w*2,1)
- box(117-w,i,w*2,1,'#1e1b6585')
- }
+ g.drawImage(peaks[2],0,0,W,Y+83,-X,-Y,W,Y+83)
  for(let i=0;i<4;i++){
  let a=((t*.52+i*.55)%2),x=[179,257,81,357][i],y=[61,42,47,87][i]
  if(a>1.2)continue
@@ -1222,7 +1234,7 @@ function drawMap(){
  }
  for(let [x,y,a] of waves){
  let f=sin(t*2+a)
- if(f>.55&& (y<126&&x>176&&x<264||y>242||x<73||x>403||y>145&&y<166&&x<104)){
+ if(f>.55&& (y<126&&x>176&&x<264||y>242||x<73||x>403||y>145&&y<166&&x<104||y>133&&y<147&&x>104&&x<196)){
  x+=R(cos(t+a)*4)
  if(f>.92)sparkle(x,y,2);else box(x-2,y,5,1,'#dcffff')
  }}
@@ -1264,7 +1276,7 @@ function drawMap(){
  area('plot',x-12,y-26,24,28,()=>show('build',i))
  }
  let cr=274+R(8*sin(t*1.2)),sx=compact?380:389
- for(let [id,x,y] of [['gull',236,246],['gull',s.lv[3]?116:139,168],['crab',cr,231],['seal',sx,222+R(sin(t*2))]]){
+ for(let [id,x,y] of [['gull',236,246],['gull',s.lv[3]?114:139,s.lv[3]?183:179],['crab',cr,231],['seal',sx,222+R(sin(t*2))]]){
  shadow(x,y);sprite(g,id,x,y,t,x>240?-1:1)
  area('pet'+id+x,x-10,y-14,20,16,()=>love(x,y-13))
  }
@@ -1298,6 +1310,10 @@ function drawMap(){
  let yy=130+R(sin(t*2))
  sprite(g,'bird',193,yy-9,t);icon('mail',193,yy-5)
  area('post',181,yy-23,26,29,()=>{answer=false;show('quiz')})
+ }
+ if(!mode)for(let [n,x,y] of [['서도',164+SDX,70+SDY],['동도',compact?392:404,137]]){
+ frame(x-14,y-7,28,13,ink,4);frame(x-13,y-6,26,11,'#fffde7',3)
+ words(n,x,y,8,ink,'center',24)
  }
  for(let a of stars)sparkle(R(a.x),R(a.y),a.l>.5?2:1,a.c)
  for(let a of bubbles){
@@ -1475,10 +1491,36 @@ function modal(){
  button('replay',28,185,192,28,'다시 도전',()=>show('reset'),gold,9)
  }
 }
+// 빛은 점묘 화면 위에, 기기 해상도로 따로 얹습니다. 섬과 바다만 받고 버튼은 받지 않습니다.
+// 햇무리, 흘러가는 구름 그늘, 가장자리 어둠. 점 그림은 그대로 두고 공기만 더합니다.
+function light(){
+ let w=cvs.width,h=cvs.height,k=S,c=out
+ c.save()
+ if(!s.ended){
+ let sx=(X+366)*k,sy=(Y+59)*k,r=c.createRadialGradient(sx,sy,6*k,sx,sy,140*k)
+ r.addColorStop(0,'rgba(255,250,205,.34)');r.addColorStop(.3,'rgba(255,246,196,.12)');r.addColorStop(1,'rgba(255,246,196,0)')
+ c.fillStyle=r;c.fillRect(0,0,w,h)
+ for(let i=0;i<3;i++){
+ let rx=(120+i*34)*k,ry=(30+i*7)*k,span=w+rx*2
+ let x=((t*(5+i*1.7)*k+i*span*.37)%span)-rx,y=(Y+138+i*52)*k
+ let q=c.createRadialGradient(x,y,0,x,y,rx)
+ q.addColorStop(0,'rgba(14,52,110,.13)');q.addColorStop(.6,'rgba(14,52,110,.07)');q.addColorStop(1,'rgba(14,52,110,0)')
+ c.save();c.translate(0,y);c.scale(1,ry/rx);c.translate(0,-y);c.fillStyle=q;c.fillRect(x-rx,y-rx,rx*2,rx*2);c.restore()
+ }
+ }
+ let v=c.createRadialGradient(w/2,h*.48,M(w,h)*.42,w/2,h*.48,B(w,h)*.78)
+ v.addColorStop(0,'rgba(8,28,70,0)');v.addColorStop(1,'rgba(8,28,70,.26)')
+ c.fillStyle=v;c.fillRect(0,0,w,h)
+ c.restore()
+}
 function render(){
  g=fp.getContext('2d');g.imageSmoothingEnabled=false
  g.drawImage(scene,0,0);g.save();hits=[];labels=[]
- drawMap();hud();if(mode)modal()
+ drawMap();g.restore()
+ out.imageSmoothingEnabled=false;out.drawImage(fp,0,0,cvs.width,cvs.height)
+ light()
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.save()
+ hud();if(mode)modal()
  if(tm>0){
  let k=M(W/215,H/220,1.8),h=mode?H*.8:compact?Y+259:Y+248
  zone((W-186*k)/2,h-9*k,k)
