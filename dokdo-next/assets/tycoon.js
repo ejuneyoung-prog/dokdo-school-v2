@@ -1493,24 +1493,33 @@ function modal(){
 }
 // 빛은 점묘 화면 위에, 기기 해상도로 따로 얹습니다. 섬과 바다만 받고 버튼은 받지 않습니다.
 // 햇무리, 흘러가는 구름 그늘, 가장자리 어둠. 점 그림은 그대로 두고 공기만 더합니다.
+let lit=[],blob
 function light(){
- let w=cvs.width,h=cvs.height,k=S,c=out
- c.save()
- if(!s.ended){
- let sx=(X+366)*k,sy=(Y+59)*k,r=c.createRadialGradient(sx,sy,6*k,sx,sy,140*k)
+ let w=cvs.width,h=cvs.height,k=S,c=out,n=s.ended?1:0
+ if(!lit[n]){
+ // 햇무리와 가장자리 어둠은 움직이지 않으니 한 번만 그려 두고 매 장면에는 그림 한 장만 올립니다.
+ let q=(lit[n]=png(W,H)).getContext('2d')
+ if(!n){
+ let sx=X+366,sy=Y+59,r=q.createRadialGradient(sx,sy,6,sx,sy,140)
  r.addColorStop(0,'rgba(255,250,205,.34)');r.addColorStop(.3,'rgba(255,246,196,.12)');r.addColorStop(1,'rgba(255,246,196,0)')
- c.fillStyle=r;c.fillRect(0,0,w,h)
- for(let i=0;i<3;i++){
+ q.fillStyle=r;q.fillRect(0,0,W,H)
+ }
+ let v=q.createRadialGradient(W/2,H*.48,M(W,H)*.42,W/2,H*.48,B(W,H)*.78)
+ v.addColorStop(0,'rgba(8,28,70,0)');v.addColorStop(1,'rgba(8,28,70,.26)')
+ q.fillStyle=v;q.fillRect(0,0,W,H)
+ }
+ if(!blob){
+ let q=(blob=png(64,64)).getContext('2d'),r=q.createRadialGradient(32,32,0,32,32,32)
+ r.addColorStop(0,'rgba(14,52,110,.13)');r.addColorStop(.6,'rgba(14,52,110,.07)');r.addColorStop(1,'rgba(14,52,110,0)')
+ q.fillStyle=r;q.fillRect(0,0,64,64)
+ }
+ c.save();c.imageSmoothingEnabled=true
+ c.drawImage(lit[n],0,0,w,h)
+ if(!n)for(let i=0;i<3;i++){
  let rx=(120+i*34)*k,ry=(30+i*7)*k,span=w+rx*2
  let x=((t*(5+i*1.7)*k+i*span*.37)%span)-rx,y=(Y+138+i*52)*k
- let q=c.createRadialGradient(x,y,0,x,y,rx)
- q.addColorStop(0,'rgba(14,52,110,.13)');q.addColorStop(.6,'rgba(14,52,110,.07)');q.addColorStop(1,'rgba(14,52,110,0)')
- c.save();c.translate(0,y);c.scale(1,ry/rx);c.translate(0,-y);c.fillStyle=q;c.fillRect(x-rx,y-rx,rx*2,rx*2);c.restore()
+ c.drawImage(blob,x-rx,y-ry,rx*2,ry*2)
  }
- }
- let v=c.createRadialGradient(w/2,h*.48,M(w,h)*.42,w/2,h*.48,B(w,h)*.78)
- v.addColorStop(0,'rgba(8,28,70,0)');v.addColorStop(1,'rgba(8,28,70,.26)')
- c.fillStyle=v;c.fillRect(0,0,w,h)
  c.restore()
 }
 function render(){
@@ -1534,10 +1543,10 @@ function resize(){
  compact=innerWidth/innerHeight<1.19
  let scale=compact?M(innerWidth/370,innerHeight/365):M(innerWidth/464,innerHeight/296)
  W=R(innerWidth/scale);H=R(innerHeight/scale)
- X=R((W-480)/2);Y=R((H-300)*(compact ? .42 : .5))
+ X=R((W-480)/2)+(compact?8:0);Y=R((H-300)*(compact ? .42 : .5))
  let px=M(2,devicePixelRatio||1,2360/B(innerWidth,innerHeight))
  cvs.width=R(innerWidth*px);cvs.height=R(innerHeight*px);S=cvs.width/W
- fp=png(W,H);drawScene();render()
+ fp=png(W,H);lit=[];drawScene();render()
 }
 function coords(e){let a=cvs.getBoundingClientRect();return [(e.clientX-a.left)*W/a.width,(e.clientY-a.top)*H/a.height]}
 function find(x,y){
