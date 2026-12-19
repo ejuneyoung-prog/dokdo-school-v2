@@ -750,9 +750,8 @@ function structure(c,id,x,y,t=0,level=1){
 ;
 // Tidepool Stroll • original score and sound cues for the island
 const music = (() => {
-  let a, volume, reed, timer = 0, next = 0, step = 0;
+  let a, volume, reed;
   let on = false, paused = false;
-  const beat = 60 / 88;
   const hz = m => 440 * 2 ** ((m - 69) / 12);
   const recent = new Map();
 
@@ -774,110 +773,49 @@ const music = (() => {
     o.onended = () => { o.disconnect(); g.disconnect(); };
   }
 
-  // Root and a compact jazz voicing. 32 bars of swung eighths.
-  const chords = [
-    [41,57,60,64,67], [43,55,59,62,64], [40,55,59,62,67],
-    [45,57,60,64,67], [38,53,57,60,64], [43,53,57,59,62],
-    [36,55,59,62,64], [36,55,57,60,64], [46,57,62,65,69],
-    [41,53,57,60,65], [43,55,60,62,65], [40,55,60,64,67]
-  ];
-  const harmony = [
-    0,1,2,3, 4,5,6,7, 0,1,2,3, 4,5,6,7,
-    4,2,0,11, 8,9,10,5, 0,1,2,3, 4,5,7,7
-  ];
-  // [eighth, MIDI note, length in eighths]
-  const air = [
-    [[0,72,2],[3,69,1],[4,67,2],[7,69,1]],
-    [[0,71,2],[2,69,1],[3,67,2],[6,64,2]],
-    [[1,67,1],[2,71,2],[4,74,3]],
-    [[0,72,4],[5,67,1],[6,64,2]],
-    [[0,65,2],[3,69,1],[4,72,2],[6,76,2]],
-    [[0,74,3],[4,71,2],[7,67,1]],
-    [[0,64,2],[2,67,2],[4,72,4]],
-    [],
-    [[0,72,2],[3,69,1],[4,67,2],[6,69,1],[7,72,1]],
-    [[0,74,2],[2,71,1],[3,67,3]],
-    [[1,67,1],[2,71,2],[4,74,2],[6,76,2]],
-    [[0,79,3],[3,76,1],[4,72,3]],
-    [[0,69,2],[2,72,2],[5,69,1],[6,65,2]],
-    [[0,67,3],[4,62,1],[5,65,1],[6,71,2]],
-    [[0,72,5]],
-    [],
-    [[2,65,2],[5,64,1],[6,62,2]],
-    [[0,64,4]],
-    [[2,69,2],[5,67,1],[6,65,2]],
-    [[0,67,4]],
-    [[0,69,3],[3,65,1],[4,62,3]],
-    [[0,60,2],[3,65,1],[4,69,3]],
-    [[1,72,2],[4,74,4]],
-    [[0,71,4],[6,67,2]],
-    [[0,72,2],[3,69,1],[4,67,2],[7,69,1]],
-    [[0,71,2],[2,69,1],[3,67,2],[6,64,2]],
-    [[1,67,1],[2,71,2],[4,74,3]],
-    [[0,72,4],[5,67,1],[6,64,2]],
-    [[0,65,2],[3,69,1],[4,72,2],[6,76,2]],
-    [[0,74,3],[4,71,2],[7,67,1]],
-    [[0,69,2],[2,67,2],[4,64,2],[6,60,2]],
-    []
-  ];
-  function playStep(n, at) {
-    const bar = n >> 3, i = n % 8, ch = chords[harmony[bar]];
-    const bridge = bar >= 16 && bar < 24, rest = bar === 31 || bar === 15;
-    if (rest && i >= 4) return;
-    if (!i || (i === 4 && !bridge)) {
-      note('triangle', ch[0] + (i ? 7 : 0), at, .97, i ? .017 : .028, .028);
-    }
-    const string = (bar % 2 ? [1,0,2,4,0,3,2,0] : [1,3,0,2,4,0,3,0])[i];
-    if (string && (!bridge || i % 2 === 0)) {
-      note('triangle', ch[string], at, .56, .013, .007);
-      note('sine', ch[string] + 12, at, .148, .004);
-    }
-    if (i === 2 || i === 6) {
-      if (!bridge && bar >= 4 && !rest) {
-        note('sine', 82, at, .066, .007, .003, -12);
-        note('triangle', 91, at + .003, .042, .004, .002, -5);
+  // 배경 음악은 이 놀이를 위해 만든 연주곡 두 곡입니다. 효과음만 합성합니다.
+  // 곡을 바꾸려면 이 목록만 고치면 됩니다. 내력은 docs/GAMES-GANGCHI-TYCOON.ko.md 에 있습니다.
+  const songs = ['./assets/music/tycoon1.mp3', './assets/music/tycoon2.mp3'];
+  let tune = null, track = 0, misses = 0;
+  function load() { tune.src = songs[track]; }
+  function song(playing) {
+    try {
+      if (!playing) { if (tune) tune.pause(); return; }
+      if (!tune) {
+        tune = new Audio();
+        tune.preload = 'none';
+        tune.volume = .32;
+        tune.addEventListener('ended', () => { track = (track + 1) % songs.length; load(); song(on && !paused); });
+        tune.addEventListener('playing', () => { misses = 0; });
+        tune.addEventListener('error', () => {
+          if (++misses >= songs.length) return;
+          track = (track + 1) % songs.length; load(); song(on && !paused);
+        });
+        load();
       }
-    }
-    for (const [start, m, length] of air[bar]) if (start === i) {
-      const hold = length * beat * .49;
-      note(bridge ? 'sine' : 'reed', m, at, hold, bridge ? .027 : .021, .019);
-      note('sine', m + 12, at, .14, .004, .005);
-      if (length >= 2) note('sine', m, at + beat * .75, hold * .7, .0045, .04);
-    }
-  }
-
-  function schedule() {
-    if (!on || paused || !a || a.state !== 'running') return;
-    const now = a.currentTime;
-    if (next < now - .05) next = now + .03;
-    while (next < now + .18) {
-      playStep(step, Math.max(now, next));
-      next += beat * (step % 2 ? .448 : .552);
-      step = (step + 1) % 256;
-    }
+      const p = tune.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
   }
   function sync() {
     try {
       const playing = on && !paused;
       if (!a && playing) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
+        if (!AC) { song(true); return; }
         a = new AC();
         volume = a.createGain();
         volume.gain.value = 0;
         volume.connect(a.destination);
         reed = a.createPeriodicWave(new Float32Array(8), new Float32Array([0,1,0,.19,0,.055,0,.02]));
-        next = a.currentTime + .05;
       }
-      if (!a) return;
+      if (!a) { song(playing); return; }
       if (playing) {
         if (a.state !== 'running') a.resume().catch(() => {});
         volume.gain.setTargetAtTime(.84, a.currentTime, .019);
-        if (!timer) timer = setInterval(schedule, 65);
-        schedule();
+        song(true);
       } else {
-        clearInterval(timer);
-        timer = 0;
+        song(false);
         volume.gain.setTargetAtTime(0, a.currentTime, .006);
         setTimeout(() => { if ((!on || paused) && a.state === 'running') a.suspend().catch(() => {}); }, 50);
       }
