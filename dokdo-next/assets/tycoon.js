@@ -176,9 +176,35 @@ function hill(){
 }
 function inside(a,x,y){let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++){let [p,q]=a[i],[u,v]=a[j];if((q>y)!=(v>y)&&x<(u-p)*(y-q)/(v-q)+p)c=!c}return c}
 const island=[[89,181],[104,172],[126,167],[146,160],[186,154],[208,140],[244,129],[269,133],[314,132],[344,141],[371,146],[389,165],[383,180],[398,191],[387,207],[359,212],[339,224],[298,224],[276,231],[230,230],[204,225],[178,227],[148,218],[119,216],[102,206],[84,200],[80,188]]
+// 동도를 모래톱이 아니라 물 위로 솟은 바위섬으로 보이게, 남쪽 가장자리 아래에
+// 벼랑을 그립니다. 윗면(건물·길·쓰레기 자리)은 그대로이고 높이만 생깁니다.
+// 장면의 다른 무늬가 바뀌지 않도록 난수는 따로 씁니다.
+const CLIFF=14
+function cliff(){
+ const keep=rs;rs=rng(98)
+ const p=['#254561','#2f4d6a','#3d5b78','#46627f','#536d87','#788c96']
+ let foot=[],shade=2,run=0
+ for(let x=78;x<=400;x++){
+ let y=-1;for(let v=240;v>120;v--)if(inside(island,x,v)){y=v;break}
+ if(y<0)continue
+ let h=M(CLIFF,2+(x-78)*2,2+(400-x)*2)+roll(-1,1),top=y+4
+ if(run--<=0){shade=roll(1,4);run=roll(1,5)}
+ box(x,top,1,h,p[shade])
+ box(x,top,1,2,p[M(5,shade+1)]);box(x,top+h-3,1,3,p[B(0,shade-1)]);box(x,top+h-1,1,1,p[0])
+ if(roll(0,6)===0)box(x,top+roll(2,5),1,roll(3,h-5),p[0])
+ if(roll(0,9)===0)box(x,top+roll(1,4),1,roll(2,4),p[5])
+ if(roll(0,2))box(x-1,top+h,roll(2,4),1,roll(0,3)?'#fffde9':'#a1f6e6')
+ foot.push([x,top+h])
+ }
+ for(let i=6;i<foot.length-6;i+=roll(17,34)){let [x,y]=foot[i];rock(x,y+2,roll(7,12),roll(5,9))}
+ rs=keep
+}
 function plateau(){
  function layer(arr,p,q,d,c,n=1){poly(arr.map(([x,y])=>[240+(x-240)*p,180+(y-180)*q+d]),c,n)}
- for(let [a,b,d,c] of [[1.13,1.31,5,'#20c2cb'],[1.10,1.22,4,'#54e7da'],[1.06,1.15,4,'#8cf5dc'],[1.03,1.09,4,'#d3fff0'],[1.016,1.06,4,'#fffde3'],[1,1,5,'#db8c50'],[1,1,3,'#ffc365'],[1,1,0,'#ffdd89'],[.96,.95,-1,'#ffeaac']])layer(island,a,b,d,c,2)
+ const shore=[[1.13,1.31,5,'#20c2cb'],[1.10,1.22,4,'#54e7da'],[1.06,1.15,4,'#8cf5dc'],[1.03,1.09,4,'#d3fff0'],[1.016,1.06,4,'#fffde3']]
+ for(let [a,b,d,c] of shore){layer(island,a,b,d,c,2);layer(island,a,b,d+CLIFF,c,2)}
+ cliff()
+ for(let [a,b,d,c] of [[1,1,5,'#db8c50'],[1,1,3,'#ffc365'],[1,1,0,'#ffdd89'],[.96,.95,-1,'#ffeaac']])layer(island,a,b,d,c,2)
  for(let i=0;i<630;i++){
  let u=roll(-146,146),v=roll(-39,43);if((u/148)**2+(v/46)**2>1||!inside(island,240+u,178+v))continue
  box(240+u,180+v,roll(1,3),1,of(['#f7cf79','#fff5c2','#f7c371']))
@@ -1172,7 +1198,7 @@ function drawMap(){
  }
  for(let [x,y,a] of waves){
  let f=sin(t*2+a)
- if(f>.55&& (y<126&&x>176&&x<264||y>242||x<73||x>403||y>145&&y<166&&x<104||y>133&&y<147&&x>104&&x<196)){
+ if(f>.55&& (y<126&&x>176&&x<264||y>262||x<73||x>403||y>145&&y<166&&x<104||y>133&&y<147&&x>104&&x<196)){
  x+=R(cos(t+a)*4)
  if(f>.92)sparkle(x,y,2);else box(x-2,y,5,1,'#dcffff')
  }}
