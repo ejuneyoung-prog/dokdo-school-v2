@@ -1351,10 +1351,12 @@ def cast(browser):
         # 줄이 끊어지면 넓은 판에서 문제 하나를 낸다. 맞히면 튼튼한 줄(다음 낚시 한 번은 한 번 더 버틴다)이 되고, 대황은 그대로다.
         expect(page.locator('#fix-skip')).to_be_visible()
         expect(page.locator('#deck')).not_to_have_class(re.compile(r'\bfishing\b'))
-        coins = heal_state(page).get('c', 0)
         asked = page.locator('#d-body > p').nth(2).text_content()
-        page.locator('#d-body .opt').nth(FIX_ANSWER[asked]).click()
-        assert heal_state(page)['ln'] == 1 and heal_state(page).get('c', 0) == coins
+        expect(page.locator('#d-body .opt').nth(FIX_ANSWER[asked])).to_be_visible()
+        # 누르기 직전과 직후의 기록을 한 번에 읽는다. 바다에서는 배가 흘러가다 '선착장 발견 · 대황 +1'을 받을 수 있어,
+        # 따로 읽으면 그 사이에 대황이 바뀐다(12/21 main의 webkit 검사가 이 때문에 한 번 떨어졌다).
+        was, now = page.evaluate("i=>{const g=()=>JSON.parse(localStorage.getItem('dokdo-heal')||'{}'),a=g();document.querySelectorAll('#d-body .opt')[i].click();return[a,g()]}", FIX_ANSWER[asked])
+        assert now['ln'] == 1 and now.get('c', 0) == was.get('c', 0), (was.get('c'), now.get('c'), now.get('ln'), now.get('seen'))
         expect(page.locator('#fix-skip')).to_have_count(0)
         expect(page.locator('#d-body > p').last).to_contain_text('정답! 튼튼한 줄로 고쳤어요.')
         page.locator('#fix-next').click()
