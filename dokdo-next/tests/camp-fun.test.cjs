@@ -43,7 +43,8 @@ test('wordplay stays clean: no real swear words, no drawn-out or bleeped opening
   const SWEAR = /년|옘병|염병|썅|쌍|놈|씨[발팔]|시[발팔]|새끼|지랄|병신|젠장|빌어먹|개[가-힣]?[자새]/;
   const PEOPLE = /너|니가|네가|엄마|아빠|애미|애비|선생|일본|중국|미국|한국인|외국|뚱|못생|바보|멍청|늙|장애|여자|남자/;
   for (const x of lines) { const q = x.replace(/[\s.,!?~_*^-]/g, ''); a.doesNotMatch(q, BAD, x); a.doesNotMatch(q, SWEAR, x); a.doesNotMatch(x, PEOPLE, x); a.doesNotMatch(x, /…|\.\.\.|삐|[ㄱ-ㅎ]/, x); }
-  for (const x of Object.values(F.QUIP).flat()) a.match(x, /시베리아|십장생|개나리|귤|신발끈/, x);
+  // 12/21 교수님: 소리가 욕과 비슷한 말장난도 넣지 않는다(초등학생이 낚시에 실패했을 때 욕처럼 들렸다).
+  for (const x of lines) a.doesNotMatch(x, /시베리아|십장생|개나리|귤|신발끈|시베리안|수박|식빵|조카|에라이/, x);
 });
 
 test('the camp page loads fun.js before fun-ui.js after healing.js, and the fun files send nothing and store nothing themselves', () => {

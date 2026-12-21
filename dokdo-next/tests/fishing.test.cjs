@@ -272,3 +272,18 @@ test('closing the no-bait card always leaves a card to press (no dead screen aft
  // 지나가기만 하는 생물로는 판이 끝나지 않는다: 관심을 보인 뒤에만 미끼를 확인한다.
  a.ok(src.indexOf('const a=approach(c.s);if(!a.want)')<src.indexOf('if(baitNow()<=0){noBait();break;}'));
 });
+
+test('optional fairness settings for the camp: taps during the opening wait and right after a miss are not counted, and lives can be raised',()=>{
+ const sp=id=>F.SP.find(x=>x.id===id),s=sp('jari'),rnd=()=>0.3;
+ // 값을 주지 않으면 예전 그대로: 연달아 세 번 누르면 곧바로 끊어진다.
+ const old=F.startFight(s,100);let r=null;for(let i=0;i<3;i++)r=F.fightStep(old,s,100,true,1/60,rnd);a.equal(r.outcome,'snapped');
+ // wait: 0.6초 동안 공이 멈춰 있고 누른 것은 세지 않는다.
+ const f=F.startFight(s,100);f.wait=.6;f.rest=.3;
+ for(let i=0;i<35;i++){r=F.fightStep(f,s,100,true,1/60,rnd);a.equal(r.outcome,null);}
+ a.equal(f.pos,0);a.equal(f.miss,0);a.equal(f.got,0);
+ // rest: 빗나간 뒤 0.3초 안에 또 누른 것은 세지 않는다 → 0.5초 연타로는 줄이 끊어지지 않는다.
+ for(let i=0;i<30;i++){r=F.fightStep(f,s,100,true,1/60,rnd);}
+ a.ok(f.miss>=1&&f.miss<F.LIVES,'misses '+f.miss);a.equal(r.outcome,null);
+ // lives: 한 번 더 버틴다.
+ const g=F.startFight(s,100);g.lives=F.LIVES+1;for(let i=0;i<3;i++)r=F.fightStep(g,s,100,true,1/60,rnd);a.equal(r.outcome,null);r=F.fightStep(g,s,100,true,1/60,rnd);a.equal(r.outcome,'snapped');
+});

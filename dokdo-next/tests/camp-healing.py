@@ -21,6 +21,11 @@ three = os.environ.get('THREE_MIN_JS')
 NICK = '독코 #1'
 CDN = '**/npm/three@0.160.0/build/three.min.js'
 
+# 줄 고치기 문제의 정답 자리(healing.js의 QZ에서 읽는다).
+_qz = (ROOT / 'camp/healing.js').read_text(encoding='utf-8')
+FIX_ANSWER = {q: int(i) for q, i in re.findall(r"\['([^']+)',\[[^\]]+\],(\d),'", _qz[_qz.index('const QZ=['):])}
+assert len(FIX_ANSWER) >= 10, len(FIX_ANSWER)
+
 def unconfigured():
     """운영 주소를 비운 site-config. 요청을 끊는 것만으로는 부족합니다. 끊긴 시도도 나가기 때문입니다."""
     return re.sub(r"(apiUrl|gaId):'[^']*'", r"\1:''", (ROOT / 'assets/site-config.js').read_text(encoding='utf-8'))
@@ -1323,8 +1328,13 @@ def cast(browser):
             assert page.evaluate("DokdoHeal.boat()") == boat0
         # 입질(7~13초): 찌 위에 !가 뜨고 단추가 라임으로 바뀐다. 바로 누르면 겨루기 막대가 띠 안에 나온다.
         until(page, "DokdoCast.state().s===2&&DokdoCast.float().mark", timeout=16000)
-        page.evaluate("document.querySelector('#d-body .cast').click()")
+        # 어떤 것이 무는지는 주사위다. 여기서는 가장 어려운 것(별 5개 혹돔)이 물게 해, 아래에서 줄이 끊어지는 길을 본다.
+        page.evaluate("(()=>{const r=Math.random;Math.random=()=>.6;try{document.querySelector('#d-body .cast').click()}finally{Math.random=r}})()")
         expect(page.locator('#d-body .fbar')).to_be_visible()
+        # 12/21 초등학생 21명이 한 마리도 못 낚았다: 입질에 연달아 누른 손은 빗나감으로 세지 않는다(공이 잠깐 멈춰 있다).
+        page.evaluate("(()=>{for(let i=1;i<=4;i++)setTimeout(()=>{const b=document.querySelector('#d-body .cast');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));b.click()},i*80)})()")
+        page.wait_for_timeout(420)
+        expect(page.locator('#fb-info')).to_have_text('맞힘 0 / 5 · 빗나감 0 / 3')
         expect(page.locator('#fb-info')).to_be_visible()
         expect(page.locator('#deck')).to_have_class(re.compile(r'\bfight\b'))
         expect(page.locator('#cast-row')).to_be_hidden()
@@ -1338,6 +1348,16 @@ def cast(browser):
             page.evaluate("document.querySelector('#d-body .cast').click()")
             page.wait_for_timeout(250)
         assert page.evaluate("DokdoCast.state().s") == 0
+        # 줄이 끊어지면 넓은 판에서 문제 하나를 낸다. 맞히면 튼튼한 줄(다음 낚시 한 번은 한 번 더 버틴다)이 되고, 대황은 그대로다.
+        expect(page.locator('#fix-skip')).to_be_visible()
+        expect(page.locator('#deck')).not_to_have_class(re.compile(r'\bfishing\b'))
+        coins = heal_state(page).get('c', 0)
+        asked = page.locator('#d-body > p').nth(2).text_content()
+        page.locator('#d-body .opt').nth(FIX_ANSWER[asked]).click()
+        assert heal_state(page)['ln'] == 1 and heal_state(page).get('c', 0) == coins
+        expect(page.locator('#fix-skip')).to_have_count(0)
+        expect(page.locator('#d-body > p').last).to_contain_text('정답! 튼튼한 줄로 고쳤어요.')
+        page.locator('#fix-next').click()
         expect(page.locator('#deck')).to_have_class(re.compile(r'\bfishing\b'))
         expect(page.locator('#d-body .cast')).to_have_text('낚싯줄 던지기')
         expect(page.locator('#cast-say')).to_have_text('바다를 톡 치면 그 자리로 던져요')

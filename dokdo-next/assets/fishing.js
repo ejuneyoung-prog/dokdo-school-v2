@@ -105,13 +105,17 @@ function startFight(s,hookY,easy){const n=starsOf(s);return{pos:0,dir:1,speed:SP
 function newZone(f,rnd){const h=f.zw/2,lo=[h,Math.max(h,f.pos-.25)],hi=[Math.min(1-h,f.pos+.25),1-h];const a=Math.max(0,lo[1]-lo[0]),b=Math.max(0,hi[1]-hi[0]);let u=rnd()*(a+b);f.zone=u<a?lo[0]+u:hi[0]+(u-a);if(a+b<=0)f.zone=f.pos<.5?1-h:h;}
 function fightStep(f,s,hookY,tap,dt,rnd=Math.random){
  f.total+=dt;if(f.flash>0)f.flash-=dt;
+ // 고르는 값(주지 않으면 예전 그대로): wait 시작 전에 공이 멈춰 있는 시간(이때 누른 것은 세지 않는다 — 입질에 연달아 누른 손이 곧바로 빗나감이 되지 않게),
+ // rest 빗나간 뒤 다시 셀 때까지의 틈(연타로 한꺼번에 줄이 끊어지지 않게), lives 버티는 횟수.
+ if(f.wait>0){f.wait-=dt;return{hookY,reel:false,hit:null,outcome:null};}
+ if(f.rested>0){f.rested-=dt;tap=false;}
  const sp=f.speed*(1+.12*f.got);f.pos+=f.dir*sp*dt;if(f.pos>=1){f.pos=2-f.pos;f.dir=-1;}if(f.pos<=0){f.pos=-f.pos;f.dir=1;}
  let hit=null;
  if(tap&&f.got<f.need){hit=Math.abs(f.pos-f.zone)<=f.zw/2;f.flash=.35;f.flashOk=hit;
   if(hit){f.got++;f.goalY=f.got>=f.need?0:f.startY*(1-f.got/f.need);newZone(f,rnd);}
-  else{f.miss++;f.clean=false;f.goalY=Math.min(f.startY,f.goalY+f.startY/f.need*.5);}}
+  else{f.miss++;f.clean=false;f.goalY=Math.min(f.startY,f.goalY+f.startY/f.need*.5);if(f.rest>0)f.rested=f.rest;}}
  hookY+=(f.goalY-hookY)*Math.min(1,dt*6);
- if(f.miss>=LIVES)return{hookY,reel:false,hit,outcome:'snapped'};
+ if(f.miss>=(f.lives||LIVES))return{hookY,reel:false,hit,outcome:'snapped'};
  if(f.got>=f.need&&hookY<=3)return{hookY:0,reel:false,hit,outcome:'landed'};
  return{hookY,reel:!!hit,hit,outcome:null};
 }
