@@ -134,3 +134,44 @@ test('each song carries its beats, and the screen pulses on them (not when motio
   a.match(js, /const B=song\.beats\|\|\[\];/);
   a.match(js, /pulse=reduce\?0:/);
 });
+
+test('extreme level: starts easy, ends very fast, scored out of 2,000 (12/21)', () => {
+  a.deepEqual(R.LEVELS, ['easy', 'normal', 'extreme']);
+  a.deepEqual(R.MAXOF, { easy: 1000, normal: 1000, extreme: 2000 });
+  for (const s of CHARTS) {
+    const n = s.extreme;
+    a.ok(R.validChart(n, s.duration), s.id + ' extreme');
+    a.ok(n.length > s.normal.length * 1.4, s.id + ' extreme has many more notes');
+    a.ok(n[0][0] >= 1000, 'first note leaves time to get ready');
+    // 구간은 보통 노트의 처음과 끝을 기준으로 나눈다(만드는 도구와 같은 기준).
+    const t0 = s.normal[0][0], t1 = s.normal[s.normal.length - 1][0], rate = (f, g) => n.filter((x) => x[0] >= t0 + (t1 - t0) * f && x[0] < t0 + (t1 - t0) * g).length / ((t1 - t0) * (g - f) / 1000);
+    // 처음 15%는 쉬움 노트 그대로, 그다음은 보통 노트 그대로다.
+    a.deepEqual(n.filter((x) => x[0] < t0 + Math.floor((t1 - t0) * 0.15)).map((x) => x[0]), s.easy.filter((x) => x[0] < t0 + Math.floor((t1 - t0) * 0.15)).map((x) => x[0]));
+    a.ok(rate(0, 0.15) < 1.2 && rate(0.15, 0.35) < 2.8, s.id + ' opens gently');
+    // 뒤로 갈수록 빨라지고 마지막 구간은 초당 5개가 넘는다.
+    const parts = [rate(0, 0.15), rate(0.15, 0.35), rate(0.35, 0.6), rate(0.6, 0.8), rate(0.8, 1.0001)];
+    for (let i = 1; i < parts.length; i++) a.ok(parts[i] > parts[i - 1], s.id + ' gets denser ' + parts.map((p) => p.toFixed(2)));
+    a.ok(parts[4] > 5 && parts[4] < 6.5, s.id + ' finale ' + parts[4].toFixed(2));
+    // 같은 줄을 연달아 빠르게 치게 하지 않는다(판정 폭 135ms의 두 배보다 넓게).
+    for (let l = 0; l < 4; l++) { const L = n.filter((x) => x[1] === l); for (let i = 1; i < L.length; i++) a.ok(L[i][0] - L[i - 1][0] - L[i - 1][2] >= 2 * R.WIN.good, s.id + ' lane ' + l + ' at ' + L[i][0]); }
+    const per = [0, 1, 2, 3].map((l) => n.filter((x) => x[1] === l).length / n.length);
+    a.ok(per.every((p) => p >= 0.18), s.id + ' extreme uses all four lanes ' + per.map((p) => p.toFixed(2)));
+    // 한 번에 치는 것은 많아야 둘(두 손)이다.
+    const at = {}; for (const x of n) at[x[0]] = (at[x[0]] || 0) + 1;
+    a.ok(Math.max(...Object.values(at)) <= 2);
+    // 모든 노트는 박이나 그 4분의 1 자리에 있다.
+    const b = s.beats;
+    a.ok(n.filter((x) => x[0] >= t0 + (t1 - t0) * 0.35).every((x) => b.some((t, i) => i + 1 < b.length && [0, 1, 2, 3].some((j) => Math.abs(x[0] - (t + Math.floor((b[i + 1] - t) * j / 4))) <= 1))), s.id + ' extreme sits on the beat grid');
+  }
+  const c = { perfect: 10, great: 0, good: 0, miss: 0 };
+  a.equal(R.scoreOf(c, 10, 'extreme'), 2000);
+  a.equal(R.scoreOf(c, 10, 'normal'), 1000);
+  a.equal(R.scoreOf(c, 10), 1000);
+  a.equal(R.scoreOf({ perfect: 5, great: 0, good: 0, miss: 5 }, 10, 'extreme'), 1000);
+  a.equal(R.cleanPrefs({ level: 'extreme' }).level, 'extreme');
+  a.equal(R.cleanPrefs({ level: 'hard' }).level, 'easy');
+  // 극한 기록은 2,000점까지, 쉬움·보통 기록은 1,000점까지만 받아들인다.
+  a.deepEqual(R.cleanBest({ letsmove: { extreme: { score: 1800, acc: 90, grade: 'A', combo: 40 }, normal: { score: 1800, acc: 90 }, easy: { score: 2001, acc: 90 } }, history: { extreme: { score: 2001, acc: 100 } } }), { letsmove: { extreme: { score: 1800, acc: 90, grade: 'A', combo: 40 } } });
+  const page = read('rhythm.html');
+  a.match(page, /data-level="extreme"[^>]*>극한</);
+});

@@ -39,11 +39,12 @@
  <div class="r-songs" id="songs" role="group" aria-label="곡 고르기" data-en-label="Choose a song"></div>
 
  <div class="r-options">
-  <div class="r-group" role="group" aria-label="난이도" data-en-label="Difficulty"><span class="r-lab" data-en="Difficulty">난이도</span><button type="button" class="r-chip" data-level="easy" data-en="Easy">쉬움</button><button type="button" class="r-chip" data-level="normal" data-en="Normal">보통</button></div>
+  <div class="r-group" role="group" aria-label="난이도" data-en-label="Difficulty"><span class="r-lab" data-en="Difficulty">난이도</span><button type="button" class="r-chip" data-level="easy" data-en="Easy">쉬움</button><button type="button" class="r-chip" data-level="normal" data-en="Normal">보통</button><button type="button" class="r-chip" data-level="extreme" data-en="Extreme">극한</button></div>
   <div class="r-group" role="group" aria-label="내려오는 속도" data-en-label="Falling speed"><span class="r-lab" data-en="Speed">속도</span><button type="button" class="r-chip" data-speed="slow" data-en="Slow">느리게</button><button type="button" class="r-chip" data-speed="mid" data-en="Normal">보통</button><button type="button" class="r-chip" data-speed="fast" data-en="Fast">빠르게</button></div>
   <div class="r-group" role="group" aria-label="소리 맞추기" data-en-label="Audio offset"><span class="r-lab" data-en="Sync">소리 맞추기</span><button type="button" class="r-chip" id="offset-down" aria-label="노트를 더 일찍" data-en-label="Notes earlier">−</button><output id="offset" aria-live="polite">0ms</output><button type="button" class="r-chip" id="offset-up" aria-label="노트를 더 늦게" data-en-label="Notes later">+</button></div>
   <div class="r-group" id="vibe-group" role="group" aria-label="진동" data-en-label="Vibration" hidden><span class="r-lab" data-en="Vibration">진동</span><button type="button" class="r-chip" data-vibe="on" data-en="On">켬</button><button type="button" class="r-chip" data-vibe="off" data-en="Off">끔</button></div>
  </div>
+ <p class="r-note" data-en="Extreme starts easy and keeps getting faster. It is scored out of 2,000.">극한은 처음에는 쉽고 뒤로 갈수록 빨라져요. 2,000점 만점입니다.</p>
  <p class="r-note" data-en="With Bluetooth earphones, if the lights reach the line before the sound, press + a few times.">블루투스 이어폰에서 노트가 소리보다 빠르게 느껴지면 +를 몇 번 눌러 맞추세요.</p>
  <button class="primary r-start" id="start" type="button" data-en="Start">시작하기</button>
  <p class="r-note" id="status" role="status"></p>

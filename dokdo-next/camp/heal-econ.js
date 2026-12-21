@@ -15,7 +15,7 @@ const placeLv=m=>{const p=PLACES.find(q=>q[0]===m);return p?p[1]:1};
 function schoolXp(raw){try{const v=typeof raw==='string'?JSON.parse(raw):raw,x=v&&v.xp;return Number.isFinite(x)&&x>0?Math.floor(x):0}catch(e){return 0}}
 const kstDay=(now=Date.now())=>new Date(now+9*3600000).toISOString().slice(0,10);
 // 저장값을 고쳐 읽는다. 옛 기록(1단계)에는 새 칸이 없으므로 0으로 채운다. gd는 사용 설명서 칸(11/20): 0 옛 기록(띄우지 않음), 2 이 브라우저에서 처음 만든 기록(설명서 대기), 1 마침·건너뜀.
-function tidy(st){for(const k of ['hx','xG','xC','fN','gift','ate','gd'])if(!Number.isFinite(st[k])||st[k]<0)st[k]=0;if(typeof st.xD!=='string')st.xD='';
+function tidy(st){for(const k of ['hx','xG','xC','fN','gift','ate','gd','fT','ru','rs','ntAt','ntN'])if(!Number.isFinite(st[k])||st[k]<0)st[k]=0;if(typeof st.xD!=='string')st.xD='';
  const f={};if(st.fish&&typeof st.fish==='object')for(const[id,n]of Object.entries(st.fish))if(/^[a-z_]{2,12}$/.test(id)&&Number.isInteger(n)&&n>0)f[id]=Math.min(n,999);st.fish=f;return st}
 function roll(st,day){if(st.xD!==day){st.xD=day;st.xG=0;st.xC=0;st.fN=0}}
 // 경험치를 받을 수 있는 만큼만 더하고, 실제로 더한 양을 돌려준다.
@@ -37,11 +37,34 @@ function pool(SP,starsOf){if(!Array.isArray(SP)||typeof starsOf!=='function')ret
 // 별이 많을수록 드물다(무게 1/별).
 function pick(list,r){if(!list.length)return null;const w=list.map(f=>1/f.star),tot=w.reduce((a,b)=>a+b,0);let t=Math.min(.999999,Math.max(0,r))*tot;for(let i=0;i<list.length;i++){t-=w[i];if(t<0)return list[i]}return list[list.length-1]}
 const catchesLeft=(st,day)=>{roll(st,day);return Math.max(0,CATCH_DAY-st.fN)};
-function land(st,f,day){roll(st,day);if(!f||st.fN>=CATCH_DAY)return null;st.fN++;const coin=DIRECT[f.id]||0;if(!coin)st.fish[f.id]=(st.fish[f.id]||0)+1;return{xp:earn(st,'game',f.star*3,day),coin}}
+function land(st,f,day){roll(st,day);if(!f||st.fN>=CATCH_DAY)return null;st.fN++;st.fT=(st.fT||0)+1;const coin=DIRECT[f.id]||0;if(!coin)st.fish[f.id]=(st.fish[f.id]||0)+1;return{xp:earn(st,'game',f.star*3,day),coin}}
 // 낚싯대(12/21 교수님: 문제를 많이 맞힌 사람은 낚시가 조금 쉬워지게, 너무 쉽게는 말고): 배움터 경험치(읽기만 함, 처음 맞힌 문제 하나에 10)로 정해진다.
 // 좋은 낚싯대일수록 라임 칸이 넓고(wide), 가장 좋은 낚싯대는 한 번 더 버틴다(lives). 이 숫자를 크게 올리면 낚시가 너무 쉬워진다.
 const RODS=[{xp:0,name:'대나무 낚싯대',wide:1,lives:0},{xp:100,name:'튼튼한 낚싯대',wide:1.1,lives:0},{xp:300,name:'좋은 낚싯대',wide:1.2,lives:0},{xp:600,name:'명인의 낚싯대',wide:1.3,lives:1}];
-function rod(school){const x=Number.isFinite(school)&&school>0?Math.floor(school):0;let i=0;while(i+1<RODS.length&&RODS[i+1].xp<=x)i++;return{n:i,name:RODS[i].name,wide:RODS[i].wide,lives:RODS[i].lives,next:RODS[i+1]||null}}
+// 12/21 교수님: 초보는 낚싯대가 좋지 않고, 문제를 연속으로 맞히면 낚싯대가 좋아지게. up은 힐링존에서 ROD_STREAK번 연속 정답으로 올린 단계(st.ru)이고,
+// 배움터 경험치로 정해진 단계에 더한다(가장 좋은 낚싯대를 넘지 않는다). st.rs는 지금 이어 가는 연속 정답 수.
+const ROD_STREAK=3;
+function rod(school,up){const x=Number.isFinite(school)&&school>0?Math.floor(school):0,u=Number.isFinite(up)&&up>0?Math.floor(up):0;let b=0;while(b+1<RODS.length&&RODS[b+1].xp<=x)b++;const i=Math.min(RODS.length-1,b+u);return{n:i,base:b,name:RODS[i].name,wide:RODS[i].wide,lives:RODS[i].lives,next:RODS[i+1]||null}}
+// 연속 정답 하나를 적는다. ROD_STREAK번을 채우면 한 단계 오르고 다시 0부터 센다. 틀리면 0으로 돌아간다. 가장 좋은 낚싯대면 아무것도 바꾸지 않는다.
+function rodAnswer(st,right,school){if(!rod(school,st.ru).next)return{up:false,streak:0,max:true};if(!right){st.rs=0;return{up:false,streak:0,max:false}}st.rs=(st.rs|0)+1;if(st.rs<ROD_STREAK)return{up:false,streak:st.rs,max:false};st.rs=0;st.ru=(st.ru|0)+1;return{up:true,streak:0,max:!rod(school,st.ru).next}}
+// 그물(12/21 교수님: 던져 두고 30분 뒤에 건지면 가득, 40분·50분이면 조금씩 빠져나가고, 1시간이면 구멍으로 다 빠져나간다).
+// READY분 뒤부터 건질 수 있고 FULL마리가 들어 있다. 그 뒤 LEAK분마다 한 마리씩 빠져나가 READY+FULL×LEAK분(=60분)에 빈다.
+// 첫 그물만 FIRST분이면 찬다(통발의 첫 3분과 같은 까닭: 처음 온 날 결과를 보고 가게).
+const NET={READY:30,FIRST:3,FULL:5,LEAK:6};
+// 던진 지 min분이 지났을 때 그물에 남은 마리 수. 아직 차지 않았으면 -1.
+function netCount(min,first){const e=min-(first?NET.FIRST:NET.READY);return!(e>=0)?-1:Math.max(0,NET.FULL-Math.floor(e/NET.LEAK))}
+// 그물에 든 것: 해조류를 뺀 물고기·조개에서 고르게 뽑는다(낚시는 별이 많을수록 드물지만 그물은 고르게 → 좋은 것이 더 자주 든다).
+// 던진 시각(seed)으로 정해지므로 다시 열어도 같다. 별이 적은 것부터 놓는다: 늦으면 뒤에서부터, 곧 좋은 것부터 빠져나간다.
+function netFish(list,seed,min,first){const n=netCount(min,first);if(n<=0||!Array.isArray(list))return[];const src=list.filter(f=>f&&f.kind!=='weed'&&!DIRECT[f.id]);if(!src.length)return[];
+ let a=(Math.floor(seed)>>>0)||1;const rnd=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+ const all=[];for(let i=0;i<NET.FULL;i++)all.push(src[Math.floor(rnd()*src.length)]);return all.sort((x,y)=>x.star-y.star).slice(0,n)}
+// 건진 것을 창고에 넣는다. 하루 낚시 10마리와는 따로 세고, 경험치는 놀이 하루 상한 안에서만 받는다.
+function netHaul(st,list,day){let xp=0;for(const f of list){st.fish[f.id]=Math.min(999,(st.fish[f.id]||0)+1);xp+=earn(st,'game',f.star*3,day)}st.fT=(st.fT||0)+list.length;st.ntAt=0;st.ntN=(st.ntN||0)+1;return{n:list.length,xp}}
+// 낚시 등급(12/21 교수님: 얼마를 달성하면 성장하는 것이 보이게): 지금까지 낚은 수(st.fT, 낚시와 그물을 합쳐)로 정해진다. 12/21 전에 낚은 것은 세어 두지 않아 0에서 시작한다.
+const RANKS=[[0,'새내기 낚시꾼'],[5,'견습 낚시꾼'],[20,'동네 낚시꾼'],[50,'솜씨 좋은 낚시꾼'],[100,'낚시 명인'],[200,'독도 낚시왕']];
+function rank(n){n=Number.isFinite(n)&&n>0?Math.floor(n):0;let i=0;while(i+1<RANKS.length&&RANKS[i+1][0]<=n)i++;const nx=RANKS[i+1]||null;return{i,name:RANKS[i][1],n,cur:RANKS[i][0],next:nx?nx[0]:null,nextName:nx?nx[1]:null}}
+// 대물: 별 4개부터(12/21 교수님: 대물이면 대물이라는 느낌을 주게).
+const BIG_STAR=4;
 // 셀 때: 물고기·조개는 마리, 해조류는 묶음
 const unit=f=>f&&f.kind==='weed'?'묶음':'마리';
 // 교환소: 물고기 한 마리를 대황으로. 별 1·2·3·4·5 → 1·2·3·5·8.
@@ -53,6 +76,6 @@ const COOK_AT=['dock','camp'];
 const menu=fire=>MENU.filter(m=>(fire|0)>=m.fire);
 function cook(st,f,dish,fire,day){if(!f||f.kind==='weed'||!dish||(fire|0)<dish.fire||!((st.fish[f.id]||0)>=dish.need))return null;st.fish[f.id]-=dish.need;if(!st.fish[f.id])delete st.fish[f.id];st.ate++;return{xp:earn(st,'game',f.star*dish.per,day),name:f.name+' '+dish.name}}
 function pickup(st,day){return earn(st,'clean',CLEAN_XP,day)}
-const api={K,CAP,GIFT,CATCH_DAY,CLEAN_XP,xpFor,levelOf,PLACES,placeLv,schoolXp,kstDay,tidy,roll,earn,level,open,nextPlace,welcome,FISH_IDS,DIRECT,unit,pool,pick,catchesLeft,land,RODS,rod,SELL,sell,MENU,COOK_AT,menu,cook,pickup};
+const api={K,CAP,GIFT,CATCH_DAY,CLEAN_XP,xpFor,levelOf,PLACES,placeLv,schoolXp,kstDay,tidy,roll,earn,level,open,nextPlace,welcome,FISH_IDS,DIRECT,unit,pool,pick,catchesLeft,land,RODS,ROD_STREAK,rod,rodAnswer,NET,netCount,netFish,netHaul,RANKS,rank,BIG_STAR,SELL,sell,MENU,COOK_AT,menu,cook,pickup};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.DokdoHealEcon=api;
 })(typeof window!=='undefined'?window:globalThis);

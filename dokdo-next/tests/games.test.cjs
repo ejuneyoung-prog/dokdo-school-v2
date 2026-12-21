@@ -123,3 +123,26 @@ test('red team: jump and early release mark saved gameplay dirty before the next
  const s=G.fresh(NOW);G.begin(s,'runner',NOW);let raw=JSON.stringify(s);const c=uiContext({G,active:G.clone(s.active),game:G.clone(s.active.game),dirtyRunner:false,blocked:false,paused:false,kind:'runner',record:s,storageRaw:raw,localStorage:{getItem:()=>raw,setItem:(_,value)=>raw=value},tone(){},text(){},saveRun(){},fail(error){throw error;}},uiFragment('let jumpHeld=false;','function jumpKeyTarget(')+uiFragment('function saveBeforeHide()',"document.addEventListener('visibilitychange'"));
  c.hop();a.equal(c.dirtyRunner,true);c.saveBeforeHide();a.equal(JSON.parse(raw).active.game.vy,640);a.equal(c.dirtyRunner,false);c.releaseHop();a.equal(c.dirtyRunner,true);c.saveBeforeHide();a.equal(JSON.parse(raw).active.game.vy,300);a.equal(c.dirtyRunner,false);
 });
+test('playground cards show each game\'s own saved record, and nothing when there is none',()=>{
+  const none=G.playGrowth(()=>null);
+  a.deepEqual(none,{rhythm:null,fishing:null,gangchi:null,tycoon:null});
+  // 방금 연 타이쿤(지은 것도 주운 것도 없음)은 기록으로 치지 않는다.
+  a.equal(G.playGrowth(k=>k==='dokdo.paw.island.1'?{lv:[0,0,1,0,0,0,1],bag:[0,0,0,0,0],quiz:0,best:0}:null).tycoon,null);
+  const saved={
+    'dk-rhythm-best-v2':{letsmove:{easy:{score:900,acc:95},extreme:{score:1512,acc:80}},history:{normal:{score:700,acc:70}}},
+    'dk-fish-dex':{a:3,b:1,c:0},
+    'dokdo106.v1':{best:12300,cards:['lighthouse','gull','gull'],counts:{bestStage:4}},
+    'dokdo.paw.island.1':{lv:[1,2,3,0,0,0,1],bag:[10,10,10,2,2],quiz:2,best:754},
+  };
+  const g=G.playGrowth(k=>saved[k]||null);
+  a.deepEqual(g.rhythm,{text:'나의 기록 · 9개 중 3개 달성 · 극한 최고 1,512점',value:3,max:9});
+  a.deepEqual(g.fishing,{text:'나의 기록 · 도감 2/17종',value:2,max:17});
+  a.deepEqual(g.gangchi,{text:'나의 기록 · 최고 4스테이지 · 12,300점 · 도감 2/20장',value:2,max:20});
+  a.deepEqual(g.tycoon,{text:'나의 기록 · 시설 5/19단계 · 쓰레기 34/100개 · 편지 2/5통 · 정화 완료 12:34',value:5,max:19});
+  // 극한 기록이 없으면 쉬움·보통의 최고 점수를 보여 준다.
+  a.equal(G.playGrowth(k=>k==='dk-rhythm-best-v2'?{letsmove:{easy:{score:640,acc:60}}}:null).rhythm.text,'나의 기록 · 9개 중 1개 달성 · 최고 640점');
+  // 손댄 저장값은 숫자 범위 안으로 자르고, 글자를 그대로 화면에 내지 않는다.
+  const bad=G.playGrowth(k=>({'dk-rhythm-best-v2':{x:{easy:{score:'<b>9</b>'}}},'dk-fish-dex':{a:'<img>'},'dokdo106.v1':{best:'<i>',cards:'x',counts:{bestStage:-3}},'dokdo.paw.island.1':{lv:[9,9,9,9,9,9,9],bag:[1e9],quiz:99,best:'x'}})[k]);
+  a.equal(bad.rhythm,null);a.equal(bad.fishing,null);a.equal(bad.gangchi,null);
+  a.equal(bad.tycoon.text,'나의 기록 · 시설 19/19단계 · 쓰레기 100/100개 · 편지 5/5통');
+});
