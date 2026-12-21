@@ -12,17 +12,22 @@ const LABELS=['D','F','J','K'];
 const SPEED={slow:2000,mid:1500,fast:1100};
 // 점수는 1,000점 만점(정확도 기준이라 곡 길이와 상관없이 같은 잣대). 100만 점 시절 기록과 섞이지 않게 저장 이름을 v2로 바꿨다.
 const MAX=1000;
+// 난이도(12/21 교수님: 너무 쉬운 아이들이 있다 → 극한). 극한은 처음에는 쉽고 뒤로 갈수록 빨라지며 2,000점 만점이다(쉬움·보통은 1,000점 그대로).
+const LEVELS=['easy','normal','extreme'];
+const MAXOF={easy:MAX,normal:MAX,extreme:2000};
+const LEVEL_NAME={easy:['쉬움','Easy'],normal:['보통','Normal'],extreme:['극한','Extreme']};
+const maxOf=lv=>MAXOF[lv]||MAX;
 const STORE={best:'dk-rhythm-best-v2',prefs:'dk-rhythm-prefs-v1'};
 const HOLD_GRACE=120;// 꼬리 끝 이만큼 앞에서 떼도 성공으로 친다(ms)
 
 function judge(delta){const a=Math.abs(delta);if(a<=WIN.perfect)return 'perfect';if(a<=WIN.great)return 'great';if(a<=WIN.good)return 'good';return null;}
 function totalOf(notes){return notes.reduce((n,x)=>n+(x[2]>0?2:1),0);}// 긴 노트는 머리와 꼬리를 따로 센다
 function accuracy(c,total){if(!total)return 0;const s=c.perfect*WEIGHT.perfect+c.great*WEIGHT.great+c.good*WEIGHT.good;return Math.round(s/total*1000)/10;}
-function scoreOf(c,total){if(!total)return 0;const s=c.perfect*WEIGHT.perfect+c.great*WEIGHT.great+c.good*WEIGHT.good;return Math.round(s/total*MAX);}
+function scoreOf(c,total,level){if(!total)return 0;const s=c.perfect*WEIGHT.perfect+c.great*WEIGHT.great+c.good*WEIGHT.good;return Math.round(s/total*maxOf(level));}
 function gradeOf(acc,c){if(c&&c.miss===0&&c.good===0&&c.great===0&&c.perfect>0)return 'S+';if(acc>=95)return 'S';if(acc>=90)return 'A';if(acc>=80)return 'B';if(acc>=70)return 'C';return 'D';}
 function validChart(notes,duration){if(!Array.isArray(notes)||!notes.length)return false;let last=-1;for(const n of notes){if(!Array.isArray(n)||n.length!==3)return false;const[t,l,len]=n;if(!Number.isInteger(t)||!Number.isInteger(l)||!Number.isInteger(len))return false;if(t<last||t<0||t+len>duration||l<0||l>3||len<0)return false;last=t;}return true;}
-function cleanPrefs(p){p=p&&typeof p==='object'?p:{};return{level:p.level==='normal'?'normal':'easy',speed:Object.hasOwn(SPEED,p.speed)?p.speed:'mid',offset:Number.isInteger(p.offset)?Math.max(-200,Math.min(200,p.offset)):0,song:typeof p.song==='string'?p.song:'',vibe:p.vibe!==false};}
-function cleanBest(b){const out={};if(!b||typeof b!=='object')return out;for(const[id,v]of Object.entries(b)){if(!/^[a-z]{2,20}$/.test(id)||!v||typeof v!=='object')continue;for(const lv of['easy','normal']){const r=v[lv];if(r&&Number.isInteger(r.score)&&r.score>=0&&r.score<=MAX&&typeof r.acc==='number'&&r.acc>=0&&r.acc<=100){out[id]=out[id]||{};out[id][lv]={score:r.score,acc:r.acc,grade:typeof r.grade==='string'?r.grade.slice(0,2):gradeOf(r.acc),combo:Number.isInteger(r.combo)?r.combo:0};}}}return out;}
+function cleanPrefs(p){p=p&&typeof p==='object'?p:{};return{level:LEVELS.includes(p.level)?p.level:'easy',speed:Object.hasOwn(SPEED,p.speed)?p.speed:'mid',offset:Number.isInteger(p.offset)?Math.max(-200,Math.min(200,p.offset)):0,song:typeof p.song==='string'?p.song:'',vibe:p.vibe!==false};}
+function cleanBest(b){const out={};if(!b||typeof b!=='object')return out;for(const[id,v]of Object.entries(b)){if(!/^[a-z]{2,20}$/.test(id)||!v||typeof v!=='object')continue;for(const lv of LEVELS){const r=v[lv];if(r&&Number.isInteger(r.score)&&r.score>=0&&r.score<=maxOf(lv)&&typeof r.acc==='number'&&r.acc>=0&&r.acc<=100){out[id]=out[id]||{};out[id][lv]={score:r.score,acc:r.acc,grade:typeof r.grade==='string'?r.grade.slice(0,2):gradeOf(r.acc),combo:Number.isInteger(r.combo)?r.combo:0};}}}return out;}
 function createStore(ls){return{get(k,d){try{const v=ls&&ls.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{ls&&ls.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}};}
 
 // 한 판의 상태. 화면 없이도 돌아가게 시각(ms)만 받는다.
@@ -50,6 +55,8 @@ let ls=null;try{ls=root.localStorage;}catch(e){}
 const store=createStore(ls);
 let prefs=cleanPrefs(store.get(STORE.prefs,{}));
 if(!CH.some(s=>s.id===prefs.song))prefs.song=CH[0]?CH[0].id:'';
+// 극한 노트가 없는 옛 노트 파일(캐시)이면 극한 단추를 숨기고 보통으로 돌린다.
+const hasExtreme=CH.length>0&&CH.every(s=>validChart(s.extreme,s.duration));if(!hasExtreme){if(prefs.level==='extreme')prefs.level='normal';doc.querySelectorAll('[data-level="extreme"]').forEach(b=>{b.hidden=true});}
 const en=()=>root.DokdoLanguage?.lang==='en';
 const tr=(k,e)=>en()?e:k;
 const reduce=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -103,7 +110,7 @@ async function start(){
 function begin(buf){
  stopAudio();run=createRun(song[prefs.level]);total=totalOf(song[prefs.level]);shown=-1;fading=false;held.clear();pointers.clear();pops=[];glow=0;flash=[0,0,0,0];beatAt=0;
  $('stage').hidden=false;$('menu').hidden=true;$('result').hidden=true;doc.body.classList.add('r-playing');setInert(true);$('sr').textContent='';
- $('hud-song').textContent=(en()?song.titleEn:song.title)+' · '+(prefs.level==='easy'?tr('쉬움','Easy'):tr('보통','Normal'));
+ $('hud-song').textContent=(en()?song.titleEn:song.title)+' · '+tr(LEVEL_NAME[prefs.level][0],LEVEL_NAME[prefs.level][1]);
  resize();
  src=ac.createBufferSource();src.buffer=buf;gain=ac.createGain();gain.gain.value=0.9;src.connect(gain);gain.connect(ac.destination);
  startAt=ac.currentTime+2.0;src.start(startAt);// 2초 뒤 시작: 첫 노트가 내려올 시간
@@ -119,8 +126,8 @@ function pause(){if(!playing||paused)return;releaseAll();unbuzz();paused=true;ca
 function resume(){if(!paused)return;paused=false;$('menu').hidden=true;ac.resume();cancelAnimationFrame(raf);raf=root.requestAnimationFrame(frame);$('board').focus({preventScroll:true});}
 function leave(){playing=false;paused=false;stopAudio();if(ac&&ac.state==='suspended')ac.resume();cancelAnimationFrame(raf);$('stage').hidden=true;doc.body.classList.remove('r-playing');setInert(false);renderSongs();$('start').focus();}
 function finish(){playing=false;cancelAnimationFrame(raf);stopAudio();
- const total=totalOf(song[prefs.level]),c=run.counts,acc=accuracy(c,total),score=scoreOf(c,total),grade=gradeOf(acc,c);
- $('r-grade').textContent=grade;$('r-score').textContent=score.toLocaleString()+' / '+MAX.toLocaleString();
+ const total=totalOf(song[prefs.level]),c=run.counts,acc=accuracy(c,total),score=scoreOf(c,total,prefs.level),grade=gradeOf(acc,c);
+ $('r-grade').textContent=grade;$('r-score').textContent=score.toLocaleString()+' / '+maxOf(prefs.level).toLocaleString();
  $('r-detail').textContent=tr('정확도 '+acc+'% · 최대 콤보 '+run.maxCombo+' · 퍼펙트 '+c.perfect+' · 그레이트 '+c.great+' · 굿 '+c.good+' · 놓침 '+c.miss,'Accuracy '+acc+'% · Max combo '+run.maxCombo+' · Perfect '+c.perfect+' · Great '+c.great+' · Good '+c.good+' · Miss '+c.miss);
  const B=best(),old=B[song.id]&&B[song.id][prefs.level];
  if(!old||score>old.score||(score===old.score&&run.maxCombo>(old.combo||0))){B[song.id]=B[song.id]||{};B[song.id][prefs.level]={score,acc,grade,combo:run.maxCombo};store.set(STORE.best,B);$('r-best').textContent=old?tr('새 최고 기록입니다!','New best!'):tr('첫 기록을 남겼습니다.','First record saved.');}
@@ -193,7 +200,7 @@ function draw(now){
  if(run.combo>=5){g2.fillStyle='rgba(255,255,255,0.85)';g2.font='700 34px Gmarket,"Apple SD Gothic Neo",sans-serif';g2.fillText(String(run.combo),W/2,L.horizon+(L.hitY-L.horizon)*0.38);g2.font='700 13px Gmarket,"Apple SD Gothic Neo",sans-serif';g2.fillText('COMBO',W/2,L.horizon+(L.hitY-L.horizon)*0.38+26);}
  const c=run.counts,judged=c.perfect+c.great+c.good+c.miss;
  glow+=((judged?accuracy(c,judged)/100:0.3)*Math.min(1,run.combo/30+0.4)-glow)*0.05;
- const sc=scoreOf(c,total);if(sc!==shown){shown=sc;$('hud-score').textContent=sc.toLocaleString();}}
+ const sc=scoreOf(c,total,prefs.level);if(sc!==shown){shown=sc;$('hud-score').textContent=sc.toLocaleString();}}
 
 // ── 고정 문구 (한국어/영어) ──
 function applyStatic(){const E=en();for(const n of doc.querySelectorAll('[data-en]')){if(!n.dataset.ko)n.dataset.ko=n.textContent;n.textContent=E?n.dataset.en:n.dataset.ko;}
@@ -204,7 +211,7 @@ function relabel(){applyStatic();renderSongs();renderOptions();}
 for(const b of doc.querySelectorAll('[data-language-toggle]')){if(!root.DokdoLanguage){b.hidden=true;continue;}b.addEventListener('click',()=>root.DokdoLanguage.set(en()?'ko':'en'));}
 doc.addEventListener('dokdo:language',relabel);
 relabel();
-return{get run(){return run;},songNow,start,pause,resume};
+return{get run(){return run;},songNow,start,pause,resume,finish};
 }
-return{MAX,WIN,WEIGHT,KEYS,SPEED,STORE,judge,totalOf,accuracy,scoreOf,gradeOf,validChart,cleanPrefs,cleanBest,createStore,createRun,boot};
+return{MAX,MAXOF,LEVELS,WIN,WEIGHT,KEYS,SPEED,STORE,judge,totalOf,accuracy,scoreOf,gradeOf,validChart,cleanPrefs,cleanBest,createStore,createRun,boot};
 });

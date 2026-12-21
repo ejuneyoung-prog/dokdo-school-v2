@@ -7,6 +7,7 @@ assets/rhythm-charts.js 를 만든다. 생성물은 손으로 고치지 않는�
 
   python3 tools/rhythm/make_chart.py          # 다시 만들기
   python3 tools/rhythm/make_chart.py --check  # 생성물이 지금 분석과 같은지 확인(맥 afconvert 필요)
+  python3 tools/rhythm/make_chart.py --extreme  # 극한 노트만 다시 만들기(소리 분석 없음, 어디서나 됨)
 
 분석은 numpy 없이 표준 라이브러리만 쓴다. 맥의 afconvert 로 mp3 를 11025Hz 모노 WAV 로 푼다.
 """
@@ -27,6 +28,45 @@ SONGS = [
 ]
 # 난이도별 초당 노트 수 목표와 쓰는 박자 칸(1=정박만, 2=8분음표까지)
 LEVELS = {'easy': {'density': 1.05, 'sub': 1, 'gap': 1}, 'normal': {'density': 2.1, 'sub': 2, 'gap': 1}}
+
+
+# 극한(12/21 교수님: 지금 것이 너무 쉬운 아이들이 있다 · 처음에는 쉽게 하다가 나중에는 진짜 어렵게).
+# 소리를 다시 분석하지 않고, 이미 만든 쉬움·보통 노트와 박 시각만으로 만든다(그래서 맥이 아니어도 다시 만들 수 있다).
+# 곡의 앞에서부터: 쉬움 노트 → 보통 노트 → 8분음표 모두 → 한 박 걸러 16분음표 연타 → 마디 끝 박만 빼고 16분음표 연타.
+EXTREME_AT = (0.15, 0.35, 0.60, 0.80)
+HAND = (0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0)  # 한 손의 두 줄 가운데 어느 쪽인지(왼손 D·F, 오른손 J·K)
+
+
+def extreme(easy, normal, beats):
+    t0, t1 = normal[0][0], normal[-1][0]
+    ta, tb, tc, td = (t0 + int((t1 - t0) * r) for r in EXTREME_AT)
+    out = [list(n) for n in easy if n[0] < ta] + [list(n) for n in normal if ta <= n[0] < tb]
+    for n in out:  # 긴 노트는 다음 구간에 걸치지 않을 때만 남긴다
+        if n[2] and n[0] + n[2] > (ta if n[0] < ta else tb) - 200:
+            n[2] = 0
+    k, used = 0, [-9999] * 4
+    for b in range(len(beats) - 1):
+        for j in range(4):
+            t = beats[b] + (beats[b + 1] - beats[b]) * j // 4
+            if t < tb or t > t1:
+                continue
+            if j % 2 and (t < tc or (t < td and b % 2 == 0) or (t >= td and b % 4 == 3)):
+                continue  # 16분음표 자리: 구간에 따라 비운다
+            hand = k % 2  # 두 손을 번갈아 친다
+            lane = HAND[(k // 2 + 5 * hand) % len(HAND)] + 2 * hand
+            if t - used[lane] < 300:  # 같은 줄을 연달아 치지 않게 그 손의 다른 줄로
+                lane ^= 1
+            used[lane] = t
+            out.append([t, lane, 0])
+            if t >= tc and j == 0 and b % 4 == 0:  # 마디 첫 박은 두 손으로 함께
+                other = 3 - lane
+                if t - used[other] < 300:
+                    other ^= 1
+                used[other] = t
+                out.append([t, other, 0])
+            k += 1
+    out.sort(key=lambda n: (n[0], n[1]))
+    return out
 
 
 def decode(path):
@@ -276,6 +316,7 @@ def make(song):
     return {
         'id': song['id'], 'title': song['title'], 'titleEn': song['titleEn'], 'file': './' + song['file'],
         'bpm': round(bpm, 2), 'duration': int(duration * 1000), 'easy': charts['easy'], 'normal': charts['normal'],
+        'extreme': extreme(charts['easy'], charts['normal'], [int(round(t * 1000)) for t in beats]),
         # 박 시각(ms). 화면의 박자선과 판정선 맥박이 쓴다. 0번째·4번째… 박이 마디 첫 박(노트 가산점과 같은 기준).
         'beats': [int(round(t * 1000)) for t in beats],
     }
@@ -288,7 +329,21 @@ def render(data):
             "(function(root){const charts=%s;if(typeof module==='object'&&module.exports)module.exports=charts;else root.DokdoRhythmCharts=charts;})(typeof globalThis!=='undefined'?globalThis:this);\n" % body)
 
 
+def stored():
+    """저장소에 있는 생성물을 읽는다(극한만 다시 만들 때)."""
+    text = OUT.read_text(encoding='utf-8')
+    return json.loads(text[text.index('const charts=') + 13:text.index(";if(typeof module==='object'")])
+
+
 def main():
+    if '--extreme' in sys.argv:
+        data = []
+        for d in stored():
+            e = extreme(d['easy'], d['normal'], d['beats'])
+            data.append({k: v for k, v in d.items() if k not in ('extreme', 'beats')} | {'extreme': e, 'beats': d['beats']})
+            print(d['id'], 'extreme', len(e), [sum(1 for n in e if n[1] == l) for l in range(4)], 'per second %.2f' % (len(e) / (d['duration'] / 1000)))
+        OUT.write_text(render(data), encoding='utf-8')
+        return
     data = [make(s) for s in SONGS]
     text = render(data)
     if '--check' in sys.argv:
