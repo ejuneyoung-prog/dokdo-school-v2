@@ -46,6 +46,11 @@ button{font:inherit;color:inherit}
 #pausebtn svg{width:22px;height:22px}
 #notes{position:absolute;left:0;right:0;top:calc(var(--sat) + 104px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 .note{background:rgba(246,244,238,.95);color:#14262e;border-radius:12px;padding:4px 14px;font-size:17px;font-weight:700;line-height:1.5}
+#stagebn{background:rgba(20,38,46,.9);color:#f6f4ee;border:2px solid rgba(246,244,238,.6);border-radius:16px;padding:5px 20px 7px;text-align:center;white-space:nowrap;max-width:calc(100% - 24px);box-sizing:border-box;animation:bnpop .28s ease-out}
+#stagebn b{display:block;font-size:26px;line-height:1.25;font-weight:800}
+#stagebn span{display:block;font-size:15px;line-height:1.4;font-weight:700;color:#ffd98a}
+@keyframes bnpop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#stagebn{animation:none}}
 #hint{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 28px);text-align:center;pointer-events:none}
 #hint span{display:inline-block;background:rgba(246,244,238,.95);color:#14262e;border-radius:14px;padding:6px 16px;font-size:18px;font-weight:700}
 #screen{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:calc(var(--sat) + 12px) max(12px,var(--sar)) calc(var(--sab) + 16px) max(12px,var(--sal));box-sizing:border-box;overflow:auto;pointer-events:auto;touch-action:pan-y}
@@ -105,13 +110,13 @@ button{font:inherit;color:inherit}
       <div class="hl ps">
         <div class="row"><span>기운</span><b id="en" class="num">70</b></div>
         <div class="bar" id="bar"><i id="enf"></i></div>
-        <div id="dots" role="img" aria-label="구간 표시"></div>
-        <div id="secname">1구간</div>
+        <div id="dots" role="img" aria-label="독도 한 바퀴 진행 표시"></div>
+        <div id="secname">스테이지 1</div>
       </div>
       <div class="hc ps"><span class="lbl">점수</span><b id="sc" class="num">0</b><span id="cmb"></span></div>
       <button id="pausebtn" type="button" data-act="pause" data-testid="pause" aria-label="일시정지"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg></button>
     </div>
-    <div id="notes" aria-live="polite"><div id="lmname" class="note" hidden></div><div id="toast" class="note" hidden></div></div>
+    <div id="notes" aria-live="polite"><div id="stagebn" hidden><b id="stn"></b><span id="sts"></span></div><div id="lmname" class="note" hidden></div><div id="toast" class="note" hidden></div></div>
     <div id="hint" hidden><span>누르면 잠수, 떼면 솟구쳐요</span></div>
     <div id="screen"></div>
   </div>
