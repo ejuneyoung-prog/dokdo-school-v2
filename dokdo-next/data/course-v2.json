@@ -2619,7 +2619,7 @@
         "fact": "동도는 동쪽의 큰 섬이고, 서도는 서쪽의 큰 섬이에요.",
         "material": "",
         "context": "",
-        "scope": "방향을 단순화한 위치 관계이며 두 섬의 실제 해안선을 그린 지도가 아니에요.",
+        "scope": "",
         "goal": "독도의 동쪽에 있는 큰 섬은 무엇인가요? 정답 대상: 동도",
         "topic": "동도와 서도의 방향"
       },
@@ -2639,7 +2639,7 @@
         "fact": "Dongdo is the eastern main island and Seodo is the western one.",
         "material": "",
         "context": "",
-        "scope": "This simplifies their directional relationship; it is not a coastline map.",
+        "scope": "",
         "goal": "Which main island is on Dokdo’s eastern side? Answer target: Dongdo",
         "topic": "Directions between the main islands"
       }
@@ -2702,7 +2702,7 @@
         "fact": "동도는 동쪽의 큰 섬이고, 서도는 서쪽의 큰 섬이에요.",
         "material": "",
         "context": "",
-        "scope": "방향을 단순화한 위치 관계이며 두 섬의 실제 해안선을 그린 지도가 아니에요.",
+        "scope": "",
         "goal": "독도의 서쪽 큰 섬을 지도에 표시하려면 어떤 이름을 쓰나요? 정답 대상: 서도",
         "topic": "동도와 서도의 방향"
       },
@@ -2722,7 +2722,7 @@
         "fact": "Dongdo is the eastern main island and Seodo is the western one.",
         "material": "",
         "context": "",
-        "scope": "This simplifies their directional relationship; it is not a coastline map.",
+        "scope": "",
         "goal": "What name labels Dokdo’s western main island? Answer target: Seodo",
         "topic": "Directions between the main islands"
       }

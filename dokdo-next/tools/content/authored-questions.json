@@ -937,8 +937,8 @@
       "en": "Dongdo is the eastern main island and Seodo is the western one."
     },
     "scope": {
-      "ko": "방향을 단순화한 위치 관계이며 두 섬의 실제 해안선을 그린 지도가 아니에요.",
-      "en": "This simplifies their directional relationship; it is not a coastline map."
+      "ko": "",
+      "en": ""
     },
     "goal": {
       "ko": "독도의 동쪽에 있는 큰 섬은 무엇인가요? 정답 대상: 동도",
@@ -1037,8 +1037,8 @@
       "en": "Dongdo is the eastern main island and Seodo is the western one."
     },
     "scope": {
-      "ko": "방향을 단순화한 위치 관계이며 두 섬의 실제 해안선을 그린 지도가 아니에요.",
-      "en": "This simplifies their directional relationship; it is not a coastline map."
+      "ko": "",
+      "en": ""
     },
     "goal": {
       "ko": "독도의 서쪽 큰 섬을 지도에 표시하려면 어떤 이름을 쓰나요? 정답 대상: 서도",
