@@ -32,11 +32,16 @@ function welcome(st){if(st.gift)return 0;st.gift=1;st.c=(st.c||0)+GIFT;st.t=(st.
 const FISH_IDS=['jari','yongchi','malj','jeonbok','sora','bangeo','yeoneo','dohwa_b','hokdom','daehwang','gamtae'];
 // 대황은 따면 바로 화폐 대황 1개가 된다(창고에 쌓지 않음).
 const DIRECT={daehwang:1};
-function pool(SP,starsOf){if(!Array.isArray(SP)||typeof starsOf!=='function')return[];return FISH_IDS.map(id=>SP.find(s=>s&&s.id===id)).filter(Boolean).map(s=>({id:s.id,name:s.name,kind:s.kind,star:starsOf(s)}))}
+// fight(버티는 힘)도 함께 옮긴다. 겨루기(fishing.js startFight)가 이 값으로 별을 다시 센다. 12/21까지 이 칸이 없어 어떤 것이 물든 별 5개(가장 어려운 겨루기)로 겨루고 있었다.
+function pool(SP,starsOf){if(!Array.isArray(SP)||typeof starsOf!=='function')return[];return FISH_IDS.map(id=>SP.find(s=>s&&s.id===id)).filter(Boolean).map(s=>({id:s.id,name:s.name,kind:s.kind,star:starsOf(s),fight:s.fight}))}
 // 별이 많을수록 드물다(무게 1/별).
 function pick(list,r){if(!list.length)return null;const w=list.map(f=>1/f.star),tot=w.reduce((a,b)=>a+b,0);let t=Math.min(.999999,Math.max(0,r))*tot;for(let i=0;i<list.length;i++){t-=w[i];if(t<0)return list[i]}return list[list.length-1]}
 const catchesLeft=(st,day)=>{roll(st,day);return Math.max(0,CATCH_DAY-st.fN)};
 function land(st,f,day){roll(st,day);if(!f||st.fN>=CATCH_DAY)return null;st.fN++;const coin=DIRECT[f.id]||0;if(!coin)st.fish[f.id]=(st.fish[f.id]||0)+1;return{xp:earn(st,'game',f.star*3,day),coin}}
+// 낚싯대(12/21 교수님: 문제를 많이 맞힌 사람은 낚시가 조금 쉬워지게, 너무 쉽게는 말고): 배움터 경험치(읽기만 함, 처음 맞힌 문제 하나에 10)로 정해진다.
+// 좋은 낚싯대일수록 라임 칸이 넓고(wide), 가장 좋은 낚싯대는 한 번 더 버틴다(lives). 이 숫자를 크게 올리면 낚시가 너무 쉬워진다.
+const RODS=[{xp:0,name:'대나무 낚싯대',wide:1,lives:0},{xp:100,name:'튼튼한 낚싯대',wide:1.1,lives:0},{xp:300,name:'좋은 낚싯대',wide:1.2,lives:0},{xp:600,name:'명인의 낚싯대',wide:1.3,lives:1}];
+function rod(school){const x=Number.isFinite(school)&&school>0?Math.floor(school):0;let i=0;while(i+1<RODS.length&&RODS[i+1].xp<=x)i++;return{n:i,name:RODS[i].name,wide:RODS[i].wide,lives:RODS[i].lives,next:RODS[i+1]||null}}
 // 셀 때: 물고기·조개는 마리, 해조류는 묶음
 const unit=f=>f&&f.kind==='weed'?'묶음':'마리';
 // 교환소: 물고기 한 마리를 대황으로. 별 1·2·3·4·5 → 1·2·3·5·8.
@@ -48,6 +53,6 @@ const COOK_AT=['dock','camp'];
 const menu=fire=>MENU.filter(m=>(fire|0)>=m.fire);
 function cook(st,f,dish,fire,day){if(!f||f.kind==='weed'||!dish||(fire|0)<dish.fire||!((st.fish[f.id]||0)>=dish.need))return null;st.fish[f.id]-=dish.need;if(!st.fish[f.id])delete st.fish[f.id];st.ate++;return{xp:earn(st,'game',f.star*dish.per,day),name:f.name+' '+dish.name}}
 function pickup(st,day){return earn(st,'clean',CLEAN_XP,day)}
-const api={K,CAP,GIFT,CATCH_DAY,CLEAN_XP,xpFor,levelOf,PLACES,placeLv,schoolXp,kstDay,tidy,roll,earn,level,open,nextPlace,welcome,FISH_IDS,DIRECT,unit,pool,pick,catchesLeft,land,SELL,sell,MENU,COOK_AT,menu,cook,pickup};
+const api={K,CAP,GIFT,CATCH_DAY,CLEAN_XP,xpFor,levelOf,PLACES,placeLv,schoolXp,kstDay,tidy,roll,earn,level,open,nextPlace,welcome,FISH_IDS,DIRECT,unit,pool,pick,catchesLeft,land,RODS,rod,SELL,sell,MENU,COOK_AT,menu,cook,pickup};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.DokdoHealEcon=api;
 })(typeof window!=='undefined'?window:globalThis);

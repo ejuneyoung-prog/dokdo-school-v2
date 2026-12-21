@@ -202,7 +202,7 @@ const WK='dokdo-heal',fresh=!load(WK);let st={c:0,t:0,own:0,on:0,pass:0,seen:[],
 // 2·3단계: 레벨(스쿨 경험치 + 힐링 경험치), 낚시·교환소·요리, 바다 쓰레기 줍기. 계산은 heal-econ.js에 있다.
 const EC=window.DokdoHealEcon,FD=window.DokdoFishing;EC.tidy(st);if(fresh){st.gd=2;st.nb=1/* 3호③ 새 기록은 배 없이 동도에서 시작(shore.js). 옛 기록은 nb 칸이 없어 배를 가진 그대로 */}// 11/20: 처음 만든 기록만 사용 설명서 대기(2). 옛 기록(0)에는 띄우지 않는다.
 const FISH=FD?EC.pool(FD.SP,FD.starsOf):[];
-let lvAt=0,lvHx=-1,lvV=null;const LV=()=>{const n=Date.now();if(!lvV||n-lvAt>1000||lvHx!==st.hx){lvV=EC.level(st,EC.schoolXp(load('dokdo-korea-school-cinematic-v1')));lvAt=n;lvHx=st.hx}return lvV};
+const schoolNow=()=>EC.schoolXp(load('dokdo-korea-school-cinematic-v1'));let lvAt=0,lvHx=-1,lvV=null;const LV=()=>{const n=Date.now();if(!lvV||n-lvAt>1000||lvHx!==st.hx){lvV=EC.level(st,schoolNow());lvAt=n;lvHx=st.hx}return lvV};
 // 받침에 맞춰 조사를 고른다(은/는, 이/가, 을/를).
 const jo=(w,a,b)=>{const c=String(w).charCodeAt(String(w).length-1);return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b)};
 deco(me.b,st.on);
@@ -240,10 +240,16 @@ function dq(){if(st.qD!==today()){st.qD=today();st.qN=0}if(st.qN>=3){dBody.appen
  const bs=Q[1].map((o,i)=>{const b=el('button','opt',o);b.onclick=()=>{bs.forEach(x=>x.disabled=true);b.classList.add(i===Q[2]?'right':'wrong');bs[Q[2]].classList.add('right');st.qN++;if(i===Q[2])gain(2,'정답');else keep();const nx=el('button','',st.qN>=3?'마치기':'다음 문제');nx.onclick=dview;dBody.append(el('p','',Q[3]),nx);nx.focus()};dBody.append(b);return b})}
 function di(){dBody.append(el('p','mute','오를 곳'));Object.keys(PASS).forEach(m=>{const p=PASS[m],r=el('div','item'),sp=el('span'),ok=opened(m);sp.append(el('b','',p[2]),el('small','',p[5]));const b=el('button','',ok?'가기':'Lv'+EC.placeLv(m));if(!ok)b.disabled=true;b.onclick=()=>{stopFish();deck.hidden=true;tryGo(m)};r.append(sp,b);dBody.append(r)});dBody.append(el('p','mute','꾸미기'));ITEMS.forEach(([bit,nm,pr,ds])=>{const r=el('div','item'),sp=el('span');sp.append(el('b','',nm),el('small','',ds));const own=st.own&bit,on=st.on&bit,b=el('button','',own?(on?'켜짐':'꺼짐'):'대황 '+pr);if(on)b.setAttribute('aria-pressed','true');if(!own&&st.c<pr)b.disabled=true;b.onclick=()=>{if(!own){st.c-=pr;st.own|=bit;st.on|=bit}else st.on^=bit;deco(me.b,st.on);dirty=true;keep();chime();dview()};r.append(sp,b);dBody.append(r)});dBody.append(el('p','mute','꾸민 것은 이 브라우저에만 저장됩니다.'))}
 function dr(){const g=el('div','rocks');rocks.forEach(p=>{const ok=st.seen.includes(p.nm);g.append(el('div',ok?'':'no',(ok?'✓ ':'')+p.nm))});dBody.append(el('p','',st.seen.length+' / '+rocks.length+'곳을 만났습니다'),g,el('p','mute','가까이 가면 대황 1개를 받습니다. 항해 메뉴의 자동 항해로 한 바퀴 돌아 보세요.'))}
-let fishS=0,fishT=0,fight=null,fightF=null,fightTap=false,fightHook=100,fightLast=0;
+let fishS=0,fishT=0,fight=null,fightF=null,fightTap=false,fightHook=100,fightLast=0,fixQ=null,pressed=false;['ln','lq'].forEach(k=>{if(!Number.isFinite(st[k])||st[k]<0)st[k]=0});
 // 낚시 손맛(11/20 교수님: 너무 쉽다 · 기존 낚시 놀이처럼 막대에서 공 멈추기 · 가끔 놓치게 · 복잡하지 않게).
 // 입질에 당기면 막대가 나온다. 공이 라임 칸에 있을 때 '당기기'(또는 스페이스). 별이 많을수록 칸이 좁고 빠르고 여러 번 맞혀야 한다. 세 번 빗나가면 줄이 끊어진다.
 // 규칙과 숫자는 낚시 놀이(../assets/fishing.js의 startFight·fightStep·BAR·SPEED·NEED·LIVES)를 그대로 쓴다.
+// 12/21 교수님: 초등학생 21명이 한 마리도 못 낚았다 → ① 어떤 것이 물든 별 5개 난이도로 겨루고 있었다(heal-econ.js pool이 버티는 힘을 넘기지 않아서). 이제 그 물고기의 별대로 겨룬다.
+//  ② 입질에 연달아 누른 손이 곧바로 '빗나감' 세 번이 되어 줄이 끊어지고 있었다.
+//  · 겨루기를 시작하면 공이 잠깐(0.6초) 멈춰 있고 그때 누른 것은 세지 않는다. 빗나간 뒤 0.3초 안에 또 누른 것도 세지 않는다.
+//  · 당기기는 손을 뗄 때가 아니라 댈 때 센다(휴대폰에서 늦게 세어지던 것).
+//  · 낚싯대: 배움터에서 맞힌 만큼 좋아진다(heal-econ.js rod). 라임 칸이 조금 넓어지고, 가장 좋은 낚싯대는 한 번 더 버틴다.
+//  · 줄이 끊어지면 문제 하나를 낸다. 맞히면 튼튼한 줄(st.ln)이 되어 다음 낚시 한 번은 한 번 더 버틴다. 대황은 주지 않는다. st.lq는 낼 문제 차례.
 const fun=(k,d)=>dispatchEvent(new CustomEvent('dokdo-heal-fun',{detail:Object.assign({k},d)}));/* 3호④ 연출(fun-ui.js)에 일어난 일을 알린다 */
 function landFish(f){const before=LV().L,r=EC.land(st,f,today());if(r){fun('land',{star:f.star});if(r.coin){st.c+=r.coin;st.t+=r.coin}keep();chime();toast((f.kind==='weed'?jo(f.name,'을','를')+' 땄습니다':f.name+' ★'+f.star)+(r.coin?' · 대황 +'+r.coin:'')+' · '+(r.xp?'경험치 +'+r.xp:'오늘 놀이 경험치는 다 채웠습니다'));grew(before)}}
 function fightLoop(t){if(fishS!==3||!fight)return;if(deck.hidden||dTab!=='f'){fishS=0;fight=null;toast('낚싯줄을 거두었습니다');return}
@@ -251,19 +257,29 @@ function fightLoop(t){if(fishS!==3||!fight)return;if(deck.hidden||dTab!=='f'){fi
  const ball=document.getElementById('fb-ball'),zone=document.getElementById('fb-zone'),info=document.getElementById('fb-info');
  if(ball){ball.style.left=(fight.pos*100)+'%';if(r.hit!=null){ball.classList.remove('ok','no');void ball.offsetWidth;ball.classList.add(r.hit?'ok':'no')}}
  if(zone){zone.style.left=((fight.zone-fight.zw/2)*100)+'%';zone.style.width=(fight.zw*100)+'%'}
- if(info)info.textContent='맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+FD.LIVES;
+ if(info)info.textContent='맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+fight.lives;
  if(r.outcome==='landed'){const f=fightF;fishS=0;fight=null;landFish(f);dview();return}
- if(r.outcome==='snapped'){fishS=0;fight=null;toast('줄이 끊어졌습니다 · 놓쳤어요');fun('snap');dview();return}
+ if(r.outcome==='snapped'){fishS=0;fight=null;fixQ=fixPick();toast('줄이 끊어졌어요 · 공이 라임 칸에 왔을 때 한 번만 눌러요');fun('snap');dview();return}
  requestAnimationFrame(fightLoop)}
 addEventListener('keydown',e=>{if(fishS===3&&(e.key===' '||e.key==='Enter')&&e.target.tagName!=='INPUT'){e.preventDefault();fightTap=true}});
-function df(){const L=LV(),d=today();EC.roll(st,d);const head=el('div','lvl'),bar=el('div','lvbar'),fill=el('i');head.append(el('b','','Lv '+L.L),el('span','','경험치 '+L.xp.toLocaleString('ko-KR')+' / '+L.next.toLocaleString('ko-KR')+' · Lv'+(L.L+1)+'까지'));fill.style.width=Math.min(100,(L.xp-L.cur)/Math.max(1,L.next-L.cur)*100)+'%';bar.append(fill);
+// 낚싯대 줄: 지금 낚싯대와, 다음 낚싯대까지 배움터에서 얼마나 더 맞혀야 하는지.
+function rodLine(rd){const p=el('p','mute','낚싯대 · '+rd.name+(rd.n?' · 라임 칸이 '+Math.round((rd.wide-1)*100)+'% 넓어요':'')+(rd.lives?' · 한 번 더 버텨요':'')+(st.ln?' · 튼튼한 줄':'')+(rd.next?'. 배움터 경험치 '+rd.next.xp+'이 되면 '+rd.next.name+'가 됩니다(문제 하나를 처음 맞히면 10).':'. 가장 좋은 낚싯대입니다.'));p.id='rod-line';return p}
+// 줄 고치기 문제: 오늘의 세 문제(대황을 주는 문제)와 겹치지 않는 것을 차례로 낸다.
+function fixPick(){if(!QZ.length)return null;const skip=qToday();for(let i=0;i<QZ.length;i++){const q=QZ[((st.lq|0)+i)%QZ.length];if(!skip.includes(q)){st.lq=((st.lq|0)+i+1)%QZ.length;keep();return q}}return null}
+function dfix(){const Q=fixQ,again=label=>{const b=el('button','',label);b.id='fix-next';b.onclick=()=>{fixQ=null;dview()};return b};
+ dBody.append(el('p','','줄이 끊어졌어요. 문제를 맞히면 튼튼한 줄로 고쳐요.'),el('p','mute','튼튼한 줄은 다음 낚시 한 번에서 한 번 더 버팁니다.'),el('p','',Q[0]));
+ const bs=Q[1].map((o,i)=>{const b=el('button','opt',o);b.onclick=()=>{bs.forEach(x=>x.disabled=true);b.classList.add(i===Q[2]?'right':'wrong');bs[Q[2]].classList.add('right');skip.remove();
+   if(i===Q[2]){st.ln=1;keep();chime()}const nx=again('다시 낚시하기');dBody.append(el('p','',(i===Q[2]?'정답! 튼튼한 줄로 고쳤어요. ':'아쉬워요. 줄은 그대로예요. ')+Q[3]),nx);nx.focus()};dBody.append(b);return b});
+ const skip=again('문제 없이 다시 낚시하기');skip.id='fix-skip';dBody.append(skip)}
+function df(){if(fixQ){dfix();return}const L=LV(),d=today(),rd=EC.rod(schoolNow());EC.roll(st,d);const head=el('div','lvl'),bar=el('div','lvbar'),fill=el('i');head.append(el('b','','Lv '+L.L),el('span','','경험치 '+L.xp.toLocaleString('ko-KR')+' / '+L.next.toLocaleString('ko-KR')+' · Lv'+(L.L+1)+'까지'));fill.style.width=Math.min(100,(L.xp-L.cur)/Math.max(1,L.next-L.cur)*100)+'%';bar.append(fill);
  dBody.append(head,bar,el('p','mute','오늘 놀이 경험치 '+st.xG+'/'+EC.CAP.game+' · 바다 쓰레기 줍기 '+st.xC+'/'+EC.CAP.clean+'. 배움터에서 받은 경험치도 레벨에 들어갑니다.'));
  const left=EC.catchesLeft(st,d),seat=isSeat(mode),fseat=seat&&mode!=='dock'/* 3호③ 동도 선착장(연안)에서도 낚시 */,cast=el('button','cast',fishS===3?'당기기!':fishS===2?'! 지금 당기기':fishS===1?'찌를 보는 중…':'낚싯줄 던지기');if(fishS===2)cast.classList.add('bite');
  if(!FISH.length||(!left&&!fishS)||fseat)cast.disabled=true;
- cast.onclick=()=>{if(fishS===3){fightTap=true;return}if(fseat){toast('낚시는 배나 동도 선착장에서 합니다');return}if(fishS===1){clearTimeout(fishT);fishS=0;toast('너무 일찍 당겼습니다');dview();return}
-  if(fishS===2){clearTimeout(fishT);fishS=3;fightF=EC.pick(FISH,Math.random());fight=FD.startFight(fightF,100,false);fightHook=100;fightLast=0;fightTap=false;dview();requestAnimationFrame(fightLoop);return}
+ if(fishS===3)cast.onpointerdown=()=>{fightTap=true;pressed=true};
+ cast.onclick=()=>{if(fishS===3){if(pressed)pressed=false;else fightTap=true;return}if(fseat){toast('낚시는 배나 동도 선착장에서 합니다');return}if(fishS===1){clearTimeout(fishT);fishS=0;toast('너무 일찍 당겼습니다');dview();return}
+  if(fishS===2){clearTimeout(fishT);fishS=3;fightF=EC.pick(FISH,Math.random());fight=FD.startFight(fightF,100,false);const rd=EC.rod(schoolNow());fight.zw=Math.min(.4,fight.zw*rd.wide);fight.wait=.6;fight.rest=.3;fight.lives=FD.LIVES+rd.lives+(st.ln?1:0);if(st.ln){st.ln=0;keep()}fightHook=100;fightLast=0;fightTap=false;pressed=false;dview();requestAnimationFrame(fightLoop);return}
   startAudio();fishS=1;dview();const redraw=()=>{if(!deck.hidden&&dTab==='f')dview()};fishT=setTimeout(()=>{fishS=2;redraw();fishT=setTimeout(()=>{fishS=0;toast('놓쳤습니다 · 다시 던져 보세요');redraw()},1300)},7000+Math.random()*6000)};// 11/20 교수님: 입질까지 10초쯤 기다리게(7~13초)
- if(fishS===3&&fight){const bar=el('div','fbar'),z=el('i','fzone'),b=el('b','fball');z.id='fb-zone';b.id='fb-ball';bar.append(z,b);const inf=el('p','mute','맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+FD.LIVES);inf.id='fb-info';dBody.append(el('p','mute',(fightF.kind==='weed'?'걸렸어요! ':'물었어요! ')+'공이 라임 칸에 들어올 때 당기기를 누르세요.'),bar,inf,cast)}else dBody.append(el('p','mute',fseat?'낚시는 배나 동도 선착장에서 합니다.':left?'낚시 · 오늘 '+left+'마리 더 낚을 수 있습니다. 찌에 !가 뜨면 누르세요.':'오늘 낚시는 다 했습니다. 내일 다시 낚을 수 있습니다.'),cast);
+ if(fishS===3&&fight){const bar=el('div','fbar'),z=el('i','fzone'),b=el('b','fball');z.id='fb-zone';b.id='fb-ball';bar.append(z,b);const inf=el('p','mute','맞힘 '+fight.got+' / '+fight.need+' · 빗나감 '+fight.miss+' / '+fight.lives);inf.id='fb-info';dBody.append(el('p','mute',(fightF.kind==='weed'?'걸렸어요! ':'물었어요! ')+'공이 라임 칸에 들어올 때 당기기를 누르세요.'),bar,inf,cast)}else dBody.append(el('p','mute',fseat?'낚시는 배나 동도 선착장에서 합니다.':left?'낚시 · 오늘 '+left+'마리 더 낚을 수 있습니다. 찌에 !가 뜨면 누르세요.':'오늘 낚시는 다 했습니다. 내일 다시 낚을 수 있습니다.'),cast,rodLine(rd));
  if(TC&&st.nb!==1/* 3호③ 배가 없는 동안의 통발은 아래 라임 단추가 맡는다 */){const lf=trapLeft(),tb=el('button','trapb',lf<0?'통발 던지기':lf>0?'통발 기다리는 중 '+mmss(lf):'통발 건지기');tb.id='trap-btn';if(lf>0||(lf<0&&seat))tb.disabled=true;
   tb.onclick=()=>{const now=trapLeft();if(now<0){if(isSeat(mode)){toast('통발은 배에서 던집니다');return}st.tpAt=Date.now();st.tpX=me.x;st.tpZ=me.z;trapSaid=0;keep();trapPaint();toast('통발을 던졌습니다 · '+Math.round(trapWait()/60000)+'분 뒤에 건질 수 있어요');dview();return}
    if(now===0){let r=Math.random(),c=TC.CATCH[TC.CATCH.length-1];for(const x of TC.CATCH){r-=x.p;if(r<0){c=x;break}}const k=TRAP_COIN[c.id]||2;st.c+=k;st.t+=k;st.tpN=(st.tpN|0)+1;st.tpAt=0;keep();trapPaint();chime();toast('통발에서 '+(c.rare?'★ ':'')+c.name+' · 대황 +'+k);fun('trap',{id:c.id});dview()}};
@@ -275,8 +291,8 @@ function df(){const L=LV(),d=today();EC.roll(st,d);const head=el('div','lvl'),ba
   r.append(sp,box);dBody.append(r)});
  if(window.DokdoFunUI)DokdoFunUI.shelf(dBody,el);/* 3호④ 황당한 것 팔기 */
  if(here&&full&&have.length)dBody.append(el('p','mute','오늘 놀이 경험치를 다 채워서 요리는 내일 할 수 있습니다. 교환은 지금도 됩니다.'));if(here&&!fire)dBody.append(el('p','mute','꾸미기의 모닥불을 피우면 매운탕도 끓일 수 있습니다.'))}
-function dview(){dBody.textContent='';deck.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===dTab));if(dTab==='q')dq();else if(dTab==='i')di();else if(dTab==='f')df();else dr();/* 3호 낚시 띠 cast.js: 낚시 상태(0 쉼,1 기다림,2 입질,3 겨루기)를 알린다 */dispatchEvent(new CustomEvent('dokdo-heal-fish',{detail:{s:dTab==='f'?fishS:0}}))}
-const stopFish=()=>{clearTimeout(fishT);fishS=0};
+function dview(){dBody.textContent='';deck.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===dTab));if(dTab==='q')dq();else if(dTab==='i')di();else if(dTab==='f')df();else dr();/* 3호 낚시 띠 cast.js: 낚시 상태(0 쉼,1 기다림,2 입질,3 겨루기)를 알린다 */dispatchEvent(new CustomEvent('dokdo-heal-fish',{detail:{s:dTab==='f'?fishS:0,fix:dTab==='f'&&!!fixQ}}))}
+const stopFish=()=>{clearTimeout(fishT);fishS=0;fixQ=null};
 deck.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.d!=='f')stopFish();dTab=b.dataset.d;dview()});
 const closeDeck=()=>{stopFish();deck.hidden=true;$('#t-deck').focus()};$('#d-close').onclick=closeDeck;
 const openDeck=(k)=>{startAudio();dTab=k||'q';deck.hidden=false;dview();$('#d-close').focus()};$('#goal').onclick=()=>openDeck(!creator&&EC.nextPlace(LV().L,st.pass)?'f':'i');

@@ -158,3 +158,23 @@ test('대황 becomes currency right away; 감태 goes to the exchange; seaweed i
   assert.equal(E.cook(st, gt, E.MENU[0], 1, D), null);
   assert.equal(E.sell(st, gt), E.SELL[gt.star]);
 });
+
+test('the rod grows with school XP only a little: wider lime zone by tens of percent, one extra life only at the top', () => {
+  assert.deepEqual([0, 99, 100, 299, 300, 599, 600, 99999].map(x => E.rod(x).n), [0, 0, 1, 1, 2, 2, 3, 3]);
+  assert.deepEqual(E.RODS.map(r => r.wide), [1, 1.1, 1.2, 1.3]);
+  assert.deepEqual(E.RODS.map(r => r.lives), [0, 0, 0, 1]);
+  assert.equal(E.rod(0).next.xp, 100); assert.equal(E.rod(600).next, null);
+  for (const bad of [undefined, null, NaN, -5, 'x', Infinity]) assert.equal(E.rod(bad).n, 0);
+  // 가장 좋은 낚싯대여도 별 5개의 칸은 화면의 6분의 1이 안 된다(너무 쉽지 않게).
+  assert.ok(F.BAR[5] * E.RODS[3].wide < 1 / 6);
+});
+
+test('each catch fights at its own star, not at five stars (12/21: 21 pupils could not land a single one)', () => {
+  const list = E.pool(F.SP, F.starsOf);
+  for (const f of list) {
+    assert.equal(F.starsOf(f), f.star, f.id);
+    const g = F.startFight(f, 100, false);
+    assert.equal(g.need, F.NEED[f.star], f.id); assert.equal(g.zw, F.BAR[f.star], f.id); assert.equal(g.speed, F.SPEED[f.star], f.id);
+  }
+  assert.ok(list.some((f) => F.startFight(f, 100, false).need === 2), 'the easy ones need two hits');
+});
