@@ -2,7 +2,7 @@
 usage: python tests/gangchi-stages.py [chromium|webkit|firefox]
 엔진마다 소수 계산이 조금씩 달라도 결과가 같도록, 기하로 정해지는 것만 봅니다
 (물 위에 가만히 뜬 강치는 깊은 상어에 안 맞고, 그물과 범고래에는 맞는다)."""
-import json, os, sys, threading
+import json, os, re, sys, threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,6 +39,11 @@ UNTIL_HIT = """([tEnd, j]) => { const g = window.__game;
   return null; }"""
 
 
+def unconfigured():
+    """운영 주소를 비운 site-config. 지금 이 화면은 site-config를 읽지 않지만, 나중에 읽게 되어도 검사가 운영 저장소와 분석으로 나가지 않게 한다."""
+    return re.sub(r"(apiUrl|gaId):'[^']*'", r"\1:''", (ROOT / 'assets/site-config.js').read_text(encoding='utf-8'))
+
+
 def until(pg, js, timeout=6000):
     """조건이 참이 될 때까지 기다린다. 이 화면은 문자열 실행을 막는 보안 정책(CSP)이 있어 wait_for_function 대신 쓴다."""
     for _ in range(timeout // 50):
@@ -70,6 +75,7 @@ with sync_playwright() as pw:
                 strays.append(url)
             route.abort()
     ctx.route('**/*', guard)
+    ctx.route('**/assets/site-config.js', lambda r: r.fulfill(body=unconfigured(), content_type='text/javascript'))
     pg = ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -143,6 +149,7 @@ with sync_playwright() as pw:
     # 7) 예전 기록(최고 스테이지가 없는 저장)은 점수와 카드를 그대로 지킨다.
     ctx2 = b.new_context(viewport={'width': 390, 'height': 844})
     ctx2.route('**/*', guard)
+    ctx2.route('**/assets/site-config.js', lambda r: r.fulfill(body=unconfigured(), content_type='text/javascript'))
     ctx2.add_init_script("if(!localStorage.getItem('dokdo106.v1'))localStorage.setItem('dokdo106.v1', JSON.stringify({best: 100000, cards: ['life_seal'], counts: {fish: 900, laps: 3, bestLaps: 3}, sound: true, played: 40}))")
     pg2 = ctx2.new_page()
     pg2.goto(base + '/gangchi.html')
