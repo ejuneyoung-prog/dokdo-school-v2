@@ -1331,6 +1331,9 @@ def cast(browser):
         # 어떤 것이 무는지는 주사위다. 여기서는 가장 어려운 것(별 5개 혹돔)이 물게 해, 아래에서 줄이 끊어지는 길을 본다.
         page.evaluate("(()=>{const r=Math.random;Math.random=()=>.6;try{document.querySelector('#d-body .cast').click()}finally{Math.random=r}})()")
         expect(page.locator('#d-body .fbar')).to_be_visible()
+        # 대물(별 4개부터)은 대물이라고 알린다: 막대에 금빛 테두리, 띠의 안내 글도 바뀐다.
+        expect(page.locator('#d-body .fbar')).to_have_class(re.compile(r'\bbig\b'))
+        expect(page.locator('#cast-say')).to_contain_text('대물이다! 별 5개')
         # 12/21 초등학생 21명이 한 마리도 못 낚았다: 입질에 연달아 누른 손은 빗나감으로 세지 않는다(공이 잠깐 멈춰 있다).
         page.evaluate("(()=>{for(let i=1;i<=4;i++)setTimeout(()=>{const b=document.querySelector('#d-body .cast');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));b.click()},i*80)})()")
         page.wait_for_timeout(420)
@@ -1385,6 +1388,76 @@ def cast(browser):
         context.close()
     print('ok fishing strip: the panel folds to the bottom, float on the water, ! on a bite, bar inside the strip')
 
+def net(browser):
+    """12/21 그물·낚싯대 강화·낚시 등급: 그물은 30분 뒤 가득, 늦을수록 빠져나가고 1시간이면 빈다. 문제를 3번 연속 맞히면 낚싯대가 한 단계 좋아진다."""
+    def start(preset):
+        context = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+        # 기록을 미리 넣는다(다시 읽어도 한 번만). 시각은 화면의 시계로 센다.
+        context.add_init_script("try{if(!sessionStorage.getItem('t-net')){sessionStorage.setItem('t-net','1');const p=%s;if(p.ago){p.ntAt=Date.now()-p.ago*60000;delete p.ago}localStorage.setItem('dokdo-heal',JSON.stringify(p))}}catch(e){}" % json.dumps(preset))
+        use_three(context)
+        weather(context, 0)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(f'{base}/camp/')
+        arrive(page)
+        page.evaluate("DokdoHeal.openDeck('f')")
+        return context, page, errors
+    base_state = {'gd': 1, 'gift': 1, 'c': 100, 't': 100, 'seen': []}
+    # ① 처음: 등급은 새내기, 첫 그물은 3분. 던지면 기다리는 동안 단추가 잠긴다.
+    context, page, errors = start(base_state)
+    expect(page.locator('#rank-line')).to_contain_text('새내기 낚시꾼 · 지금까지 0마리 · 견습 낚시꾼까지 5마리')
+    expect(page.locator('#net-btn')).to_have_text('그물 던지기')
+    page.evaluate("document.querySelector('#net-btn').click()")
+    assert heal_state(page)['ntAt'] > 0
+    expect(page.locator('#net-btn')).to_be_disabled()
+    expect(page.locator('#net-btn')).to_contain_text('그물 기다리는 중 ')
+    assert page.evaluate("(()=>{const r=document.querySelector('#net-btn').getBoundingClientRect();return r.height>=44&&r.left>=0&&r.right<=innerWidth})()")
+    # ② 낚싯대 강화: 세 번 연속 맞히면 한 단계. 대황은 그대로다.
+    expect(page.locator('#rod-line')).to_contain_text('대나무 낚싯대')
+    coins = heal_state(page).get('c', 0)
+    page.evaluate("document.querySelector('#rod-up').click()")
+    def answer(right):
+        asked = page.locator('#d-body > p').nth(2).text_content()
+        page.evaluate("i=>document.querySelectorAll('#d-body .opt')[i].click()", FIX_ANSWER[asked] if right else (FIX_ANSWER[asked] + 1) % 4)
+    for k in (1, 2):
+        answer(True)
+        expect(page.locator('#d-body > p').last).to_contain_text('정답! 연속 %d / 3' % k)
+        page.evaluate("document.querySelector('#up-next').click()")
+    answer(True)
+    expect(page.locator('#d-body > p').last).to_contain_text('3번 연속 성공 · 튼튼한 낚싯대로 좋아졌어요')
+    h = heal_state(page)
+    assert (h['ru'], h['rs'], h.get('c', 0)) == (1, 0, coins), h
+    # 틀리면 연속 기록이 처음으로 돌아간다.
+    page.evaluate("document.querySelector('#up-next').click()")
+    answer(True)
+    assert heal_state(page)['rs'] == 1
+    page.evaluate("document.querySelector('#up-next').click()")
+    answer(False)
+    expect(page.locator('#d-body > p').last).to_contain_text('연속 기록이 처음으로 돌아갔어요')
+    h = heal_state(page)
+    assert (h['ru'], h['rs']) == (1, 0), h
+    page.evaluate("document.querySelector('#up-end').click()")
+    expect(page.locator('#rod-line')).to_contain_text('튼튼한 낚싯대 · 라임 칸이 10% 넓어요')
+    expect(page.locator('#rod-line')).to_contain_text('지금 연속 0번')
+    assert not errors, errors
+    context.close()
+    # ③ 그물: 31분이면 5마리 가득, 50분이면 2마리, 61분이면 구멍으로 다 빠져나갔다.
+    for ago, n, label in [(31, 5, '그물 건지기 · 5마리'), (50, 2, '그물 건지기 · 2마리'), (61, 0, '빈 그물 걷기')]:
+        context, page, errors = start({**base_state, 'ago': ago, 'ntN': 1})
+        expect(page.locator('#net-btn')).to_have_text(label)
+        expect(page.locator('#net-btn')).to_be_enabled()
+        page.evaluate("document.querySelector('#net-btn').click()")
+        h = heal_state(page)
+        assert (h['ntAt'], h['ntN'], sum(h.get('fish', {}).values()), h['fT']) == (0, 2, n, n), (ago, h)
+        expect(page.locator('#net-btn')).to_have_text('그물 던지기')
+        expect(page.locator('#toast')).to_contain_text('그물에서 %d마리' % n if n else '구멍이 나서 다 빠져나갔어요')
+        # 다섯 마리면 등급이 하나 오른다(견습 낚시꾼).
+        expect(page.locator('#rank-line')).to_contain_text('견습 낚시꾼' if n >= 5 else '새내기 낚시꾼')
+        assert not errors, errors
+        context.close()
+    print('ok net, rod upgrade, angler rank: full at 30 min, leaking after, empty at 60; three in a row lifts the rod; rank shows')
+
 try:
     with sync_playwright() as pw:
         browser = getattr(pw, engine).launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] if engine == 'chromium' else [])
@@ -1409,6 +1482,7 @@ try:
         shout_fit(browser)
         direct(browser)
         cast(browser)
+        net(browser)
         hide(browser)
         member(browser)
         blocked(browser)

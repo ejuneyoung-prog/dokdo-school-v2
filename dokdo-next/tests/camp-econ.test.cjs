@@ -178,3 +178,68 @@ test('each catch fights at its own star, not at five stars (12/21: 21 pupils cou
   }
   assert.ok(list.some((f) => F.startFight(f, 100, false).need === 2), 'the easy ones need two hits');
 });
+
+test('rod improves by three right answers in a row, on top of what school XP gives (12/21)', () => {
+  assert.equal(E.ROD_STREAK, 3);
+  assert.deepEqual([0, 1, 2, 3, 9].map(u => E.rod(0, u).n), [0, 1, 2, 3, 3]);
+  assert.deepEqual([E.rod(100, 1).n, E.rod(300, 5).n, E.rod(600, 0).n], [2, 3, 3]);
+  assert.equal(E.rod(0, 1).base, 0);
+  for (const bad of [undefined, null, NaN, -2, 'x']) assert.equal(E.rod(0, bad).n, 0);
+  const st = fresh();
+  assert.deepEqual(E.rodAnswer(st, true, 0), { up: false, streak: 1, max: false });
+  assert.deepEqual(E.rodAnswer(st, true, 0), { up: false, streak: 2, max: false });
+  // 틀리면 처음부터 다시 센다.
+  assert.deepEqual(E.rodAnswer(st, false, 0), { up: false, streak: 0, max: false });
+  assert.equal(st.ru, 0);
+  E.rodAnswer(st, true, 0); E.rodAnswer(st, true, 0);
+  assert.deepEqual(E.rodAnswer(st, true, 0), { up: true, streak: 0, max: false });
+  assert.deepEqual([st.ru, st.rs, E.rod(0, st.ru).name], [1, 0, '튼튼한 낚싯대']);
+  // 가장 좋은 낚싯대가 되면 더 오르지 않는다.
+  for (let i = 0; i < 6; i++) E.rodAnswer(st, true, 0);
+  assert.equal(st.ru, 3);
+  assert.deepEqual(E.rodAnswer(st, true, 0), { up: false, streak: 0, max: true });
+  assert.equal(st.ru, 3);
+});
+
+test('net: full at 30 minutes, one fewer every 6 minutes, empty from 60 (12/21)', () => {
+  assert.deepEqual(E.NET, { READY: 30, FIRST: 3, FULL: 5, LEAK: 6 });
+  assert.deepEqual([0, 29.9, 30, 35.9, 36, 40, 47.9, 48, 50, 54, 59.9, 60, 600].map(m => E.netCount(m, false)), [-1, -1, 5, 5, 4, 4, 3, 2, 2, 1, 1, 0, 0]);
+  // 첫 그물만 3분이면 찬다.
+  assert.deepEqual([2.9, 3, 9, 32.9, 33].map(m => E.netCount(m, true)), [-1, 5, 4, 1, 0]);
+  for (const bad of [undefined, NaN, -1]) assert.equal(E.netCount(bad, false), -1);
+  const list = E.pool(F.SP, F.starsOf), seed = 1766300000000;
+  const full = E.netFish(list, seed, 30, false);
+  assert.equal(full.length, 5);
+  assert.ok(full.every(f => f.kind !== 'weed' && !E.DIRECT[f.id]));
+  // 다시 열어도 같은 것이 들어 있다.
+  assert.deepEqual(E.netFish(list, seed, 31, false).map(f => f.id), full.map(f => f.id));
+  // 늦으면 좋은 것부터 빠져나간다.
+  const late = E.netFish(list, seed, 50, false);
+  assert.deepEqual(late.map(f => f.id), full.slice(0, 2).map(f => f.id));
+  assert.ok(Math.max(...late.map(f => f.star)) <= Math.min(...full.slice(2).map(f => f.star)));
+  assert.deepEqual(E.netFish(list, seed, 60, false), []);
+  assert.deepEqual(E.netFish(list, seed, 10, false), []);
+  // 고르게 뽑으므로 여러 번 던지면 별 4개 이상도 든다.
+  let big = 0; for (let i = 1; i <= 200; i++) big += E.netFish(list, seed + i * 977, 30, false).filter(f => f.star >= E.BIG_STAR).length;
+  assert.ok(big > 0);
+  const st = fresh(); E.roll(st, D); st.ntAt = seed; st.fN = 10;
+  const r = E.netHaul(st, full, D);
+  assert.equal(r.n, 5);
+  assert.equal(Object.values(st.fish).reduce((a, b) => a + b, 0), 5);
+  // 하루 낚시 10마리와는 따로 센다. 던진 시각은 지우고 던진 횟수를 올린다.
+  assert.deepEqual([st.fN, st.ntAt, st.ntN, st.fT], [10, 0, 1, 5]);
+  assert.ok(st.xG <= E.CAP.game);
+});
+
+test('angler rank grows with the number landed (12/21)', () => {
+  assert.deepEqual([0, 4, 5, 19, 20, 50, 100, 199, 200, 9999].map(n => E.rank(n).i), [0, 0, 1, 1, 2, 3, 4, 4, 5, 5]);
+  assert.deepEqual([E.rank(0).name, E.rank(200).name], ['새내기 낚시꾼', '독도 낚시왕']);
+  assert.deepEqual([E.rank(7).next, E.rank(7).nextName, E.rank(200).next], [20, '동네 낚시꾼', null]);
+  for (const bad of [undefined, NaN, -3, 'x']) assert.equal(E.rank(bad).i, 0);
+  const st = fresh(), f = E.pool(F.SP, F.starsOf)[0];
+  E.land(st, f, D); E.land(st, f, D);
+  assert.equal(st.fT, 2);
+  // 옛 기록에는 칸이 없다: 0에서 시작하고 다른 값은 그대로다.
+  const old = E.tidy({ c: 7, t: 7, fish: { jari: 3 }, seen: [] });
+  assert.deepEqual([old.fT, old.ru, old.rs, old.ntAt, old.ntN, old.c, old.fish.jari], [0, 0, 0, 0, 0, 7, 3]);
+});

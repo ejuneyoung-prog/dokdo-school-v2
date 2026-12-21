@@ -5,7 +5,7 @@
 'use strict';
 const H=window.DokdoHeal,$=q=>document.querySelector(q),deck=$('#deck'),body=$('#d-body');if(!H||!deck||!body)return;
 const SAY=['','찌를 보고 있어요 · !가 뜨면 누르세요','물었어요! 지금 누르세요','공이 라임 칸에 올 때 누르세요'];
-let s=0,slim=false,fixing=false;
+let s=0,slim=false,fixing=false,big=0;
 // ── 띠 ──
 const row=document.createElement('div');row.id='cast-row';
 const wide=document.createElement('button');wide.id='cast-wide';wide.type='button';wide.textContent='판 펼치기';
@@ -14,12 +14,12 @@ row.append(wide,stop);deck.append(row);
 function paint(){deck.classList.toggle('fishing',slim);deck.classList.toggle('fight',slim&&s===3);document.body.classList.toggle('casting',slim&&!deck.hidden);
  const old=$('#cast-say');if(old)old.remove();
  if(slim&&!s){const c=body.querySelector('.cast');if(!c||c.disabled){slim=false;deck.classList.remove('fishing');document.body.classList.remove('casting')}}// 오늘 몫을 다 낚았으면 넓은 판으로
- if(slim){const p=document.createElement('p');p.id='cast-say';p.setAttribute('role','status');p.textContent=s?SAY[s]:'바다를 톡 치면 그 자리로 던져요';body.prepend(p)}
+ if(slim){const p=document.createElement('p');p.id='cast-say';p.setAttribute('role','status');p.textContent=s===3&&big?'대물이다! 별 '+big+'개 · 공이 라임 칸에 올 때 누르세요':s?SAY[s]:'바다를 톡 치면 그 자리로 던져요';if(s===3&&big)p.className='big';body.prepend(p)}
  if(!slim)unshoulder()}
 // 펼치기: 겨루는 중이 아니면 넓은 판으로 돌아간다(낚시는 이어진다).
 wide.onclick=()=>{slim=false;paint();const c=body.querySelector('.cast');if(c)c.focus()};
 stop.onclick=()=>{slim=false;paint();$('#d-close').click()};
-addEventListener('dokdo-heal-fish',e=>{const was=s,wasFix=fixing;s=e.detail.s|0;fixing=!!e.detail.fix;if(s>0&&was===0)slim=true;// 던지는 순간 접는다
+addEventListener('dokdo-heal-fish',e=>{const was=s,wasFix=fixing;s=e.detail.s|0;fixing=!!e.detail.fix;big=e.detail.big|0;if(s>0&&was===0)slim=true;// 던지는 순간 접는다
  if(fixing)slim=false;else if(wasFix)slim=true;// 줄 고치기 문제(12/21)는 넓은 판에서 풀고, 끝나면 다시 띠로 돌아온다
  if(!H.fishing||!H.fishing())slim=false;paint();bob(was)});
 new MutationObserver(()=>{if(deck.hidden){s=0;slim=false;fixing=false;paint();bob(0)}}).observe(deck,{attributes:true,attributeFilter:['hidden']});
