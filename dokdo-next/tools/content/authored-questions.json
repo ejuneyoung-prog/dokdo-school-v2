@@ -884,7 +884,7 @@
       "en": "Directions between the main islands"
     },
     "stem": {
-      "ko": "독도의 동쪽에 있는 큰 섬은 무엇인가요?",
+      "ko": "독도를 이루는 두 큰 섬 가운데 동쪽에 있는 섬은 무엇인가요?",
       "en": "Which main island is on Dokdo’s eastern side?"
     },
     "options": [
@@ -905,7 +905,7 @@
           "en": "Seodo"
         },
         "feedback": {
-          "ko": "서도의 ‘서’는 서쪽을 뜻해요. 동쪽의 큰 섬은 동도예요.",
+          "ko": "서도의 ‘서’는 서쪽을 뜻해요. 두 큰 섬 가운데 동쪽 섬은 동도예요.",
           "en": "“Seo” means west. The eastern island is Dongdo."
         },
         "id": "b"
@@ -917,7 +917,7 @@
           "en": "One of the smaller islets"
         },
         "feedback": {
-          "ko": "부속 도서는 두 큰 섬보다 훨씬 작은 바위섬이에요. 동쪽의 큰 섬은 동도예요.",
+          "ko": "부속 도서는 두 큰 섬보다 훨씬 작은 바위섬이에요. 두 큰 섬 가운데 동쪽 섬은 동도예요.",
           "en": "The islets are far smaller than the two main islands; the eastern main island is Dongdo."
         }
       }
@@ -941,7 +941,7 @@
       "en": "This simplifies their directional relationship; it is not a coastline map."
     },
     "goal": {
-      "ko": "독도의 동쪽에 있는 큰 섬은 무엇인가요? 정답 대상: 동도",
+      "ko": "독도를 이루는 두 큰 섬 가운데 동쪽에 있는 섬은 무엇인가요? 정답 대상: 동도",
       "en": "Which main island is on Dokdo’s eastern side? Answer target: Dongdo"
     },
     "review": {
