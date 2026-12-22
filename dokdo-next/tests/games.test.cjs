@@ -141,7 +141,7 @@ test('playground cards show each game\'s own saved record, and nothing when ther
   a.deepEqual(g.fishing,{text:'나의 기록 · 도감 2/17종',value:2,max:17});
   a.deepEqual(g.gangchi,{text:'나의 기록 · 최고 4스테이지 · 12,300점 · 도감 2/20장',value:2,max:20});
   a.deepEqual(g.tycoon,{text:'나의 기록 · 시설 5/19단계 · 쓰레기 34/100개 · 편지 2/5통 · 정화 완료 12:34',value:5,max:19});
-  a.deepEqual(g.jari,{text:'나의 기록 · 최고 82마리 · 3번째 바다',value:82,max:300});
+  a.deepEqual(g.jari,{text:'나의 기록 · 최고 82마리 · 바다 3/5',value:82,max:300});
   a.deepEqual(g.night,{text:'나의 기록 · 결말 2/5 · 기억 조각 2/8',value:4,max:13});
   // 극한 기록이 없으면 쉬움·보통의 최고 점수를 보여 준다.
   a.equal(G.playGrowth(k=>k==='dk-rhythm-best-v2'?{letsmove:{easy:{score:640,acc:60}}}:null).rhythm.text,'나의 기록 · 9개 중 1개 달성 · 최고 640점');

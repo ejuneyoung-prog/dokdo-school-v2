@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="./assets/games.css">
 <link rel="stylesheet" href="./assets/wayfinder.css">
 <link rel="stylesheet" href="./assets/jaridom.css">
+<script defer src="./assets/tap-guard.js"></script>
 <script defer src="./assets/jaridom.js"></script>
 </head>
 <body class="play-page jari-page">
@@ -32,7 +33,7 @@
  <p class="j-sr" id="live" aria-live="polite"></p>
 
  <section class="j-panel" id="title" aria-labelledby="t-name">
-  <p class="j-eyebrow">DOKDO SHOAL</p>
+  <p class="j-eyebrow">DAMSELFISH PARADE</p>
   <h1 id="t-name">자리돔 대행진</h1>
   <p class="j-lead">플랑크톤과 독도새우를 먹으면 친구가 한 마리씩 늘어나요. 한 마리로 시작해 300마리 떼를 만들어 보세요!</p>
   <ul class="j-tips">
@@ -47,10 +48,11 @@
   <button type="button" class="j-chip" id="sound" aria-pressed="true">소리 켬</button>
   <details class="j-facts"><summary>사실과 상상, 자료 출처</summary>
    <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 독도새우는 도화새우·가시배새우·물렁가시붉은새우를 함께 부르는 말로, 수심 150~300m에 삽니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다.</p>
-   <p><b>상상</b> · 자리돔이 독도새우를 먹거나, 깊은 바다까지 줄지어 내려가거나, 떼끼리 부딪혀 흩어지는 것은 놀이를 위해 지어낸 장면입니다.</p>
+   <p><b>상상</b> · 얕은 바다에서 독도새우를 만나거나, 자리돔이 독도새우를 먹거나, 깊은 바다까지 줄지어 내려가거나, 떼끼리 부딪혀 흩어지는 것은 놀이를 위해 지어낸 장면입니다. 바다를 다섯 곳으로 나눈 이름과 깊이도 놀이를 위해 정한 것입니다.</p>
    <ul>
     <li><a href="https://www.korea.kr/briefing/policyBriefingView.do?newsId=148782503" target="_blank" rel="noopener noreferrer">해양수산부 「독도주변 해양생태조사 결과」 2014</a> (흔한 물고기의 변화)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82" target="_blank" rel="noopener noreferrer">한국해양과학기술원 · 독도 섬효과</a> (플랑크톤과 먹이 관계)</li>
+    <li><a href="https://sciwatch.kiost.ac.kr/handle/2020.kiost/1314" target="_blank" rel="noopener noreferrer">명정구 외 「독도의 하계 조하대 해조상과 수중경관」 2017</a> (대황·감태가 자라는 깊이)</li>
     <li><a href="https://kbmaeil.com/article/201805040221061" target="_blank" rel="noopener noreferrer">경북매일 2018</a> (독도새우 세 종과 사는 깊이)</li>
    </ul>
    <p>기록은 이 기기에만 저장하고 어디로도 보내지 않습니다.</p>
@@ -62,18 +64,19 @@
   <button type="button" class="primary" id="resume">이어서 헤엄치기</button>
   <button type="button" class="j-second" id="restart">처음부터 다시</button>
   <button type="button" class="j-second" id="quit">그만하고 결과 보기</button>
+  <button type="button" class="j-chip" id="sound2" aria-pressed="true">소리 · 켜짐</button>
  </section>
 
  <section class="j-panel j-small" id="ask" hidden aria-labelledby="ask-q">
   <p class="j-why" id="ask-why"></p>
   <p class="j-lead" id="ask-lead"></p>
-  <h2 id="ask-q"></h2>
+  <h2 id="ask-q" tabindex="-1"></h2>
   <div id="ask-choices" class="j-choices"></div>
   <div id="ask-after" class="j-after" hidden><div role="status"><b id="ask-mark"></b><p id="ask-explain"></p></div><small id="ask-src"></small><button type="button" class="primary" id="ask-next">이어서 헤엄치기</button></div>
  </section>
 
  <section class="j-panel j-small" id="result" hidden aria-labelledby="r-title">
-  <p class="j-eyebrow">MY SHOAL</p>
+  <p class="j-eyebrow">MY FISH PARADE</p>
   <h2 id="r-title"></h2>
   <div class="j-big" id="r-count"></div>
   <p class="j-rank" id="r-rank"></p>

@@ -44,3 +44,6 @@ test('the record keeps endings and pieces and survives a damaged save',()=>{
 test('the words stay gentle: no swearing, weapons, blood or harm',()=>{
  const all=JSON.stringify([N.GUESTS,N.EVENTS,N.ENDINGS,N.RULES]);a.doesNotMatch(all,/피투성이|시체|칼로|총을|죽여|살인|자살|쪽발|왜놈|젠장|제기랄|씨발|새끼야/);
 });
+test('the gentle mode changes the frightening lines but not the rules',()=>{
+ for(let s=1;s<60;s++){const x=N.create(s),y=N.create(s,true);a.deepEqual(x.steps,y.steps);a.equal(y.soft,true);while(!x.end){const st=N.now(x),bad=st.type==='event'?(good(st)==='a'?'b':'a'):good(st);const r=N.choose(x,bad),q=N.choose(y,bad);a.equal(r.k,q.k);if(r.k==='safe')a.notEqual(r.text,q.text);N.next(x);N.next(y);}a.equal(x.end,y.end);}
+});

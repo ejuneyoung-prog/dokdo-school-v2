@@ -2,7 +2,7 @@
 html,body.jari-page{height:100%;margin:0;overflow:hidden;background:#0f3a57}
 .jari-page{display:flex;flex-direction:column;font-family:var(--font);color:#14262e;word-break:keep-all}
 .jari-page [hidden]{display:none!important}
-.jari-page>.way{order:-1;flex:none;position:relative}
+.jari-page>.way{order:-1;flex:none;align-self:stretch;margin:0;position:relative}
 .jari-page.playing .way{display:none}
 .j-stage{position:relative;flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;overflow:hidden}
 .j-stage canvas#sea{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -54,6 +54,7 @@ html,body.jari-page{height:100%;margin:0;overflow:hidden;background:#0f3a57}
 .j-big{font-size:56px;font-weight:700;line-height:1;text-align:center}
 .j-rank{text-align:center;font-size:20px;font-weight:700;color:#8a5a0c}
 #result .j-lead,#result h2,#result .j-eyebrow{text-align:center}
+#ask-q{outline:none}
 .j-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 .jari-page button:focus-visible,.jari-page a:focus-visible,.jari-page summary:focus-visible{outline:3px solid #e0962a;outline-offset:2px}
 @media (max-width:380px){.j-count small:first-child{display:none}}

@@ -49,3 +49,16 @@ test('the record keeps the best and survives a damaged save',()=>{
  const g=J.create(1);g.peak=44;g.sea=1;let r=J.record({best:60},g);a.equal(r.newBest,false);a.equal(r.save.best,60);a.equal(r.save.sea,2);
  g.peak=300;g.won=true;g.t=200;r=J.record(r.save,g);a.equal(r.save.wins,1);a.equal(r.save.time,200);
 });
+test('turning round at the edge of the sea goes inward and never runs over the tail',()=>{
+ for(const n of[20,40,100])for(const[x,y,dir,w]of[[1200,20,0,Math.PI+.15],[1200,2380,0,Math.PI-.15],[20,1200,Math.PI/2,-Math.PI/2-.15],[2380,1200,Math.PI/2,-Math.PI/2+.15]]){
+  const g=calm(J.create(2)),m=g.me;J.grow(g,n-1);m.x=x;m.y=y;m.a=dir;m.trail=[];for(let i=400;i>=0;i--)m.trail.push({x:x-Math.cos(dir)*i*4,y:y-Math.sin(dir)*i*4});m.rem=0;
+  for(let i=0;i<180&&g.state==='play';i++){g.food.length=0;g.shrimp.length=0;J.step(g,1/60,{want:w});}
+  a.ok(g.state==='play',n+' fish at '+x+','+y+' -> '+g.hit);}
+});
+test('a rescue never drops the shoal below where this sea began',()=>{
+ const g=calm(J.create(4));J.grow(g,249);a.equal(g.sea,4);g.state='crash';a.equal(J.kept(g),200);J.rescue(g,true);a.equal(g.me.n,200);
+ g.me.n=150;g.state='crash';J.rescue(g,true);a.equal(g.me.n,150);
+});
+test('a scattered shoal comes back far from the player',()=>{
+ const g=J.create(6);g.junk=[];for(let i=0;i<60;i++){const r=g.rivals[0];r.wait=.01;r.x=g.me.x+5;r.y=g.me.y;g.me.inv=9;g.state='play';g.food.length=0;J.step(g,1/60,{want:0});a.ok(Math.hypot(r.x-g.me.x,r.y-g.me.y)>400);}
+});

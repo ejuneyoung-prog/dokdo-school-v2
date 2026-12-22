@@ -174,7 +174,7 @@ function playGrowth(read){
  if((v=obj(read('dokdo.paw.island.1')))){const lv=Array.isArray(v.lv)&&v.lv.length===7?v.lv:[],bag=Array.isArray(v.bag)?v.bag:[];
   const steps=Math.max(0,Math.min(19,lv.reduce((a,n)=>a+int(n,3),0)-2)),trash=Math.min(100,bag.reduce((a,n)=>a+int(n,1e6),0)),mail=int(v.quiz,5),best=int(v.best,1e7);
   if(steps||trash||mail||best)out.tycoon={text:'나의 기록 · 시설 '+steps+'/19단계 · 쓰레기 '+trash+'/100개 · 편지 '+mail+'/5통'+(best?' · 정화 완료 '+Math.floor(best/60)+':'+String(best%60).padStart(2,'0'):''),value:steps,max:19};}
- if((v=obj(read('dk-jaridom-v1')))){const best=int(v.best,300),sea=int(v.sea,5),wins=int(v.wins,9999);if(best)out.jari={text:'나의 기록 · 최고 '+best+'마리 · '+Math.max(1,sea)+'번째 바다'+(wins?' · 완주 '+wins+'번':''),value:best,max:300};}
+ if((v=obj(read('dk-jaridom-v1')))){const best=int(v.best,300),sea=int(v.sea,5),wins=int(v.wins,9999);if(best)out.jari={text:'나의 기록 · 최고 '+best+'마리 · 바다 '+Math.max(1,sea)+'/5'+(wins?' · 완주 '+wins+'번':''),value:best,max:300};}
  if((v=obj(read('dk-night-v1')))){const ends=Array.isArray(v.ends)?Math.min(5,new Set(v.ends).size):0,bits=Array.isArray(v.pieces)?Math.min(8,new Set(v.pieces).size):0;if(ends)out.night={text:'나의 기록 · 결말 '+ends+'/5 · 기억 조각 '+bits+'/8',value:ends+bits,max:13};}
  return out;
 }

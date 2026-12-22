@@ -2,7 +2,7 @@
 html,body.night-page{height:100%;margin:0;overflow:hidden;background:#0a1119}
 .night-page{display:flex;flex-direction:column;font-family:var(--font);color:#f3ead6;word-break:keep-all}
 .night-page [hidden]{display:none!important}
-.night-page>.way{order:-1;flex:none;position:relative}
+.night-page>.way{order:-1;flex:none;align-self:stretch;margin:0;position:relative}
 .night-page.playing .way{display:none}
 .n-stage{position:relative;flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;overflow:hidden}
 .n-stage canvas#room{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -22,6 +22,9 @@ html,body.night-page{height:100%;margin:0;overflow:hidden;background:#0a1119}
 .n-lie{color:#ffc9b3}
 .n-btn.start{min-height:58px;font-size:19px}
 .n-btn:active{transform:translateY(2px)}
+.n-pair{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+.n-note{font-size:15px;line-height:1.55;color:#d8ccb4}
+.n-tag{margin:0;text-align:center;font-size:14px;line-height:1.3;color:#b9c2cb}
 .n-row{display:flex;gap:8px;flex-wrap:wrap}
 .n-chip{min-height:44px;padding:0 16px;border-radius:99px;border:2px solid #77664d;background:transparent;color:#f3ead6;font:700 15px/1 var(--font);cursor:pointer}
 .n-chip[aria-pressed=true]{background:#3a3020;border-color:#ffcf73}
@@ -41,6 +44,8 @@ html,body.night-page{height:100%;margin:0;overflow:hidden;background:#0a1119}
 .n-box{height:50%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px max(16px,calc((100% - 640px)/2)) calc(env(safe-area-inset-bottom,0px) + 14px);background:#0e151d;border-top:2px solid #4a3827}
 .n-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .n-story{margin:0;font-size:18px;line-height:1.7;white-space:pre-line}
+#story,#said{outline:none}
+.n-bookhead h2{margin-right:auto}
 .n-skip{min-height:44px;padding:0 4px;border:0;background:none;color:#e9b765;font:700 15px/1 var(--font);cursor:pointer}
 .n-said p{margin:10px 0 0;padding:10px 13px;border-radius:4px 14px 14px 14px;background:#263342;font-size:17px;line-height:1.55}
 .n-choices{flex:none;display:grid;gap:8px;grid-template-columns:1fr 1fr}
@@ -52,7 +57,7 @@ html,body.night-page{height:100%;margin:0;overflow:hidden;background:#0a1119}
 .n-got{font-size:16px;font-weight:700;color:#ffe3ac}
 .n-book{width:min(520px,calc(100% - 24px));max-height:86%;box-sizing:border-box;padding:0 18px 18px;border:0;border-radius:16px;background:#f4e8cd;color:#2c2115;overflow:auto;font-size:16px;line-height:1.6}
 .n-book::backdrop{background:#000b}
-.n-bookhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 0;background:#f4e8cd}
+.n-bookhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;background:#f4e8cd}
 .n-book h2{margin:0;font-size:22px}.n-book h3{margin:16px 0 4px;font-size:17px;padding:4px 8px;border-radius:8px}.n-book h3.n-plain{padding:0}
 .n-book h3.here{background:#ffcf73}.n-book h3.here::after{content:" ← 지금 문밖";font-size:14px}
 .n-book ol,.n-book ul{margin:0;padding-left:24px}.n-book li{margin:4px 0}
