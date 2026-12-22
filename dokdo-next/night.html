@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="dokdo-mode" content="live">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0a1119">
+<meta name="robots" content="noindex">
+<meta name="description" content="한밤의 노크: 독도 초소의 밤, 문을 열지 말지 고르는 상상 이야기 놀이. 수첩의 독도 사실로 진짜 손님을 가려냅니다. 기록은 이 기기에만 저장합니다.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>한밤의 노크 · 독도 코리아 스쿨</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/games.css">
+<link rel="stylesheet" href="./assets/wayfinder.css">
+<link rel="stylesheet" href="./assets/night.css">
+<script defer src="./assets/tap-guard.js"></script>
+<script defer src="./assets/night.js"></script>
+</head>
+<body class="play-page night-page">
+<a class="skip" href="#start">놀이로 바로가기</a>
+<nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 놀이터로 돌아가기"><span>← 놀이터</span></a><span class="way-here">지금 · 한밤의 노크</span></nav>
+<main id="main" class="n-stage">
+ <canvas id="room" role="img" aria-label="등불이 켜진 밤의 초소. 가운데에 창 달린 나무 문이 있다"></canvas>
+ <p class="n-sr" id="live" aria-live="polite"></p>
+
+ <section class="n-panel" id="title" aria-labelledby="t-name">
+  <p class="n-eyebrow">상상 이야기 · 조금 무서워요</p>
+  <h1 id="t-name">한밤의 노크</h1>
+  <p class="n-lead">독도의 밤, 혼자 초소를 지켜요. 누군가 문을 두드려요.<br><b>열어 줄까요, 열어 주지 말까요?</b></p>
+  <p class="n-note">지어낸 이야기예요. 실제 독도경비대의 근무와는 달라요.</p>
+  <ul class="n-tips">
+   <li><i aria-hidden="true">👂</i><span><b>말을 걸어요</b> 손님은 독도 이야기를 두 가지 들려줘요</span></li>
+   <li><i aria-hidden="true">📖</i><span><b>수첩을 봐요</b> 그림자는 꼭 하나를 틀리게 말해요</span></li>
+   <li><i aria-hidden="true">🏮</i><span><b>등불을 지켜요</b> 등불이 모두 꺼지면 밤이 끝나요</span></li>
+  </ul>
+  <div class="n-pair"><button type="button" class="n-btn start" id="start">밤 근무 시작</button><button type="button" class="n-btn" id="start-soft">덜 무섭게 시작</button></div>
+  <p class="n-note">🏠 놀이 속 약속이에요. 진짜 집에서는 모르는 사람에게 문을 열어 주지 말고, 어른에게 먼저 알려요.</p>
+  <div class="n-row"><button type="button" class="n-chip" id="sound" aria-pressed="true">소리 켬</button></div>
+  <p class="n-count" id="t-count"></p>
+  <h2 class="n-h">찾은 결말</h2><ul class="n-tags" id="t-ends"></ul>
+  <h2 class="n-h">모은 기억 조각</h2><ul class="n-tags" id="t-pieces"></ul>
+  <details class="n-facts-all"><summary>사실과 상상</summary>
+   <p><b>상상</b> · 초소, 밤 근무 수칙, 그림자, 문을 두드리는 손님과 다섯 결말은 모두 지어낸 이야기입니다. 실제 독도경비대의 근무나 시설과 다르고, 독도에 전해 오는 이야기도 아닙니다. 안용복과 심흥택은 실제 인물이지만 문밖에서 하는 말은 놀이를 위해 쓴 대사입니다. 등대에서 온 사람, 집배원, 연구원, 전령, 바위 이름을 적는 사람은 실제 인물이 아닙니다. 등대 불이 꺼지는 일과 강치가 찾아오는 장면도 지어냈습니다.</p>
+   <p><b>사실</b> · 수첩에 적힌 독도 이야기는 이 앱의 배움 문항에서 확인한 내용입니다. 손님을 만난 뒤 화면에 출처가 함께 나옵니다.</p>
+   <p>기록은 이 기기에만 저장하고 어디로도 보내지 않습니다.</p>
+  </details>
+ </section>
+
+ <section class="n-play" id="play" hidden aria-label="이야기">
+  <div class="n-hud"><b id="clock" class="n-clock"></b><span class="n-lamps" id="lamps" role="img"></span><button type="button" class="n-tool" id="open-book">📖 수첩</button><button type="button" class="n-tool" id="leave" aria-label="그만두고 첫 화면으로">✕</button></div>
+  <div class="n-box">
+   <div class="n-scroll">
+    <p id="story" class="n-story" tabindex="-1"></p>
+    <button type="button" class="n-skip" id="skip" hidden>빨리 보기 ≫</button>
+    <div id="said" class="n-said" tabindex="-1"></div>
+    <div id="facts" class="n-cite" hidden></div>
+   </div>
+   <div id="choices" class="n-choices"></div>
+   <p class="n-tag">상상 이야기 · 손님의 말이 맞는지 수첩에서 확인해요</p>
+  </div>
+ </section>
+
+ <section class="n-panel" id="ending" hidden aria-labelledby="e-name">
+  <p class="n-eyebrow" id="e-no"></p>
+  <h2 class="n-end" id="e-name"></h2>
+  <p class="n-story" id="e-text"></p>
+  <div id="e-facts" class="n-cite" hidden></div>
+  <p class="n-note">상상 이야기 · 손님의 대사는 지어낸 말이에요. 진짜 집에서는 모르는 사람에게 문을 열어 주지 말고, 어른에게 먼저 알려요.</p>
+  <p class="n-count" id="e-sum"></p>
+  <p class="n-got" id="e-got"></p>
+  <button type="button" class="n-btn start" id="again">다시 밤을 지킨다</button>
+  <button type="button" class="n-btn" id="home">첫 화면</button>
+  <a class="n-btn" href="./games.html">다른 놀이 하러 가기</a>
+ </section>
+
+ <dialog id="book" class="n-book" aria-labelledby="b-name">
+  <div class="n-bookhead"><h2 id="b-name">근무 수첩</h2><button type="button" class="n-tool" id="sound2" aria-pressed="true">소리 · 켜짐</button><button type="button" class="n-tool" id="close-book">닫기</button></div>
+  <h3 class="n-plain">밤 근무 수칙</h3><ol id="b-rules"></ol>
+  <div id="b-facts"></div>
+ </dialog>
+</main>
+<noscript><p class="error">이 놀이를 하려면 JavaScript를 켜 주세요. <a href="./games.html">독도 놀이터로 돌아가기</a></p></noscript>
+</body></html>
