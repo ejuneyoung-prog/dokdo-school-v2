@@ -62,6 +62,7 @@ jobs:
       - run: python tests/camp-healing.py ${{ matrix.engine }}
       - run: python tests/gangchi-stages.py ${{ matrix.engine }}
       - run: python tests/rhythm-browser.py ${{ matrix.engine }}
+      - run: python tests/jaridom-browser.py ${{ matrix.engine }}
       - run: python tests/privacy-sharing-browser.py ${{ matrix.engine }}
       - run: python tests/release-13-browser.py --mode http --engine ${{ matrix.engine }} --output test-results/integration-${{ matrix.engine }}
       - run: python tests/browser.py --mode http --engine ${{ matrix.engine }} --output test-results/${{ matrix.engine }}

@@ -125,12 +125,13 @@ test('red team: jump and early release mark saved gameplay dirty before the next
 });
 test('playground cards show each game\'s own saved record, and nothing when there is none',()=>{
   const none=G.playGrowth(()=>null);
-  a.deepEqual(none,{rhythm:null,fishing:null,gangchi:null,tycoon:null});
+  a.deepEqual(none,{rhythm:null,fishing:null,gangchi:null,tycoon:null,jari:null});
   // 방금 연 타이쿤(지은 것도 주운 것도 없음)은 기록으로 치지 않는다.
   a.equal(G.playGrowth(k=>k==='dokdo.paw.island.1'?{lv:[0,0,1,0,0,0,1],bag:[0,0,0,0,0],quiz:0,best:0}:null).tycoon,null);
   const saved={
     'dk-rhythm-best-v2':{letsmove:{easy:{score:900,acc:95},extreme:{score:1512,acc:80}},history:{normal:{score:700,acc:70}}},
     'dk-fish-dex':{a:3,b:1,c:0},
+    'dk-jaridom-v1':{best:82,sea:3,wins:0},
     'dokdo106.v1':{best:12300,cards:['lighthouse','gull','gull'],counts:{bestStage:4}},
     'dokdo.paw.island.1':{lv:[1,2,3,0,0,0,1],bag:[10,10,10,2,2],quiz:2,best:754},
   };
@@ -139,6 +140,7 @@ test('playground cards show each game\'s own saved record, and nothing when ther
   a.deepEqual(g.fishing,{text:'나의 기록 · 도감 2/17종',value:2,max:17});
   a.deepEqual(g.gangchi,{text:'나의 기록 · 최고 4스테이지 · 12,300점 · 도감 2/20장',value:2,max:20});
   a.deepEqual(g.tycoon,{text:'나의 기록 · 시설 5/19단계 · 쓰레기 34/100개 · 편지 2/5통 · 정화 완료 12:34',value:5,max:19});
+  a.deepEqual(g.jari,{text:'나의 기록 · 최고 82마리 · 3번째 바다',value:82,max:300});
   // 극한 기록이 없으면 쉬움·보통의 최고 점수를 보여 준다.
   a.equal(G.playGrowth(k=>k==='dk-rhythm-best-v2'?{letsmove:{easy:{score:640,acc:60}}}:null).rhythm.text,'나의 기록 · 9개 중 1개 달성 · 최고 640점');
   // 손댄 저장값은 숫자 범위 안으로 자르고, 글자를 그대로 화면에 내지 않는다.

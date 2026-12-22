@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="dokdo-mode" content="live">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#1d6c86">
+<meta name="robots" content="noindex">
+<meta name="description" content="자리돔 대행진: 플랑크톤과 독도새우를 먹을수록 떼가 길어지는 놀이. 부딪히면 독도 문제로 떼를 지킵니다. 기록은 이 기기에만 저장합니다.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>자리돔 대행진 · 독도 코리아 스쿨</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/games.css">
+<link rel="stylesheet" href="./assets/wayfinder.css">
+<link rel="stylesheet" href="./assets/jaridom.css">
+<script defer src="./assets/jaridom.js"></script>
+</head>
+<body class="play-page jari-page">
+<a class="skip" href="#start">놀이로 바로가기</a>
+<nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 놀이터로 돌아가기"><span>← 놀이터</span></a><span class="way-here">지금 · 자리돔 대행진</span></nav>
+<main id="main" class="j-stage">
+ <canvas id="sea" tabindex="-1" role="img" aria-label="독도 바닷속을 헤엄치는 자리돔 떼"></canvas>
+ <div class="j-hud" id="hud">
+  <div class="j-count"><small>우리 떼</small><b id="h-count">1</b><small>마리</small></div>
+  <div class="j-goal"><strong id="h-sea"></strong><progress id="h-bar" max="30" value="1" aria-hidden="true"></progress><span id="h-goal"></span></div>
+  <button type="button" id="pause" class="j-pause" aria-label="잠시 멈춤">Ⅱ</button>
+ </div>
+ <div class="j-banner" id="banner" hidden><b id="banner-big"></b><span id="banner-small"></span></div>
+ <button type="button" id="boost" class="j-boost" aria-label="빠르게 헤엄치기. 누르는 동안 떼가 조금씩 줄어듭니다"><b aria-hidden="true">≫</b>쌩!</button>
+ <p class="j-sr" id="live" aria-live="polite"></p>
+
+ <section class="j-panel" id="title" aria-labelledby="t-name">
+  <p class="j-eyebrow">DOKDO SHOAL</p>
+  <h1 id="t-name">자리돔 대행진</h1>
+  <p class="j-lead">플랑크톤과 독도새우를 먹으면 친구가 한 마리씩 늘어나요. 한 마리로 시작해 300마리 떼를 만들어 보세요!</p>
+  <ul class="j-tips">
+   <li><i class="i-move" aria-hidden="true">☝</i><span><b>움직이기</b> 가고 싶은 쪽을 누르고 있어요 <small>컴퓨터는 마우스나 방향키</small></span></li>
+   <li><i class="i-eat" aria-hidden="true">✦</i><span><b>먹기</b> 플랑크톤 +1마리, 독도새우 +5마리</span></li>
+   <li><i class="i-stop" aria-hidden="true">!</i><span><b>피하기</b> 버려진 그물·비닐·페트병, 다른 떼, 우리 떼의 꼬리</span></li>
+   <li><i class="i-ask" aria-hidden="true">?</i><span><b>부딪히면</b> 문제를 맞혀 떼의 절반을 지켜요</span></li>
+  </ul>
+  <button type="button" class="primary j-start" id="start">헤엄치기 시작</button>
+  <p class="j-best" id="t-best"></p>
+  <ol class="j-seas" id="t-seas" aria-label="바다 다섯 곳과 목표 마릿수"></ol>
+  <button type="button" class="j-chip" id="sound" aria-pressed="true">소리 켬</button>
+  <details class="j-facts"><summary>사실과 상상, 자료 출처</summary>
+   <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 독도새우는 도화새우·가시배새우·물렁가시붉은새우를 함께 부르는 말로, 수심 150~300m에 삽니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다.</p>
+   <p><b>상상</b> · 자리돔이 독도새우를 먹거나, 깊은 바다까지 줄지어 내려가거나, 떼끼리 부딪혀 흩어지는 것은 놀이를 위해 지어낸 장면입니다.</p>
+   <ul>
+    <li><a href="https://www.korea.kr/briefing/policyBriefingView.do?newsId=148782503" target="_blank" rel="noopener noreferrer">해양수산부 「독도주변 해양생태조사 결과」 2014</a> (흔한 물고기의 변화)</li>
+    <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82" target="_blank" rel="noopener noreferrer">한국해양과학기술원 · 독도 섬효과</a> (플랑크톤과 먹이 관계)</li>
+    <li><a href="https://kbmaeil.com/article/201805040221061" target="_blank" rel="noopener noreferrer">경북매일 2018</a> (독도새우 세 종과 사는 깊이)</li>
+   </ul>
+   <p>기록은 이 기기에만 저장하고 어디로도 보내지 않습니다.</p>
+  </details>
+ </section>
+
+ <section class="j-panel j-small" id="pause-panel" hidden aria-labelledby="p-name">
+  <h2 id="p-name">잠시 멈춤</h2>
+  <button type="button" class="primary" id="resume">이어서 헤엄치기</button>
+  <button type="button" class="j-second" id="restart">처음부터 다시</button>
+  <button type="button" class="j-second" id="quit">그만하고 결과 보기</button>
+ </section>
+
+ <section class="j-panel j-small" id="ask" hidden aria-labelledby="ask-q">
+  <p class="j-why" id="ask-why"></p>
+  <p class="j-lead" id="ask-lead"></p>
+  <h2 id="ask-q"></h2>
+  <div id="ask-choices" class="j-choices"></div>
+  <div id="ask-after" class="j-after" hidden><div role="status"><b id="ask-mark"></b><p id="ask-explain"></p></div><small id="ask-src"></small><button type="button" class="primary" id="ask-next">이어서 헤엄치기</button></div>
+ </section>
+
+ <section class="j-panel j-small" id="result" hidden aria-labelledby="r-title">
+  <p class="j-eyebrow">MY SHOAL</p>
+  <h2 id="r-title"></h2>
+  <div class="j-big" id="r-count"></div>
+  <p class="j-rank" id="r-rank"></p>
+  <p class="j-lead" id="r-detail"></p>
+  <p class="j-best" id="r-best"></p>
+  <button type="button" class="primary" id="again">한 번 더 헤엄치기</button>
+  <button type="button" class="j-second" id="home">첫 화면</button>
+  <a class="j-second" href="./games.html">다른 놀이 하러 가기</a>
+ </section>
+</main>
+<noscript><p class="error">이 놀이를 하려면 JavaScript를 켜 주세요. <a href="./games.html">독도 놀이터로 돌아가기</a></p></noscript>
+</body></html>
