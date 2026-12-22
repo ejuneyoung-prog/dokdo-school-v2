@@ -165,7 +165,7 @@ function nextGift(s){const order=['flag','flower','dog','guard','tree','shrimp',
 // read(key)는 저장된 값을 돌려주거나 없으면 null. 기록이 없으면 그 놀이는 null(줄을 숨긴다).
 function playGrowth(read){
  const int=(v,max)=>typeof v==='number'&&isFinite(v)&&v>=1?Math.min(Math.floor(v),max):0,num=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,','),obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
- const out={rhythm:null,fishing:null,gangchi:null,tycoon:null,jari:null};let v;
+ const out={rhythm:null,fishing:null,gangchi:null,tycoon:null,jari:null,night:null};let v;
  if((v=obj(read('dk-rhythm-best-v2')))){let done=0,top=0,ext=0;for(const song of Object.values(v)){if(!obj(song))continue;for(const lv of ['easy','normal','extreme']){const r=obj(song[lv]);if(!r||!int(r.score,2000))continue;done++;if(lv==='extreme')ext=Math.max(ext,int(r.score,2000));else top=Math.max(top,int(r.score,1000));}}
   done=Math.min(done,9);if(done)out.rhythm={text:'나의 기록 · 9개 중 '+done+'개 달성 · '+(ext?'극한 최고 '+num(ext)+'점':'최고 '+num(top)+'점'),value:done,max:9};}
  if((v=obj(read('dk-fish-dex')))){const kinds=Math.min(Object.values(v).filter(n=>int(n,1e6)).length,17);if(kinds)out.fishing={text:'나의 기록 · 도감 '+kinds+'/17종',value:kinds,max:17};}
@@ -175,6 +175,7 @@ function playGrowth(read){
   const steps=Math.max(0,Math.min(19,lv.reduce((a,n)=>a+int(n,3),0)-2)),trash=Math.min(100,bag.reduce((a,n)=>a+int(n,1e6),0)),mail=int(v.quiz,5),best=int(v.best,1e7);
   if(steps||trash||mail||best)out.tycoon={text:'나의 기록 · 시설 '+steps+'/19단계 · 쓰레기 '+trash+'/100개 · 편지 '+mail+'/5통'+(best?' · 정화 완료 '+Math.floor(best/60)+':'+String(best%60).padStart(2,'0'):''),value:steps,max:19};}
  if((v=obj(read('dk-jaridom-v1')))){const best=int(v.best,300),sea=int(v.sea,5),wins=int(v.wins,9999);if(best)out.jari={text:'나의 기록 · 최고 '+best+'마리 · '+Math.max(1,sea)+'번째 바다'+(wins?' · 완주 '+wins+'번':''),value:best,max:300};}
+ if((v=obj(read('dk-night-v1')))){const ends=Array.isArray(v.ends)?Math.min(5,new Set(v.ends).size):0,bits=Array.isArray(v.pieces)?Math.min(8,new Set(v.pieces).size):0;if(ends)out.night={text:'나의 기록 · 결말 '+ends+'/5 · 기억 조각 '+bits+'/8',value:ends+bits,max:13};}
  return out;
 }
 return{playGrowth,KEY,SIZE,TRASH,SHAPES,GIFTS,THRESHOLDS,day,level,islandLevel,islandComplete,gardenPlan,population,giftOpen,BLOCK_TIME,missionPlan,hammer,nextMission,fresh,validate,roll,tickets,unlocked,equip,earnTicket,rewardLearning,adoptLearning,begin,checkpoint,finish,nextGift,clone,newBlocks,validateBlocks,fits,hint,place,blockTick,newRunner,validateRunner,jump,releaseJump,nextRound,roundPlan,spawnRunner,runnerStep,RUN_WIDTH,RUN_HEIGHT,FLOOR,DOG_X,OBSTACLES,RUN_STAGES,runnerStage};

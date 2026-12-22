@@ -407,6 +407,7 @@ const rules=[
  [/^나의 최고 기록 (\d+)점$/,(_,n)=>`My best: ${n} points`],
  [/^나의 기록 · 9개 중 (\d)개 달성 · (극한 )?최고 ([\d,]+)점$/,(_,n,x,p)=>`My record · ${n} of 9 cleared · ${x?'Extreme best':'Best'} ${p} points`],
  [/^나의 기록 · 최고 (\d+)마리 · (\d)번째 바다(?: · 완주 (\d+)번)?$/,(_,a,b,c)=>`My record · ${a} fish · Sea ${b}${c?` · Finished ${c}×`:''}`],
+ [/^나의 기록 · 결말 (\d)\/5 · 기억 조각 (\d)\/8$/,(_,a,b)=>`My record · Endings ${a}/5 · Memory pieces ${b}/8`],
  [/^나의 기록 · 도감 (\d+)\/17종$/,(_,n)=>`My record · ${n}/17 species`],
  [/^나의 기록 · (?:최고 (\d+)스테이지 · )?([\d,]+)점 · 도감 (\d+)\/20장$/,(_,st,p,c)=>`My record · ${st?`Best stage ${st} · `:''}${p} points · ${c}/20 cards`],
  [/^나의 기록 · 시설 (\d+)\/19단계 · 쓰레기 (\d+)\/100개 · 편지 (\d)\/5통(?: · 정화 완료 (\d+:\d\d))?$/,(_,a,b,c,t)=>`My record · Buildings ${a}/19 · Litter ${b}/100 · Letters ${c}/5${t?` · Cleaned in ${t}`:''}`],
