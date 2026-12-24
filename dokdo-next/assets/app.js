@@ -1656,7 +1656,7 @@ if(!getS())view('records',true);
 else if(new URLSearchParams(location.search).get('play')==='learn')view('learn');
 document.body.classList.toggle('motion-reduced',reduced());
 window.DokdoApp={
- version:M.VERSION,mode,editProfile:()=>setupAge(renderHome,true,true),get state(){return getS();},store,start,choose,next,view,mutate,paint,saveImage,
+ version:M.VERSION,mode,editProfile:()=>setupAge(renderHome,true,true),setupProfile:()=>setupAge(renderHome,true),get state(){return getS();},store,start,choose,next,view,mutate,paint,saveImage,
  tick:(ms,active=true)=>{M.tick(getS(),ms,active);paint();renderVisitors();},
  get lesson(){return lesson;},get sceneTime(){return sceneTime;},get assetsReady(){return assetsReady;},
  get audio(){return audio;},stopSound,seedDemo,weatherClient,get timeMode(){return timeMode;}
