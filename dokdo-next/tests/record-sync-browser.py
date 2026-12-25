@@ -100,9 +100,26 @@ def device(browser, **options):
 def window(context):
     page = context.new_page()
     page.errors = []
-    page.on('pageerror', lambda e: page.errors.append(str(e)))
+    page.cut = []   # 새로 읽기에 끊긴 요청을 webkit이 오류로 알린 것: (때, 글)
+    page.moved = []  # 이 창이 새로 읽힌 때
+    page.on('framenavigated', lambda f: page.moved.append(time.time()) if f == page.main_frame else None)
+
+    def problem(e):
+        text = str(e)
+        # webkit은 창이 새로 읽히며 끊긴 요청을 'due to access control checks'라는 오류로 알립니다. 앱의 예외가 아닙니다.
+        # 다만 진짜 차단과 글이 같으므로, 바로 뒤에 이 창이 새로 읽혔을 때만 넘어갑니다(아래 unexplained).
+        if text.endswith('due to access control checks.'):
+            page.cut.append((time.time(), text))
+        else:
+            page.errors.append(text)
+    page.on('pageerror', problem)
     page.on('console', lambda m: page.errors.append(m.text) if 'Content Security Policy' in m.text else None)
     return page
+
+
+def unexplained(page):
+    """끊긴 요청 가운데, 그 무렵(1초 전부터 3초 뒤까지) 창이 새로 읽히지 않은 것. 이런 것은 진짜 차단이므로 오류로 셉니다."""
+    return [text for at, text in page.cut if not any(-1 <= moved - at <= 3 for moved in page.moved)]
 
 
 def wait(page, script, seconds=12):
@@ -396,7 +413,8 @@ try:
         print('ok switched off, nothing changes for anyone')
 
         for page in (home, phone, school, loose, desk, side, bag, home2, shared, nextone, play, fresh, first, child, off):
-            assert not page.errors, page.errors
+            page.wait_for_timeout(50)
+            assert not page.errors and not unexplained(page), (page.errors, unexplained(page))
         browser.close()
     print('record sync ok')
 finally:
