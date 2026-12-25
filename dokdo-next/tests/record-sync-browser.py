@@ -285,8 +285,12 @@ try:
         home2.goto(base + '/')
         wait(home2, "DokdoApp.state?.name==='소라'")
         home2.evaluate("document.getElementById('view-learn').hidden=false")
+        home2.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false})")
         bag.click('#account-signout')
         expect(bag.locator('#account-status')).to_contain_text('내 기록은 계정에 있어요', timeout=11000)
+        home2.wait_for_timeout(900)
+        assert home2.evaluate('!navigator.onLine'), '끊긴 동안에는 새로 읽지 않는다'
+        home2.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true})")
         wait(home2, "document.readyState==='complete'&&!DokdoApp.state?.name&&!DokdoApp.store.blocked")
         assert '소라' not in home2.locator('body').inner_text()
         print('ok a borrowed phone keeps no name in any window after signing out')

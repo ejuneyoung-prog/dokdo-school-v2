@@ -296,3 +296,19 @@ test('A save that lands late, just before the retry, is not counted twice',async
  const s=pc.login(async()=>{const api=await sv.as('A')();return{...api,async save(...x){n++;if(n===1){const copy=JSON.parse(JSON.stringify(x));late=()=>api.save(...copy);throw Error('CLOUD_UNAVAILABLE');}if(n===2)await late();return api.save(...x);}};});
  a.equal((await s.sync()).status,'error');a.equal((await s.sync()).status,'saved');a.equal(pc.school().gcHit,25);a.equal(pc.school().gcSummons,1);a.equal(sv.rows.get('A').snapshot.school.gcHit,25);
 });
+test('A reset after a save whose answer was lost does not shrink the account',async()=>{
+ const {sv,ds:[pc],ss:[one]}=await linked(1);for(const id of [920005,920009])pc.learn(id);
+ const cut=pc.login(async()=>{const api=await sv.as('A')();return{...api,async save(...x){await api.save(...x);throw Error('CLOUD_UNAVAILABLE');}};});a.equal((await cut.sync()).status,'error');
+ pc.storage.setItem(M.KEY,JSON.stringify(M.fresh(NOW)));pc.learn(920013);a.equal((await pc.login(sv.as('A')).sync()).status,'saved');
+ for(const id of ['920001','920005','920009','920013']){a.equal(sv.rows.get('A').snapshot.school.m[id].cor,1);a.equal(pc.school().m[id].cor,1);}
+});
+test('Making room on the shelf never drops the person who is signing in',async()=>{
+ const sv=server(),pc=device();for(let i=0;i<S.ASIDE_LIMIT;i++){const u='S'+i,s=pc.login(failing(sv,u));await s.sync();pc.learn(920005);await s.sync();await s.release(u);}
+ a.equal(aside(pc).length,S.ASIDE_LIMIT);pc.name('손님');pc.learn(920001);a.equal((await pc.login(sv.as('S0')).sync('other')).status,'saved');a.equal(sv.rows.get('S0').snapshot.school.m['920005'].cor,1);await pc.login(sv.as('S0')).release('S0');a.equal(pc.school().name,'손님');
+});
+test('A save that lands after signing out is not counted twice at the next sign-in',async()=>{
+ const {sv}=await linked(1),pc=device();const s=pc.login(sv.as('A'));await s.sync();page(pc,x=>{x.gcHit=10;});await s.sync();invite(pc,1);page(pc,x=>{x.gcHit+=20;});
+ let late=null;const cut=pc.login(async()=>{const api=await sv.as('A')();return{...api,async save(...x){const copy=JSON.parse(JSON.stringify(x));late=()=>api.save(...copy);throw Error('CLOUD_UNAVAILABLE');}};});
+ await cut.sync();a.equal((await cut.release('A')).saved,false);let first=true;const back=pc.login(sv.as('A',{save:async()=>{if(first){first=false;await late();}}}));
+ a.equal((await back.sync()).status,'saved');a.equal(pc.school().gcHit,25);a.equal(pc.school().gcSummons,1);a.equal(sv.rows.get('A').snapshot.school.gcHit,25);
+});

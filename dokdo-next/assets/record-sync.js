@@ -181,8 +181,8 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
  /* 올리다 끊겨 도착했는지 모르는 기록이 있으면 기준본을 믿지 않습니다. */
  const sureBase=link=>link?.pending?.length?null:readBase(link);
  /* 따로 둘 자리가 차면 본인 것이 아니라고 답한 것부터, 그다음은 오래된 것부터 비웁니다. 자리가 없다고 멈추면 앞사람 기록이 화면에 남습니다. */
- function keep(list,entry,home){
-  const out=[...list,{id:newId(),at:stamp(),...entry}],spare=e=>e!==out[out.length-1]&&e.id!==home;
+ function keep(list,entry,home,uid=null){
+  const out=[...list,{id:newId(),at:stamp(),...entry}],spare=e=>e!==out[out.length-1]&&e.id!==home&&!(uid&&(e.uid===uid||e.from===uid)); // 지금 로그인하는 사람의 것도 남깁니다.
   while(out.length>ASIDE_LIMIT||JSON.stringify(out).length>ASIDE_SIZE){let i=out.findIndex(e=>spare(e)&&!e.uid&&!e.from);if(i<0)i=out.findIndex(spare);if(i<0)break;out.splice(i,1);}
   return out;
  }
@@ -218,16 +218,16 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
    commit(link.hash?{[LINK]:linkText(link)}:record(link,null));return{link};
   }
   if(!idle())return{wait:true};
-  const unsaved={schoolRaw:local.schoolRaw,gameRaw:local.gameRaw,base:sureBase(link)};
+  const unsaved={schoolRaw:local.schoolRaw,gameRaw:local.gameRaw,base:sureBase(link),pending:link?.pending||[]};
   // 빌려 쓰던 기기라면 원래 주인의 기록은 이미 따로 있습니다. 지금 기록은 저장되지 않은 것만 남깁니다.
-  if(borrowed&&content&&!stored)list=keep(list,theirs?{uid:link.uid,...unsaved}:{uid:null,from:link.uid,...unsaved},link.guest);
+  if(borrowed&&content&&!stored)list=keep(list,theirs?{uid:link.uid,...unsaved}:{uid:null,from:link.uid,...unsaved},link.guest,uid);
   const home=borrowed?list.find(e=>e.id===link.guest):null;
   if(home?.link?.uid===uid){ // 원래 주인이 로그인했습니다. 그 기록부터 제자리에 돌려놓습니다.
    await writeDevice(local,home,{...record(home.link,home.base),[ASIDE]:asideText(list.filter(e=>e!==home))});
    return{again:true};
   }
   let guest=borrowed?link.guest:'';
-  if(!borrowed&&content){list=keep(list,{uid:null,link:link?{...link,open:theirs}:null,...unsaved});guest=list[list.length-1].id;}
+  if(!borrowed&&content){list=keep(list,{uid:null,link:link?{...link,open:theirs}:null,...unsaved},null,uid);guest=list[list.length-1].id;}
   const target=remote?remote.snapshot:content?EMPTY:local.snapshot;
   link={uid,revision:remote?.revision||0,hash:digest(target),mark:essence(target),guest,open:true};
   const changes={...record(link,target),[ASIDE]:asideText(list),[ANSWER]:null};
@@ -250,12 +250,14 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
   if(ahead&&link.pending?.length)base=null;
   // 1. 내려받기: 다른 기기가 먼저 저장한 것과, 전에 저장하지 못해 따로 둔 내 기록을 합칩니다.
   const arrived=ahead&&!!link.pending?.includes(digest(remote.raw)); // 전에 보낸 저장이 도착해 있었습니다.
-  if(arrived)base=remote.raw;
+  if(arrived){base=remote.raw;if(!covers(target,remote.snapshot,now()))target=reconcile(target,remote.snapshot,now());} // 도착한 줄 모르고 초기화했을 수도 있습니다.
   else if(ahead){target=reconcile(target,remote.snapshot,now(),base);base=remote.snapshot;}
   for(const e of waiting)target=reconcile(target,parse(e),now(),e.base||null);
   if(ahead||shrunk||waiting.length){
    if(ahead)link={...link,revision:remote.revision,hash:digest(base),mark:essence(base),pending:[]};
-   const changes={...(ahead?record(link,base):{}),...(waiting.length?{[ASIDE]:asideText(list.filter(e=>e.uid!==uid))}:{})};
+   // 따로 둔 기록에도 도착했는지 모르는 저장이 딸려 있을 수 있습니다. 뒤늦게 도착해도 두 번 세지 않게 이어받습니다.
+   link={...link,pending:union(link.pending,waiting.flatMap(e=>e.pending||[]))};
+   const changes={...(ahead?record(link,base):{[LINK]:linkText(link)}),...(waiting.length?{[ASIDE]:asideText(list.filter(e=>e.uid!==uid))}:{})};
    if(digest(target)!==digest(local.snapshot)){
     if(!idle())return set({status:'waiting'});
     await writeDevice(local,toRaw(target,local),changes);local=R.capture(storage);
@@ -314,7 +316,7 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
    const local=R.capture(storage),saved=!hasContent(local.snapshot)||!!link.mark&&essence(local.snapshot)===link.mark;
    if(link.guest===undefined){commit({[LINK]:linkText({...link,open:false})});return false;}
    let list=readAside(storage);const home=list.find(e=>e.id===link.guest);list=list.filter(e=>e!==home);
-   if(!saved)list=keep(list,{uid,schoolRaw:local.schoolRaw,gameRaw:local.gameRaw,base:sureBase(link)},link.guest);
+   if(!saved)list=keep(list,{uid,schoolRaw:local.schoolRaw,gameRaw:local.gameRaw,base:sureBase(link),pending:link.pending||[]},link.guest);
    await writeDevice(local,home||{schoolRaw:null,gameRaw:null},{...record(home?.link?{...home.link,open:false}:null,home?.base||null),[ASIDE]:asideText(list)},true);
    return{back:!!home,saved};
   });

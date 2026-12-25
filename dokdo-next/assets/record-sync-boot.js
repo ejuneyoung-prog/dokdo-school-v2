@@ -10,9 +10,9 @@
  const idle=()=>left()||!d.querySelector('dialog[open]:not(.record-sync-ask)')&&(d.getElementById('view-learn')?.hidden??true);
  let held=null,due=null;
  /* 새로 읽기가 거듭되지 않게 1분에 세 번까지만 합니다. 주소에 놀이가 적혀 있으면 지웁니다. 남겨 두면 새 판이 저절로 시작돼 도전권을 씁니다. */
- function reload(noted){
-  if(navigator.onLine===false){due={noted};return;} // 끊긴 채 새로 읽으면 화면이 사라집니다. 이어지면 합니다.
-  try{const old=JSON.parse(sessionStorage.getItem(RELOADS)||'null'),recent=old&&Date.now()-old.at<60000?old:{n:0,at:Date.now()};if(recent.n>=3){due={noted};return;}sessionStorage.setItem(RELOADS,JSON.stringify({n:recent.n+1,at:recent.at}));if(noted)sessionStorage.setItem(NOTE,'1');}catch(e){return;}
+ function reload(noted,force=false){
+  if(navigator.onLine===false){due={noted,force};return;} // 끊긴 채 새로 읽으면 화면이 사라집니다. 이어지면 합니다.
+  try{const old=JSON.parse(sessionStorage.getItem(RELOADS)||'null'),recent=old&&Date.now()-old.at<60000?old:{n:0,at:Date.now()};if(recent.n>=3){due={noted,force};return;}sessionStorage.setItem(RELOADS,JSON.stringify({n:recent.n+1,at:recent.at}));if(noted)sessionStorage.setItem(NOTE,'1');}catch(e){return;}
   try{const u=new URL(location.href);for(const k of ['game','play'])u.searchParams.delete(k);history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}
   location.reload();
  }
@@ -20,11 +20,11 @@
   const free=idle();
   if(!free&&!held&&navigator.locks?.request){const mark={};mark.wait=new Promise(done=>{mark.free=done;});held=mark;mark.gone=navigator.locks.request(BUSY,{mode:'shared'},()=>mark.wait).catch(()=>{});}
   if(free&&held){const mark=held;held=null;mark.free();return mark.gone;}
-  if(free&&due){const {noted}=due;due=null;reload(noted);}
+  if(due&&(free||due.force)){const {noted,force}=due;due=null;reload(noted,force);} // 로그아웃한 사람의 화면은 수업 중이라도 남기지 않습니다.
   return Promise.resolve();
  }
  setInterval(settle,400);settle();
- addEventListener('storage',e=>{if(e.key!==DEVICE||!e.newValue)return;let force=false;try{force=JSON.parse(e.newValue).force===true;}catch(x){}if(force)reload(false);else{due={noted:false};settle();}});
+ addEventListener('storage',e=>{if(e.key!==DEVICE||!e.newValue)return;let force=false;try{force=JSON.parse(e.newValue).force===true;}catch(x){}if(force)reload(false,true);else{due={noted:false};settle();}});
  globalThis.DokdoRecordSyncBoot={idle,settle,reload};
  let member=false;try{member=!!JSON.parse(localStorage.getItem('dokdo-account-session-v2')||'null')?.user?.id;}catch(e){}
  if(!member){
