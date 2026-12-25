@@ -21,7 +21,7 @@ function fixture(options={}){
   async updateUser(data){call('updateUser',data);return {data:{user:USER},error:options.updateError||null};}
  };
  const sdk={createClient(url,key,settings){factoryCalls++;call('createClient',{url,key,settings});return {auth};}};
- const changes=[];const c=createController({updatePassword:async(token,password)=>{call('updateUser',{password,token});if(options.updateError)throw options.updateError;return USER;},config:options.config===undefined?CONFIG:options.config,sdk:options.missingSdk?null:sdk,currentUrl:options.url||URL_NOW,onChange:s=>changes.push(s)});
+ const changes=[];const c=createController({beforeSignOut:options.beforeSignOut||null,updatePassword:async(token,password)=>{call('updateUser',{password,token});if(options.updateError)throw options.updateError;return USER;},config:options.config===undefined?CONFIG:options.config,sdk:options.missingSdk?null:sdk,currentUrl:options.url||URL_NOW,onChange:s=>changes.push(s)});
  return {c,sdk,calls,changes,emit:(event,s)=>{session=s;verified=s?.user||null;listener(event,s);},factoryCalls:()=>factoryCalls};
 }
 test('Unconnected preparation never creates a client, enables fields or simulates login',async()=>{
@@ -168,4 +168,8 @@ test('The vendored fixed SDK and license match the recorded hashes and HTML inte
  const bytes=fs.readFileSync(path.join(__dirname,'../assets/vendor/supabase-2.118.0.js')),sri='sha384-'+crypto.createHash('sha384').update(bytes).digest('base64');a.equal(meta.script_integrity,sri);a.ok(fs.readFileSync(path.join(__dirname,'../account.html'),'utf8').includes('integrity="'+sri+'"'));
 });
 
+test('Signing out hands the device record back first, keeps its message, and never waits on a broken record store',async()=>{
+ const order=[],f=fixture({session:SESSION,beforeSignOut:async id=>{order.push(id);return true;}});await f.c.init();a.equal(await f.c.signOut(),true);await flush();a.deepEqual(order,[USER.id]);a.match(f.c.getState().message,/원래 있던 기록/);
+ const g=fixture({session:SESSION,beforeSignOut:async()=>{throw Error('storage');}});await g.c.init();a.equal(await g.c.signOut(),true);a.equal(g.c.getState().user,null);
+});
 test('Private record UI initialization failure cannot stop the existing login controller',async()=>{const f=bindFixture({recordsUI:{mount(){throw Object.assign(Error('storage blocked'),{name:'SecurityError'});}}});await flush();a.equal(f.c.getState().ready,true);a.equal(f.nodes['record-local-error'].hidden,false);f.nodes['account-email'].value=USER.email;f.nodes['account-password'].value='fictional-password';await f.nodes['account-form'].onsubmit({preventDefault(){}});a.deepEqual(f.assigned,['games.html']);});

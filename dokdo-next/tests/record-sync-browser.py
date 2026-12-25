@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""로그인하면 기록이 저절로 이어지는지, 남의 기록이 섞이지 않는지 실제 브라우저로 봅니다.
+
+계정 서버는 이 시험 안에 만든 가짜입니다. 운영 서버로 가는 요청은 모두 가로채고,
+site-config의 운영 주소는 비웁니다. usage: python tests/record-sync-browser.py [chromium|webkit]"""
+import base64, functools, http.server, json, os, re, sys, threading, time
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+engine = sys.argv[1] if len(sys.argv) > 1 else 'chromium'
+SHOTS = os.environ.get('SHOT_DIR')
+HOST = 'https://cqlvhrodebmhxbrhlmzu.supabase.co'
+SCHOOL, GAME = 'dokdo-korea-school-cinematic-v1', 'dokdo-island-play-v1'
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+base = f'http://127.0.0.1:{server.server_port}'
+rows, calls = {}, []
+ENABLED = True
+
+
+def jwt(uid):
+    part = lambda x: base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip('=')
+    return '.'.join([part({'alg': 'HS256', 'typ': 'JWT'}), part({'sub': uid, 'exp': int(time.time()) + 3600}), 'c2ln'])
+
+
+def user(uid):
+    return {'id': uid, 'aud': 'authenticated', 'email': uid + '@example.com', 'app_metadata': {'provider': 'email'}, 'user_metadata': {}, 'created_at': '2026-01-01T00:00:00Z'}
+
+
+def cloud(r):
+    """가짜 계정 서버. 토큰의 주인에게 자기 행만 보여 주고, 차례가 어긋난 저장은 거절합니다."""
+    req, url = r.request, r.request.url
+    head = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'}
+    say = lambda body, status=200: r.fulfill(status=status, headers=head, body=json.dumps(body), content_type='application/json')
+    if req.method == 'OPTIONS':
+        return r.fulfill(status=204, headers={**head, 'access-control-allow-headers': req.headers.get('access-control-request-headers', '*')})
+    path = url[len(HOST):]
+    calls.append(req.method + ' ' + path.split('?')[0])
+    if path.startswith('/auth/v1/token'):
+        uid = json.loads(req.post_data)['email'].split('@')[0]
+        return say({'access_token': jwt(uid), 'token_type': 'bearer', 'expires_in': 3600, 'expires_at': int(time.time()) + 3600, 'refresh_token': 'r-' + uid, 'user': user(uid)})
+    token = req.headers.get('authorization', '').replace('Bearer ', '')
+    try:
+        uid = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=='))['sub']
+    except Exception:
+        return say({'message': 'no token'}, 401)
+    if path.startswith('/auth/v1/user'):
+        return say(user(uid))
+    if path.startswith('/auth/v1/logout'):
+        return r.fulfill(status=204, headers=head)
+    if path.startswith('/rest/v1/dokdo_private_records'):
+        assert f'user_id=eq.{uid}' in url, url
+        return say([rows[uid]] if uid in rows else [])
+    if path.startswith('/rest/v1/rpc/dokdo_save_private_record'):
+        body = json.loads(req.post_data)
+        if body['p_expected'] != rows.get(uid, {}).get('revision', 0):
+            return say({'code': '40001', 'message': 'Record conflict'}, 409)
+        rows[uid] = {'revision': body['p_expected'] + 1, 'updated_at': '2026-12-25T00:00:00Z', 'snapshot': body['p_snapshot']}
+        return say([{'revision': rows[uid]['revision'], 'updated_at': rows[uid]['updated_at']}])
+    return say({'message': 'unexpected'}, 404)
+
+
+def device(browser, **options):
+    context = browser.new_context(**options)
+    outside = []
+
+    def route(r):
+        url = r.request.url
+        if url.endswith('/assets/site-config.js'):
+            text = (ROOT / 'assets/site-config.js').read_text(encoding='utf-8')
+            text = re.sub(r"apiUrl:'[^']*'", "apiUrl:''", text)
+            return r.fulfill(status=200, body=re.sub(r"gaId:'[^']*'", "gaId:''", text), content_type='text/javascript')
+        if url.endswith('/assets/account-config.js'):
+            text = (ROOT / 'assets/account-config.js').read_text(encoding='utf-8')
+            text = text.replace('https://dokdo-school-v2.vercel.app/dokdo-next/account.html', base + '/account.html')
+            if ENABLED:
+                text = text.replace('privateRecordsEnabled:false', 'privateRecordsEnabled:true')
+            return r.fulfill(status=200, body=text, content_type='text/javascript')
+        if url.startswith((base, 'data:', 'blob:')):
+            return r.continue_()
+        if url.startswith(HOST):
+            return cloud(r)
+        outside.append(url)
+        return r.abort()
+
+    context.route('**/*', route)
+    page = context.new_page()
+    page.errors = []
+    page.on('pageerror', lambda e: page.errors.append(str(e)))
+    page.on('console', lambda m: page.errors.append(m.text) if 'Content Security Policy' in m.text else None)
+    return page
+
+
+def wait(page, script, seconds=12):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if page.evaluate(script):
+                return
+        except Exception:
+            pass  # 새로 읽는 중
+        page.wait_for_timeout(120)
+    raise AssertionError('timeout: ' + script)
+
+
+def shot(page, name):
+    if SHOTS:
+        page.screenshot(path=f'{SHOTS}/{name}.png')
+
+
+def study(page, name, count, start=0, age='20+'):
+    """실제 화면의 저장 함수로 이름과 풀이를 남깁니다."""
+    if not page.url.startswith(base + '/?') and page.url != base + '/':
+        page.goto(base + '/')
+    page.evaluate("""async ([name,count,start,age])=>{localStorage.setItem('dokdo-device-age-v1',age);const M=DokdoAppModel;
+      await DokdoApp.mutate(s=>{if(name)s.name=name;if(!s.learningProfile)M.selectProfile(s,age,false);for(const q of DokdoCourseData.questions.slice(start,start+count))M.answer(s,M.Course.getQuestion(q.id),true);});}""", [name, count, start, age])
+
+
+def login(page, uid):
+    page.goto(base + '/account.html')
+    expect(page.locator('#account-fields')).to_be_enabled()
+    page.fill('#account-email', uid + '@example.com')
+    page.fill('#account-password', 'fictional-password')
+    page.click('#account-submit')
+    page.wait_for_url(base + '/')
+
+
+state = lambda page: page.evaluate(f"JSON.parse(localStorage.getItem('{SCHOOL}')||'null')")
+solved = lambda s: sum(1 for r in (s or {}).get('m', {}).values() if r.get('cor'))
+SAVED = 'window.DokdoRecordSyncUI?.saved===true'
+RESUME = "window.dispatchEvent(new Event('online'))"
+PHONE = {'viewport': {'width': 390, 'height': 844}, 'has_touch': True}
+
+try:
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch(**({'executable_path': os.environ['CHROMIUM_EXECUTABLE']} if engine == 'chromium' and os.environ.get('CHROMIUM_EXECUTABLE') else {}))
+
+        # 1. 집 컴퓨터: 쓰던 기록이 있으면 한 번만 묻고 계정에 담는다
+        home = device(browser)
+        study(home, '가람', 6)
+        home.wait_for_timeout(600)
+        assert not calls and not home.evaluate("!!document.querySelector('script[src*=supabase]')"), calls
+        print('ok a guest loads and sends nothing extra')
+        login(home, 'garam')
+        expect(home.locator('.record-sync-ask')).to_be_visible()
+        expect(home.locator('.record-sync-facts')).to_contain_text('가람')
+        assert not rows
+        shot(home, 'ask-pc')
+        home.get_by_role('button', name='네, 제 기록이에요').click()
+        wait(home, SAVED)
+        assert rows['garam']['snapshot']['school']['name'] == '가람' and solved(rows['garam']['snapshot']['school']) == 6
+        expect(home.locator('#v3-home-note')).to_have_text('기록은 내 계정에 저장돼요.')
+        home.reload()
+        wait(home, SAVED)
+        assert home.locator('.record-sync-ask').count() == 0
+        print('ok the owner is asked once and the record goes to the account')
+
+        # 2. 휴대폰: 로그인만 하면 저절로 이어진다
+        phone = device(browser, **PHONE)
+        login(phone, 'garam')
+        wait(phone, SAVED)
+        assert state(phone)['name'] == '가람' and solved(state(phone)) == 6 and phone.evaluate('DokdoApp.state.name') == '가람'
+        expect(phone.locator('.record-sync-note')).to_be_visible()
+        assert phone.locator('.record-sync-ask').count() == 0
+        shot(phone, 'continued-phone')
+        print('ok a new device continues by itself after signing in')
+
+        # 3. 두 기기에서 따로 공부해도 둘 다 남는다. 놀이터에서도 같다
+        study(phone, '', 3, 6)
+        phone.evaluate(RESUME)
+        wait(phone, SAVED)
+        study(home, '', 2, 12)
+        home.evaluate(RESUME)
+        wait(home, f"Object.values(JSON.parse(localStorage.getItem('{SCHOOL}')).m).filter(r=>r.cor).length===11&&{SAVED}")
+        assert home.evaluate('!DokdoApp.store.blocked')
+        phone.goto(base + '/games.html')
+        wait(phone, SAVED)
+        assert solved(state(phone)) == 11, solved(state(phone))
+        phone.evaluate(f"""()=>{{const G=DokdoGames,s=G.validate(JSON.parse(localStorage.getItem('{GAME}')||JSON.stringify(G.fresh())));s.xp+=40;localStorage.setItem('{GAME}',JSON.stringify(s));{RESUME}}}""")
+        wait(phone, SAVED)
+        for _ in range(50):
+            if (rows['garam']['snapshot']['game'] or {}).get('xp') == 40:
+                break
+            phone.wait_for_timeout(100)
+        assert rows['garam']['snapshot']['game']['xp'] == 40
+        print('ok learning on two devices and the playground island are combined')
+
+        # 4. 수업 중에는 바꾸지 않는다
+        home.locator('#v3-enter-learn').click()
+        home.evaluate("document.getElementById('view-learn').hidden=false")
+        before = home.evaluate(f"localStorage.getItem('{GAME}')")
+        home.evaluate(RESUME)
+        home.wait_for_timeout(900)
+        assert home.evaluate(f"localStorage.getItem('{GAME}')") == before
+        print('ok nothing changes under a learner in the middle of a lesson')
+
+        # 5. 학교 컴퓨터: 남의 기록은 계정에 섞이지 않고, 로그아웃하면 제자리로 돌아온다
+        school = device(browser)
+        study(school, '누군가', 4, 40)
+        original = school.evaluate(f"localStorage.getItem('{SCHOOL}')")
+        login(school, 'garam')
+        expect(school.locator('.record-sync-ask')).to_be_visible()
+        school.get_by_role('button', name='나중에 정할게요').click()
+        school.wait_for_timeout(500)
+        assert school.evaluate(f"localStorage.getItem('{SCHOOL}')") == original and rows['garam']['snapshot']['school']['name'] == '가람'
+        school.reload()
+        school.get_by_role('button', name='아니요, 다른 사람 기록이에요').click()
+        wait(school, SAVED + "&&DokdoApp.state.name==='가람'")
+        assert solved(rows['garam']['snapshot']['school']) == 11
+        school.goto(base + '/account.html')
+        expect(school.locator('#record-cloud-status')).to_contain_text('저절로 저장되고 있어요', timeout=8000)
+        shot(school, 'account-pc')
+        school.click('#account-signout')
+        expect(school.locator('#account-status')).to_contain_text('원래 있던 기록으로', timeout=9000)
+        assert school.evaluate(f"localStorage.getItem('{SCHOOL}')") == original
+        print('ok someone else’s record on a shared computer is untouched')
+
+        # 로그아웃 단추 없이 계정이 풀리면, 그 뒤의 기록을 앞사람 것으로 여기지 않는다
+        loose = device(browser)
+        login(loose, 'garam')
+        wait(loose, SAVED)
+        loose.evaluate("localStorage.removeItem('dokdo-account-session-v2')")
+        study(loose, '', 1, 60)
+        loose.reload()
+        login(loose, 'garam')
+        expect(loose.locator('.record-sync-ask')).to_be_visible()
+        assert solved(rows['garam']['snapshot']['school']) == 11
+        print('ok play after a lost sign-in is asked about, not claimed')
+
+        # 6. 만 14세 미만으로 고른 기기에서는 기록이 오가지 않는다
+        child = device(browser)
+        login(child, 'nara')
+        study(child, '', 2, 0, '8-9')
+        child.reload()
+        count = len([c for c in calls if '/rest/' in c])
+        child.evaluate(RESUME)
+        child.wait_for_timeout(900)
+        assert 'nara' not in rows and len([c for c in calls if '/rest/' in c]) == count
+        print('ok a device set to under 14 keeps its record to itself')
+
+        # 7. 기능을 꺼 두면 로그인해도 저장 도구를 불러오지 않는다
+        ENABLED = False
+        off = device(browser)
+        study(off, '가람', 2)
+        login(off, 'garam')
+        off.wait_for_timeout(900)
+        assert not off.evaluate("!!window.DokdoRecordSyncUI||!!document.querySelector('script[src*=record-sync-ui]')")
+        off.goto(base + '/account.html')
+        expect(off.locator('#signed-in')).to_be_visible()
+        assert off.locator('#record-cloud').is_hidden() and '준비 중' in off.locator('#account-scope').inner_text()
+        print('ok switched off, nothing changes for anyone')
+
+        for page in (home, phone, school, loose, child, off):
+            assert not page.errors, page.errors
+        browser.close()
+    print('record sync ok')
+finally:
+    server.shutdown()
