@@ -71,7 +71,7 @@
    await locks.request('lock:'+key,{mode:'exclusive'},()=>{const raw=storage.getItem(key);if(!raw)return;const saved=JSON.parse(raw);if(saved.access_token!==session.access_token)return;if(session.user?.id&&storage.getItem(accepted)===session.user.id)clearAccepted();storage.removeItem(key);if(storage.getItem(key)!==null)throw Error('Session cleanup unavailable');});
   }};
  }
- function createController({config,sdk,currentUrl,onChange=()=>{},defer=fn=>setTimeout(fn,0),navigate=()=>{},onAccount=()=>{},consumeCallback=()=>{},cleanup=null,updatePassword=null,recordAge=null}){
+ function createController({config,sdk,currentUrl,onChange=()=>{},defer=fn=>setTimeout(fn,0),navigate=()=>{},onAccount=()=>{},consumeCallback=()=>{},cleanup=null,updatePassword=null,recordAge=null,beforeSignOut=null}){
   const settings=validateConfig(config,currentUrl);let url;try{url=new URL(currentUrl);}catch(e){url=new URL('https://invalid.example/');}
   const recoveryHint=url.searchParams.get('flow')==='recovery'||new URLSearchParams(url.hash.slice(1)).get('type')==='recovery';
   const fragment=new URLSearchParams(url.hash.slice(1));
@@ -227,7 +227,10 @@
   async function signOut(){
    if(disposed||!state.ready||state.busy||!state.user)return false;
    state.busy=true;notice('로그아웃하고 있어요.');
-   try{if(secure)await cleanup?.forget(state.user.id);const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;userOut();recoveryWanted=false;state.mode='login';notice('로그아웃했습니다. 이 기기의 학습·게임 기록은 남아 있습니다.');return true;}
+   // 기록 정리가 늦거나 실패해도 로그아웃은 막지 않습니다.
+   let returned=false,limit;try{if(beforeSignOut)returned=await Promise.race([beforeSignOut(state.user.id),new Promise(done=>{limit=setTimeout(()=>done(false),10000);})]);}catch(e){}finally{clearTimeout(limit);}
+   try{if(secure)await cleanup?.forget(state.user.id);const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;if(pendingEvent?.event==='SIGNED_OUT')pendingEvent=null; // 방금 우리가 낸 로그아웃입니다. 다시 처리하면 안내문이 덮입니다.
+    userOut();recoveryWanted=false;state.mode='login';notice(!returned?'로그아웃했습니다. 이 기기의 학습·게임 기록은 남아 있습니다.':!returned.saved?'로그아웃했어요. 아직 저장하지 못한 내 기록은 이 기기에 따로 두었어요. 다시 로그인하면 이어져요.':returned.back?'로그아웃했어요. 이 기기에 원래 있던 기록으로 돌려놓았어요.':'로그아웃했어요. 내 기록은 계정에 있어요. 다시 로그인하면 이어져요.');return true;}
    catch(e){notice('로그아웃하지 못했습니다. 다시 눌러 주세요.',true);return false;}
    finally{state.busy=false;emit();drain();}
   }
@@ -261,7 +264,7 @@
   let cleanup;try{cleanup=sessionCleanup(root.localStorage,root.navigator.locks);}catch(e){cleanup={prepare(){throw Error('Session storage unavailable');}};}
   const AGE_KEY='dokdo-age-14-confirmed-at',session=()=>{try{return root.sessionStorage||null;}catch(e){return null;}};
   const recordAge=async token=>{const store=session(),at=store?.getItem(AGE_KEY);if(!at)return;await ageRecordTransport(root.DOKDO_AUTH_CONFIG,root.fetch?.bind(root))(token,at);store.removeItem(AGE_KEY);};
-  const controller=createController({recordAge,updatePassword:passwordTransport(root.DOKDO_AUTH_CONFIG,root.fetch?.bind(root)),config:root.DOKDO_AUTH_CONFIG,sdk:root.supabase,currentUrl:root.location.href,onChange:view,cleanup,navigate:url=>root.location.assign(url),consumeCallback:()=>{const safe=new URL(root.location.href);safe.search='';safe.hash='';safe.searchParams.set('next',returnPath(root.location.href));root.history?.replaceState(null,'',safe.href);},onAccount:(user,client)=>{if(user)records?.connect(user,client);else records?.invalidate();}});
+  const controller=createController({recordAge,beforeSignOut:id=>records?.release?.(id),updatePassword:passwordTransport(root.DOKDO_AUTH_CONFIG,root.fetch?.bind(root)),config:root.DOKDO_AUTH_CONFIG,sdk:root.supabase,currentUrl:root.location.href,onChange:view,cleanup,navigate:url=>root.location.assign(url),consumeCallback:()=>{const safe=new URL(root.location.href);safe.search='';safe.hash='';safe.searchParams.set('next',returnPath(root.location.href));root.history?.replaceState(null,'',safe.href);},onAccount:(user,client)=>{if(user)records?.connect(user,client);else records?.invalidate();}});
   const adult=()=>{if($('age-14').checked){try{session()?.setItem(AGE_KEY,new Date().toISOString());}catch(e){}return true;}$('age-14').focus();$('account-status').textContent='만 14세 이상인지 먼저 확인해 주세요.';return false;};
   if($('google-signin'))$('google-signin').onclick=()=>adult()&&controller.signInGoogle();
   if($('age-14'))$('age-14').onchange=()=>view(controller.getState());

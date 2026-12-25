@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const G=require('../assets/games-core.js'),P=require('../assets/garden-progress.js'),R=require('../assets/personal-records.js');
+const G=require('../assets/games-core.js'),P=require('../assets/garden-progress.js'),R=require('../assets/personal-records.js'),S=require('../assets/record-sync.js');
 test('questions and running grow different decorations without changing scores or stored gifts',()=>{
  const s=G.fresh(),before=JSON.stringify(s);a.equal(P.plan(s,47).flowers,47);a.equal(P.plan(s,47).grass,0);a.equal(JSON.stringify(s),before);
  s.growth.runnerScore=840;s.growth.quizFlowers=3;const p=P.plan(s,2);a.equal(p.flowers,3);a.equal(p.grass,42);a.equal(p.next,'meadow');
@@ -13,7 +13,7 @@ test('both meadows fill before new collections and the final star needs earned G
 });
 test('garden counters survive private backup projection and cannot be rolled back over earned growth',()=>{
  const s=G.fresh();s.growth.quizFlowers=17;s.growth.runnerScore=1820;
- const snapshot={version:1,school:null,game:s};const projected=R.project(snapshot);a.equal(projected.game.growth.quizFlowers,17);a.equal(projected.game.growth.runnerScore,1820);const older=structuredClone(snapshot);older.game.growth.quizFlowers=16;a.throws(()=>R.protects(older,snapshot),/RECORD_CONFLICT/);older.game.growth.quizFlowers=17;older.game.growth.runnerScore=1800;a.throws(()=>R.protects(older,snapshot),/RECORD_CONFLICT/);
+ const snapshot={version:1,school:null,game:s};const projected=R.project(snapshot);a.equal(projected.game.growth.quizFlowers,17);a.equal(projected.game.growth.runnerScore,1820);const older=structuredClone(snapshot);older.game.growth.quizFlowers=16;older.game.growth.runnerScore=1800;for(const pair of [[older,snapshot],[snapshot,older]]){const kept=S.reconcile(...pair).game.growth;a.equal(kept.quizFlowers,17);a.equal(kept.runnerScore,1820);}
 });
 test('legacy flower quantities agree in the progress caption, card, accessible name and artwork',()=>{
  const s=G.fresh();s.xp=880;delete s.growth.gardenVersion;delete s.growth.gardenLegacy;G.validate(s);a.equal(P.plan(s).flowers,G.population({...s,equipped:['flag','flower']},'flower'));
