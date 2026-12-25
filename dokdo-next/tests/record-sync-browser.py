@@ -122,6 +122,20 @@ def shot(page, name):
         page.screenshot(path=f'{SHOTS}/{name}.png')
 
 
+def pin(page, script, held, seconds=12):
+    """창이 새로 읽히면 시험이 넣어 둔 상태가 사라집니다. 넣은 뒤 잠깐 지나도 남아 있을 때까지 다시 넣습니다."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            page.evaluate(script)
+            page.wait_for_timeout(700)
+            if page.evaluate(held):
+                return
+        except Exception:
+            pass  # 새로 읽는 중
+    raise AssertionError('시험 상태가 자리 잡지 않았다: ' + held)
+
+
 def study(page, name, count, start=0, age='20+'):
     """실제 화면의 저장 함수로 이름과 풀이를 남깁니다."""
     if not page.url.startswith(base + '/?') and page.url != base + '/':
@@ -283,9 +297,10 @@ try:
         bag.goto(base + '/account.html')
         home2 = window(bag.context)
         home2.goto(base + '/')
-        wait(home2, "DokdoApp.state?.name==='소라'")
-        home2.evaluate("document.getElementById('view-learn').hidden=false")
-        home2.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false})")
+        wait(home2, "DokdoApp.state?.name==='소라'&&" + SAVED)
+        # 계정 화면의 저장이 늦게 끝나면 이 창이 한 번 새로 읽힌다. 그러면 넣어 둔 상태가 사라지므로 자리 잡을 때까지 다시 넣는다.
+        pin(home2, "document.getElementById('view-learn').hidden=false;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false})",
+            "!document.getElementById('view-learn').hidden&&!navigator.onLine&&DokdoApp.state?.name==='소라'")
         bag.click('#account-signout')
         expect(bag.locator('#account-status')).to_contain_text('내 기록은 계정에 있어요', timeout=11000)
         home2.wait_for_timeout(900)
