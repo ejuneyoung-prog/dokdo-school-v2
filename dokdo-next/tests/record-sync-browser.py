@@ -107,10 +107,18 @@ def window(context):
 
 def wait(page, script, seconds=12):
     end = time.time() + seconds
+    # 저장이 끝난 직후 창이 한 번 새로 읽힐 수 있습니다. 저장을 기다릴 때는 같은 창에서 잠깐 뒤에도 그대로인지까지 봅니다.
+    steady = 'DokdoRecordSyncUI' in script
     while time.time() < end:
         try:
             if page.evaluate(script):
-                return
+                if not steady:
+                    return
+                born = page.evaluate('performance.timeOrigin')
+                page.wait_for_timeout(900)
+                if page.evaluate('performance.timeOrigin') == born and page.evaluate(script):
+                    return
+                continue
         except Exception:
             pass  # 새로 읽는 중
         page.wait_for_timeout(120)
