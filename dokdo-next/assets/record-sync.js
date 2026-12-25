@@ -12,7 +12,7 @@
  if(node)module.exports=api;else root.DokdoRecordSync=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(M,G,R){
 'use strict';
-const LINK='dokdo-account-link-v1',BASE='dokdo-account-base-v1',ASIDE='dokdo-private-aside-v1',DEVICE='dokdo-account-device-v1',LOCK='dokdo-account-sync',BUSY='dokdo-page-busy',ASIDE_LIMIT=12;
+const LINK='dokdo-account-link-v1',BASE='dokdo-account-base-v1',ASIDE='dokdo-private-aside-v1',DEVICE='dokdo-account-device-v1',ANSWER='dokdo-account-answer-v1',LOCK='dokdo-account-sync',BUSY='dokdo-page-busy',ASIDE_LIMIT=20,ASIDE_SIZE=2500000;
 const EMPTY={version:1,school:null,game:null},DAY=86400000,C=M.Core;
 const clone=x=>JSON.parse(JSON.stringify(x)),union=(a,b)=>Array.from(new Set([...(a||[]),...(b||[])])),max=(a,b)=>Math.max(a||0,b||0),equal=(a,b)=>R.encode(a??null)===R.encode(b??null);
 /* 같은지 비교할 때만 쓰는 짧은 지문입니다. 암호가 아닙니다. */
@@ -128,6 +128,8 @@ function reconcile(first,second,now=Date.now(),base=null){
  };
  try{return R.validate({version:1,school:join(a.school,b.school,o.school,coversSchool,mergeSchool),game:join(a.game,b.game,o.game,coversGame,mergeGame)});}catch(e){throw Error('RECORD_CONFLICT');}
 }
+/* a가 b에서 이어진 기록인지 봅니다. 초기화했거나 옛 백업으로 바꾼 기록이면 아닙니다. */
+function covers(a,b,now){return(!b.school||!!a.school&&coversSchool(a.school,b.school,now))&&(!b.game||!!a.game&&coversGame(a.game,b.game,now));}
 /* 시계가 앞선 기기가 올린 날짜를 바로잡습니다. 서버가 저장한 때보다 하루 넘게 뒤인 날짜는 있을 수 없으므로, 저장한 날로 고칩니다.
  * 그대로 두면 다른 기기까지 도전권과 연속일이 며칠씩 멈춥니다. */
 function settle(snapshot,savedAt){
@@ -150,8 +152,8 @@ function settle(snapshot,savedAt){
 /* cloud()는 서버가 확인한 사용자에게 묶인 {uid, read(), revision(), save(expected,snapshot)}를 돌려줍니다.
  * uid가 달라지면 그 회차를 버립니다. */
 function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=>Date.now(),onState=()=>{}}){
- let state={status:'starting'},cache=null,synced=null,stopped=false;
- const set=next=>{state=next;if(!stopped)onState(next);return next;};
+ let state={status:'starting'},cache=null,synced=null,stopped=false,touched=false; // touched: 이 기기의 기록을 바꿨는데 아직 화면에 알리지 않았습니다.
+ const set=next=>{if(touched)next={...next,wrote:true};state=next;if(!stopped)onState(next);return next;};
  const raws=()=>storage.getItem(M.KEY)+'\n'+storage.getItem(G.KEY),stamp=()=>new Date(now()).toISOString(),newId=()=>now().toString(36)+Math.random().toString(36).slice(2,8);
  const exclusive=run=>locks.request(LOCK,run);
  function put(key,value){if(value===null)storage.removeItem(key);else storage.setItem(key,value);if(storage.getItem(key)!==value)throw Error('WRITE_FAILED');}
@@ -169,6 +171,7 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
    if(storage.getItem(M.KEY)!==before.schoolRaw||storage.getItem(G.KEY)!==before.gameRaw||!force&&!idle())throw Error('DEVICE_BUSY');
    put(R.BACKUP,JSON.stringify({version:1,at:stamp(),schoolRaw:before.schoolRaw,gameRaw:before.gameRaw}));
    commit({[M.KEY]:schoolRaw,[G.KEY]:gameRaw,...changes});
+   if(!force)touched=true;
    try{storage.setItem(DEVICE,JSON.stringify({id:newId(),force}));}catch(e){} // 다른 창에 새로 읽으라고 알립니다.
   }));
   return force?write():locks.request(BUSY,{ifAvailable:true},lock=>{if(!lock)throw Error('DEVICE_BUSY');return write();});
@@ -176,8 +179,15 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
  const parse=e=>R.validate({version:1,school:e.schoolRaw===null?null:JSON.parse(e.schoolRaw),game:e.gameRaw===null?null:JSON.parse(e.gameRaw)});
  function readBase(link){try{const base=JSON.parse(storage.getItem(BASE));return base&&link?.hash&&digest(base)===link.hash?base:null;}catch(e){return null;}}
  /* 올리다 끊겨 도착했는지 모르는 기록이 있으면 기준본을 믿지 않습니다. */
- const sureBase=link=>link?.pending?null:readBase(link);
- const keep=(list,entry)=>{if(list.length>=ASIDE_LIMIT)throw Error('ASIDE_FULL');return[...list,{id:newId(),at:stamp(),...entry}];};
+ const sureBase=link=>link?.pending?.length?null:readBase(link);
+ /* 따로 둘 자리가 차면 본인 것이 아니라고 답한 것부터, 그다음은 오래된 것부터 비웁니다. 자리가 없다고 멈추면 앞사람 기록이 화면에 남습니다. */
+ function keep(list,entry,home){
+  const out=[...list,{id:newId(),at:stamp(),...entry}],spare=e=>e!==out[out.length-1]&&e.id!==home;
+  while(out.length>ASIDE_LIMIT||JSON.stringify(out).length>ASIDE_SIZE){let i=out.findIndex(e=>spare(e)&&!e.uid&&!e.from);if(i<0)i=out.findIndex(spare);if(i<0)break;out.splice(i,1);}
+  return out;
+ }
+ /* 다른 창의 수업이 끝나기를 기다리는 동안 답을 기억합니다. 그사이 기록이 바뀌면 다시 묻습니다. */
+ function remembered(uid,mark){try{const v=JSON.parse(storage.getItem(ANSWER));return v?.uid===uid&&v.mark===mark?v.answer:undefined;}catch(e){return undefined;}}
  function toRaw(snapshot,local){
   const school=snapshot.school?clone(snapshot.school):null;
   // 복구 번호는 계정에 올리지 않으므로 이 기기의 값을 그대로 둡니다.
@@ -194,11 +204,15 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
  /* 이 기기를 지금 로그인한 사람의 것으로 맞춥니다. 끝나면 {link}, 물어야 하면 {ask}, 기다려야 하면 {wait}입니다. */
  async function own(uid,remote,answer){
   const local=R.capture(storage),content=hasContent(local.snapshot);let link=readLink(storage),list=readAside(storage);
-  if(link&&link.uid===uid&&link.revision>0&&!remote){link={...link,open:false,revision:0,hash:'',mark:'',pending:''};commit(record(link,null));} // 계정 기록이 지워졌습니다. 다시 올리기 전에 새로 묻습니다.
+  if(link&&link.uid===uid&&link.revision>0&&!remote){link={...link,open:false,revision:0,hash:'',mark:'',pending:[]};commit(record(link,null));} // 계정 기록이 지워졌습니다. 다시 올리기 전에 새로 묻습니다.
   const stored=!!link&&!!link.mark&&essence(local.snapshot)===link.mark; // 이룬 것이 모두 link.uid의 계정에 저장된 상태
   if(link&&link.uid===uid&&(link.open||stored)){if(!link.open){link={...link,open:true};commit({[LINK]:linkText(link)});}return{link};}
   const theirs=!!link&&link.open&&!stored,unknown=content&&!stored&&!theirs,borrowed=link?.guest!==undefined;
-  if(unknown&&answer!=='mine'&&answer!=='other')return{ask:R.summary(local.snapshot)};
+  if(unknown){
+   const mark=essence(local.snapshot);if(answer!=='mine'&&answer!=='other')answer=remembered(uid,mark);
+   if(!answer)return{ask:R.summary(local.snapshot)};
+   if(answer==='other')commit({[ANSWER]:JSON.stringify({uid,mark,answer})});
+  }
   if(unknown&&answer==='mine'){
    link=link?.uid===uid?{...link,open:true}:{uid,revision:0,hash:'',mark:'',open:true,...(borrowed?{guest:link.guest}:{})};
    commit(link.hash?{[LINK]:linkText(link)}:record(link,null));return{link};
@@ -206,7 +220,7 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
   if(!idle())return{wait:true};
   const unsaved={schoolRaw:local.schoolRaw,gameRaw:local.gameRaw,base:sureBase(link)};
   // 빌려 쓰던 기기라면 원래 주인의 기록은 이미 따로 있습니다. 지금 기록은 저장되지 않은 것만 남깁니다.
-  if(borrowed&&content&&!stored)list=keep(list,theirs?{uid:link.uid,...unsaved}:{uid:null,from:link.uid,...unsaved});
+  if(borrowed&&content&&!stored)list=keep(list,theirs?{uid:link.uid,...unsaved}:{uid:null,from:link.uid,...unsaved},link.guest);
   const home=borrowed?list.find(e=>e.id===link.guest):null;
   if(home?.link?.uid===uid){ // 원래 주인이 로그인했습니다. 그 기록부터 제자리에 돌려놓습니다.
    await writeDevice(local,home,{...record(home.link,home.base),[ASIDE]:asideText(list.filter(e=>e!==home))});
@@ -216,54 +230,70 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
   if(!borrowed&&content){list=keep(list,{uid:null,link:link?{...link,open:theirs}:null,...unsaved});guest=list[list.length-1].id;}
   const target=remote?remote.snapshot:content?EMPTY:local.snapshot;
   link={uid,revision:remote?.revision||0,hash:digest(target),mark:essence(target),guest,open:true};
-  const changes={...record(link,target),[ASIDE]:asideText(list)};
+  const changes={...record(link,target),[ASIDE]:asideText(list),[ANSWER]:null};
   if(digest(target)===digest(local.snapshot)){commit(changes);return{link};}
   await writeDevice(local,toRaw(target,null),changes);return{link,wrote:true};
  }
  /* 저장소에 적힌 주인을 다시 확인합니다. 바꾸기가 끝나지 않았거나 그사이 로그인이 풀렸으면 아무것도 올리지 않습니다. */
  const attached=uid=>{const link=readLink(storage);if(!link||link.uid!==uid||!link.open)throw Error('DEVICE_BUSY');};
  async function step(answer){
-  if(isChild())return set({status:'child'});
+  if(isChild())return stay();
   const api=await cloud();if(!api?.uid)return set({status:'signed-out'});
-  const uid=api.uid,remote=await readCloud(api);let wrote=false,mine;
-  do{mine=await own(uid,remote,answer);wrote=wrote||!!mine.wrote||!!mine.again;}while(mine.again);
-  if(mine.ask)return set({status:'ask',summary:mine.ask,wrote});
-  if(mine.wait)return set({status:'waiting',wrote});
-  attached(uid);let link=mine.link,local=R.capture(storage),base=sureBase(link),target=local.snapshot;
-  const list=readAside(storage),waiting=list.filter(e=>e.uid===uid),ahead=!!remote&&remote.revision!==link.revision;
+  const uid=api.uid,remote=await readCloud(api);let mine;
+  do mine=await own(uid,remote,answer);while(mine.again);
+  if(mine.ask)return set({status:'ask',summary:mine.ask});
+  if(mine.wait)return set({status:'waiting'});
+  attached(uid);let link=mine.link,local=R.capture(storage),base=readBase(link),target=local.snapshot;
+  const list=readAside(storage),waiting=list.filter(e=>e.uid===uid),ahead=!!remote&&(remote.revision!==link.revision||!base);
+  // 초기화했거나 옛 백업으로 줄어든 기록은 올리지 않습니다. 마지막으로 맞춘 성취를 되살린 뒤에 잇습니다.
+  const shrunk=!!base&&!covers(target,base,now());if(shrunk)target=reconcile(target,base,now());
+  if(ahead&&link.pending?.length)base=null;
   // 1. 내려받기: 다른 기기가 먼저 저장한 것과, 전에 저장하지 못해 따로 둔 내 기록을 합칩니다.
-  const arrived=ahead&&!!link.pending&&digest(remote.raw)===link.pending; // 전에 보낸 저장이 도착해 있었습니다.
+  const arrived=ahead&&!!link.pending?.includes(digest(remote.raw)); // 전에 보낸 저장이 도착해 있었습니다.
   if(arrived)base=remote.raw;
   else if(ahead){target=reconcile(target,remote.snapshot,now(),base);base=remote.snapshot;}
   for(const e of waiting)target=reconcile(target,parse(e),now(),e.base||null);
-  if(ahead||waiting.length){
-   if(ahead)link={...link,revision:remote.revision,hash:digest(base),mark:essence(base),pending:''};
+  if(ahead||shrunk||waiting.length){
+   if(ahead)link={...link,revision:remote.revision,hash:digest(base),mark:essence(base),pending:[]};
    const changes={...(ahead?record(link,base):{}),...(waiting.length?{[ASIDE]:asideText(list.filter(e=>e.uid!==uid))}:{})};
    if(digest(target)!==digest(local.snapshot)){
-    if(!idle())return set({status:'waiting',wrote});
-    await writeDevice(local,toRaw(target,local),changes);wrote=true;local=R.capture(storage);
+    if(!idle())return set({status:'waiting'});
+    await writeDevice(local,toRaw(target,local),changes);local=R.capture(storage);
    }else commit(changes);
   }
   // 2. 올리기: 이 기기에서 새로 바뀐 것이 있을 때만 보냅니다.
   const hash=digest(local.snapshot);let updatedAt=remote?.updatedAt||null;
   if(hasContent(local.snapshot)&&(!remote||hash!==link.hash)){
-   attached(uid);link={...link,pending:hash};commit({[LINK]:linkText(link)});
-   let row;try{row=await api.save(remote?.revision||0,local.snapshot);}catch(e){if(e.message==='CLOUD_CONFLICT')commit({[LINK]:linkText({...link,pending:''})});throw e;}
+   attached(uid);const unsure=link.pending||[];link={...link,pending:union(unsure,[hash]).slice(-20)};commit({[LINK]:linkText(link)});
+   let row;try{row=await api.save(remote?.revision||0,local.snapshot);}catch(e){if(e.message==='CLOUD_CONFLICT')commit({[LINK]:linkText({...link,pending:unsure})});throw e;}
    if(!row||row.revision!==(remote?.revision||0)+1)throw Error('SAVE_UNCONFIRMED');
    updatedAt=row.updated_at;cache={uid,revision:row.revision,raw:local.snapshot,snapshot:local.snapshot,updatedAt};
-   link={...link,revision:row.revision,hash,mark:essence(local.snapshot),pending:''};commit(record(link,local.snapshot));
+   link={...link,revision:row.revision,hash,mark:essence(local.snapshot),pending:[]};commit(record(link,local.snapshot));
   }
   synced=local.schoolRaw+'\n'+local.gameRaw;
   const claim=readAside(storage).find(e=>!e.uid&&e.from===uid);
-  return set({status:'saved',wrote,updatedAt,summary:R.summary(local.snapshot),...(claim?{claim:R.summary(parse(claim))}:{})});
+  return set({status:'saved',wrote:false,updatedAt,summary:R.summary(local.snapshot),...(claim?{claim:R.summary(parse(claim))}:{})});
  }
- const failure=e=>({status:e.message==='RECORD_CONFLICT'||e.message==='ASIDE_FULL'?'conflict':e.message==='DEVICE_BUSY'?'waiting':'error'});
+ /* 만 14세 미만으로 고른 기기입니다. 기록을 보내지도 받지도 않고, 로그아웃할 때 이 기기에 따로 둔 본인 기록만 제자리에 놓습니다. */
+ async function stay(){
+  let uid=null;if(readAside(storage).some(e=>e.uid))try{uid=(await cloud())?.uid;}catch(e){}
+  const wants=()=>readAside(storage).filter(e=>e.uid===uid);if(!uid||!wants().length)return set({status:'child'});
+  if(!idle())return set({status:'child'});
+  let mine;do mine=await own(uid,{revision:0,snapshot:EMPTY},'other');while(mine.again);
+  if(mine.link){
+   attached(uid);const local=R.capture(storage);let target=local.snapshot;for(const e of wants())target=reconcile(target,parse(e),now(),e.base||null);
+   await writeDevice(local,toRaw(target,local),{[ASIDE]:asideText(readAside(storage).filter(e=>e.uid!==uid))});
+  }
+  return set({status:'child'});
+ }
+ const failure=e=>({status:e.message==='RECORD_CONFLICT'?'conflict':e.message==='DEVICE_BUSY'?'waiting':'error'});
  async function sync(answer){
   if(stopped)return state;if(!locks?.request)return set({status:'unsupported'});
+  const report=r=>{touched=false;return r;};
   return exclusive(async()=>{
-   for(let attempt=0;;attempt++)try{return await step(answer);}catch(e){
+   for(let attempt=0;;attempt++)try{return report(await step(answer));}catch(e){
     cache=null;if(e.message==='CLOUD_CONFLICT'&&attempt<2)continue; // 다른 기기가 먼저 저장했습니다. 새로 읽고 다시 맞춥니다.
-    return set(failure(e));
+    return report(set(failure(e)));
    }
   });
  }
@@ -284,7 +314,7 @@ function createSync({storage,locks,cloud,isChild=()=>false,idle=()=>true,now=()=
    const local=R.capture(storage),saved=!hasContent(local.snapshot)||!!link.mark&&essence(local.snapshot)===link.mark;
    if(link.guest===undefined){commit({[LINK]:linkText({...link,open:false})});return false;}
    let list=readAside(storage);const home=list.find(e=>e.id===link.guest);list=list.filter(e=>e!==home);
-   if(!saved)list=keep(list,{uid,schoolRaw:local.schoolRaw,gameRaw:local.gameRaw,base:sureBase(link)});
+   if(!saved)list=keep(list,{uid,schoolRaw:local.schoolRaw,gameRaw:local.gameRaw,base:sureBase(link)},link.guest);
    await writeDevice(local,home||{schoolRaw:null,gameRaw:null},{...record(home?.link?{...home.link,open:false}:null,home?.base||null),[ASIDE]:asideText(list)},true);
    return{back:!!home,saved};
   });
@@ -310,5 +340,5 @@ function cloudFor({auth,accepted,transportFor,patience=()=>8000}){
    async save(expected,snapshot){const r=await api.rpc('dokdo_save_private_record',{p_expected:expected,p_snapshot:snapshot});if(r.error)throw Error(['40001','23505'].includes(r.error.code)?'CLOUD_CONFLICT':'CLOUD_UNAVAILABLE');return Array.isArray(r.data)?r.data[0]:r.data;}};
  };
 }
-return {LINK,BASE,ASIDE,DEVICE,BUSY,ASIDE_LIMIT,digest,essence,hasContent,reconcile,settle,readLink,readAside,createSync,cloudFor};
+return {LINK,BASE,ASIDE,DEVICE,ANSWER,BUSY,ASIDE_LIMIT,digest,essence,hasContent,reconcile,settle,readLink,readAside,createSync,cloudFor};
 });

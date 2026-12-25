@@ -291,6 +291,23 @@ try:
         assert '소라' not in home2.locator('body').inner_text()
         print('ok a borrowed phone keeps no name in any window after signing out')
 
+        # 두고 간 수업 창: 답은 한 번만 묻고, 2분 넘게 가려져 있으면 다음 사람에게 자리를 내준다
+        shared = device(browser)
+        study(shared, '손님', 1, 90)
+        shared.evaluate("document.getElementById('view-learn').hidden=false")
+        shared.wait_for_timeout(600)
+        nextone = window(shared.context)
+        login(nextone, 'sora')
+        nextone.get_by_role('button', name='아니요, 다른 사람 기록이에요').click()
+        expect(nextone.locator('.record-sync-note')).to_contain_text('다른 창에서', timeout=6000)
+        nextone.wait_for_timeout(4600)
+        assert nextone.locator('.record-sync-ask').count() == 0 and shared.evaluate('DokdoApp.state.name') == '손님'
+        shared.evaluate("""()=>{const real=Date.now;Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
+          Date.now=()=>real()-130000;document.dispatchEvent(new Event('visibilitychange'));Date.now=real;}""")
+        wait(nextone, "DokdoApp.state?.name==='소라'&&" + SAVED, 15)
+        wait(shared, "DokdoApp.state?.name==='소라'&&!DokdoApp.store.blocked")
+        print('ok an abandoned lesson window gives way, and the question is asked once')
+
         # 놀이가 적힌 주소로 들어온 뒤 새로 읽어도 새 판이 시작되지 않는다
         play = device(browser)
         login(play, 'sora')
@@ -351,7 +368,7 @@ try:
         assert off.locator('#record-cloud').is_hidden() and '준비 중' in off.locator('#account-scope').inner_text()
         print('ok switched off, nothing changes for anyone')
 
-        for page in (home, phone, school, loose, desk, side, bag, home2, play, fresh, first, child, off):
+        for page in (home, phone, school, loose, desk, side, bag, home2, shared, nextone, play, fresh, first, child, off):
             assert not page.errors, page.errors
         browser.close()
     print('record sync ok')

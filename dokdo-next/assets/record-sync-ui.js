@@ -30,7 +30,7 @@ function ask(summary,claim=false){
  });
 }
 function start({client,onState=()=>{},onDevice=()=>{},idle=()=>true,delay=0}){
- const S=root.DokdoRecordSync,config=root.DOKDO_AUTH_CONFIG,P=root.DokdoPrivacy;let sync=null,asking=false,declined=false,timer=0,again=0,last=0,deadline=0;
+ const S=root.DokdoRecordSync,config=root.DOKDO_AUTH_CONFIG,P=root.DokdoPrivacy;let sync=null,asking=false,declined=false,timer=0,again=0,last=0,deadline=0,told=false;
  // 평소에는 요청마다 8초, 로그아웃할 때는 모두 합쳐 6초까지만 기다립니다.
  const boot=root.DokdoRecordSyncBoot,patience=()=>deadline?Math.max(1,deadline-Date.now()):8000;
  const cleanup=root.DokdoAccount.sessionCleanup(root.localStorage,root.navigator.locks);
@@ -40,7 +40,10 @@ function start({client,onState=()=>{},onDevice=()=>{},idle=()=>true,delay=0}){
  async function run(answer){
   if(asking)return;last=Date.now();await boot?.settle();const r=await sync.sync(answer);
   if(r.wrote){onDevice();return;}
-  clearTimeout(again);if(r.status==='waiting')again=setTimeout(go,4000);
+  clearTimeout(again);if(r.status==='waiting'){
+   again=setTimeout(go,4000);
+   if(boot&&idle()&&!told){told=true;note(say(['다른 창에서 하던 수업이나 놀이를 닫으면 내 기록으로 이어져요.','Close the lesson or game in the other window to continue with your record.']));}
+  }
   const question=r.status==='ask'?r.summary:r.claim;if(!question||declined||!idle())return;
   asking=true;const said=await ask(question,r.status!=='ask');asking=false;
   if(!said){declined=true;return;}

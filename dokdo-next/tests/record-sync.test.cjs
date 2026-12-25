@@ -256,3 +256,43 @@ test('Random spending on three devices neither refunds nor loses an invitation, 
  }
  NOW=start;
 });
+/* 재검수(2026-12-25)에서 찾은 문제들입니다. */
+const failing=(sv,uid,code='CLOUD_UNAVAILABLE',times=99)=>{let n=0;return sv.as(uid,{save:async()=>{if(n++<times)throw Error(code);}});};
+test('A device that was reset or rolled back never overwrites the account with less',async()=>{
+ for(const empty of [()=>JSON.stringify(M.fresh(NOW)),null]){
+  const {sv,ds:[pc],ss:[one]}=await linked(1);for(const id of [920005,920009])pc.learn(id);page(pc,s=>{s.gcHit=12;});pc.play(80);await one.sync();const rev=sv.rows.get('A').revision;
+  if(empty)pc.storage.setItem(M.KEY,empty());else pc.storage.removeItem(M.KEY);pc.storage.removeItem(G.KEY);if(empty)pc.learn(920013);
+  const r=await pc.login(sv.as('A')).sync();a.equal(r.status,'saved');a.equal(r.wrote,true);const v=sv.rows.get('A').snapshot;for(const id of ['920001','920005','920009'])a.equal(v.school.m[id].cor,1);
+  a.equal(v.game.xp,80);a.equal(v.school.name,'가람');a.equal(v.school.gcHit,12);if(empty){a.equal(v.school.m['920013'].cor,1);a.ok(sv.rows.get('A').revision>rev);}a.deepEqual(pc.view(),v);
+ }
+});
+test('The page is told to read again even when the save after a merge fails',async()=>{
+ for(const [code,times,status] of [['CLOUD_UNAVAILABLE',99,'error'],['CLOUD_CONFLICT',1,'saved']]){
+  const {sv,ds:[pc,ph],ss:[one,two]}=await linked();ph.learn(920005);await two.sync();pc.learn(920009);const s=pc.login(failing(sv,'A',code,times)),r=await s.sync();
+  a.equal(r.status,status);a.equal(r.wrote,true);a.equal(pc.school().m['920005'].cor,1);a.ok(!(await s.sync()).wrote,'한 번만 알린다');
+ }
+});
+test('A child’s record on a shared device comes back at the next sign-in without being sent',async()=>{
+ for(const guest of [false,true]){
+  const sv=server(),pc=device();if(guest){pc.name('손님');pc.learn(920013);}const s=pc.login(sv.as('K'));await s.sync('other');pc.child=true;page(pc,x=>{x.name='어린이';});pc.learn(920001);pc.learn(920005);await s.sync();
+  a.deepEqual(await s.release('K'),{back:guest,saved:false});a.equal(pc.school()?.name,guest?'손님':undefined);sv.log.length=0;
+  const again=pc.login(sv.as('K')),r=await again.sync();a.equal(r.status,'child');a.equal(r.wrote,true);a.equal(pc.school().name,'어린이');a.equal(pc.school().m['920005'].cor,1);a.equal(pc.school().m['920013'],undefined);a.ok(!(await again.sync()).wrote);
+  await again.release('K');a.equal(pc.school()?.name,guest?'손님':undefined);a.deepEqual(sv.log,[]);a.equal(sv.rows.size,0);
+ }
+});
+test('An answer given while another window is busy is remembered until it can be carried out',async()=>{
+ const {sv}=await linked(1),pc=device();pc.name('손님');pc.learn(920005);pc.lock.held.add(S.BUSY);
+ a.equal((await pc.login(sv.as('A')).sync('other')).status,'waiting');a.equal((await pc.login(sv.as('A')).sync()).status,'waiting','다시 묻지 않는다');
+ pc.learn(920009);a.equal((await pc.login(sv.as('A')).sync()).status,'ask','그사이 바뀌었으면 다시 묻는다');a.equal((await pc.login(sv.as('B')).sync()).status,'ask','다른 사람의 답을 쓰지 않는다');
+ pc.lock.held.delete(S.BUSY);a.equal((await pc.login(sv.as('A')).sync('other')).status,'saved');a.equal(pc.school().name,'가람');a.equal(pc.storage.getItem(S.ANSWER),null);
+});
+test('A full shelf never locks the computer and never drops the guest’s own record',async()=>{
+ const sv=server(),pc=device();pc.name('손님');pc.learn(920001);
+ for(let i=0;i<S.ASIDE_LIMIT+5;i++){const u='S'+i,s=pc.login(failing(sv,u));a.notEqual((await s.sync('other')).status,'conflict');pc.learn(920005);await s.sync();a.equal((await s.release(u)).back,true);a.equal(pc.school().name,'손님');}
+ a.equal(aside(pc).length,S.ASIDE_LIMIT);a.equal(aside(pc).at(-1).uid,'S'+(S.ASIDE_LIMIT+4));
+});
+test('A save that lands late, just before the retry, is not counted twice',async()=>{
+ const {sv,ds:[pc],ss:[one]}=await linked(1);page(pc,s=>{s.gcHit=10;});await one.sync();invite(pc,1);page(pc,s=>{s.gcHit+=20;});let late=null,n=0;
+ const s=pc.login(async()=>{const api=await sv.as('A')();return{...api,async save(...x){n++;if(n===1){const copy=JSON.parse(JSON.stringify(x));late=()=>api.save(...copy);throw Error('CLOUD_UNAVAILABLE');}if(n===2)await late();return api.save(...x);}};});
+ a.equal((await s.sync()).status,'error');a.equal((await s.sync()).status,'saved');a.equal(pc.school().gcHit,25);a.equal(pc.school().gcSummons,1);a.equal(sv.rows.get('A').snapshot.school.gcHit,25);
+});
