@@ -267,6 +267,13 @@ body.school-v3{--body:GmarketSans,"Apple SD Gothic Neo","Malgun Gothic",sans-ser
 .school-v3 .v3-entry-welcome h1{font-size:clamp(1.875rem,4.2vw,2.75rem);line-height:1.3;margin-bottom:8px;word-break:keep-all}
 .v3-first-class{display:block;width:100%;max-width:420px;margin:18px auto 0;padding:18px 16px;border:0;border-bottom:5px solid #2c6433;border-radius:16px;background:#3f7c40;color:#fff;font:700 1.375rem/1.4 var(--heading);text-align:center;cursor:pointer}
 .v3-first-class:active{transform:translateY(1px)}
+.guest-limit{max-width:420px;margin:12px auto 0;padding:14px 16px;border:2px solid #e3b98f;border-radius:16px;background:#fff6ea;color:#4a3320;text-align:left;word-break:keep-all}
+.guest-limit[hidden]{display:none}
+.guest-limit strong{display:block;font:700 1.0625rem/1.4 var(--heading)}
+.guest-limit ul{margin:6px 0 10px;padding-left:20px;font-size:1rem;line-height:1.6}
+.guest-limit button{display:block;width:100%;min-height:46px;padding:10px 12px;border:2px solid #8c452e;border-radius:12px;background:#fff;color:#8c452e;font:700 1rem/1.4 var(--heading);cursor:pointer}
+.guest-limit button:focus-visible{outline:3px solid #2c6433;outline-offset:3px}
+.school-v3 .guest-limit p{margin:8px 0 0;font-size:.875rem;line-height:1.5;color:#6b4c33}
 .v3-first-class:focus-visible{outline:3px solid #2c6433;outline-offset:3px}
 .school-v3 .v3-entry .v3-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:560px;margin:20px auto 12px}
 .school-v3 .v3-entry .v3-choice{padding:10px 6px 12px;border-width:2px 2px 4px;border-radius:14px;gap:0}
