@@ -230,7 +230,7 @@
    // 기록 정리가 늦거나 실패해도 로그아웃은 막지 않습니다.
    let returned=false,limit;try{if(beforeSignOut)returned=await Promise.race([beforeSignOut(state.user.id),new Promise(done=>{limit=setTimeout(()=>done(false),10000);})]);}catch(e){}finally{clearTimeout(limit);}
    try{if(secure)await cleanup?.forget(state.user.id);const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;if(pendingEvent?.event==='SIGNED_OUT')pendingEvent=null; // 방금 우리가 낸 로그아웃입니다. 다시 처리하면 안내문이 덮입니다.
-    userOut();recoveryWanted=false;state.mode='login';notice(returned===true?'로그아웃했어요. 이 기기에 원래 있던 기록으로 돌려놓았어요.':'로그아웃했습니다. 이 기기의 학습·게임 기록은 남아 있습니다.');return true;}
+    userOut();recoveryWanted=false;state.mode='login';notice(!returned?'로그아웃했습니다. 이 기기의 학습·게임 기록은 남아 있습니다.':!returned.saved?'로그아웃했어요. 아직 저장하지 못한 내 기록은 이 기기에 따로 두었어요. 다시 로그인하면 이어져요.':returned.back?'로그아웃했어요. 이 기기에 원래 있던 기록으로 돌려놓았어요.':'로그아웃했어요. 내 기록은 계정에 있어요. 다시 로그인하면 이어져요.');return true;}
    catch(e){notice('로그아웃하지 못했습니다. 다시 눌러 주세요.',true);return false;}
    finally{state.busy=false;emit();drain();}
   }

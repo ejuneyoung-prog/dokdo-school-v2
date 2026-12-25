@@ -1270,6 +1270,8 @@ $('import-file').onchange=async event=>{
 };
 wire('reset-record','onclick',async()=>{
  if(!getS()||busy)return;
+ // 계정과 이어진 동안에는 지워도 계정 기록이 다시 내려옵니다. 지워졌다고 알리면 거짓말이 됩니다.
+ if(window.DokdoRecordSyncUI?.saved){alert(tr('로그인한 동안에는 계정 기록이 다시 이어져서 초기화되지 않아요. 먼저 로그아웃해 주세요. 계정에 저장된 기록은 그대로 남아요.','While you are signed in, your account record would come straight back. Please sign out first. The record in your account stays as it is.'));return;}
  if(!confirm(tr('이 기기의 모든 기록을 지우고 빈 상태로 시작합니다. 직전 기록은 이 브라우저에 한 번 더 보관되지만, 화면에서는 되돌릴 수 없습니다. 백업 파일을 저장해 두셨나요?','This clears everything on this device and starts empty. The previous record is kept once more in this browser, but it cannot be restored from the screen. Have you saved a backup file?')))return;
  busy=true;
  try{

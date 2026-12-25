@@ -36,6 +36,8 @@ const dictionary={
  "취소": "Cancel",
  "기기 기록을 읽지 못했어요. 원본을 지우지 말고 기록 복구를 확인해 주세요.": "Device records could not be read. Keep the originals and check record recovery.",
 
+ "로그아웃했어요. 아직 저장하지 못한 내 기록은 이 기기에 따로 두었어요. 다시 로그인하면 이어져요.": "You are signed out. Progress we could not save is set aside on this device. Sign in again to continue.",
+ "로그아웃했어요. 내 기록은 계정에 있어요. 다시 로그인하면 이어져요.": "You are signed out. Your record is in your account. Sign in again to continue.",
  "로그아웃했어요. 이 기기에 원래 있던 기록으로 돌려놓았어요.": "You are signed out. The record that was on this device before is back.",
  "카카오 로그인": "Log in with Kakao",
  "카카오 계정으로 간편하게 시작해요.": "Get started with your Kakao account.",

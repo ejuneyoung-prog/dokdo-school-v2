@@ -169,7 +169,7 @@ test('The vendored fixed SDK and license match the recorded hashes and HTML inte
 });
 
 test('Signing out hands the device record back first, keeps its message, and never waits on a broken record store',async()=>{
- const order=[],f=fixture({session:SESSION,beforeSignOut:async id=>{order.push(id);return true;}});await f.c.init();a.equal(await f.c.signOut(),true);await flush();a.deepEqual(order,[USER.id]);a.match(f.c.getState().message,/원래 있던 기록/);
+ const order=[],f=fixture({session:SESSION,beforeSignOut:async id=>{order.push(id);return{back:true,saved:true};}});await f.c.init();a.equal(await f.c.signOut(),true);await flush();a.deepEqual(order,[USER.id]);a.match(f.c.getState().message,/원래 있던 기록/);
  const g=fixture({session:SESSION,beforeSignOut:async()=>{throw Error('storage');}});await g.c.init();a.equal(await g.c.signOut(),true);a.equal(g.c.getState().user,null);
 });
 test('Private record UI initialization failure cannot stop the existing login controller',async()=>{const f=bindFixture({recordsUI:{mount(){throw Object.assign(Error('storage blocked'),{name:'SecurityError'});}}});await flush();a.equal(f.c.getState().ready,true);a.equal(f.nodes['record-local-error'].hidden,false);f.nodes['account-email'].value=USER.email;f.nodes['account-password'].value='fictional-password';await f.nodes['account-form'].onsubmit({preventDefault(){}});a.deepEqual(f.assigned,['games.html']);});

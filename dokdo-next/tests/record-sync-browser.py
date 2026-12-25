@@ -22,7 +22,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}'
-rows, calls = {}, []
+rows, calls, asked = {}, [], []
 ENABLED = True
 
 
@@ -52,6 +52,8 @@ def cloud(r):
         uid = json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=='))['sub']
     except Exception:
         return say({'message': 'no token'}, 401)
+    if path.startswith('/rest/'):
+        asked.append(uid)
     if path.startswith('/auth/v1/user'):
         return say(user(uid))
     if path.startswith('/auth/v1/logout'):
@@ -92,6 +94,10 @@ def device(browser, **options):
         return r.abort()
 
     context.route('**/*', route)
+    return window(context)
+
+
+def window(context):
     page = context.new_page()
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append(str(e)))
@@ -235,15 +241,102 @@ try:
         assert solved(rows['garam']['snapshot']['school']) == 11
         print('ok play after a lost sign-in is asked about, not claimed')
 
+        # 창을 여러 개 열어 두었을 때: 수업을 끊지 않고, 로그아웃하면 다른 창에도 이름이 남지 않는다
+        desk, bag = device(browser), device(browser, **PHONE)
+        study(desk, '소라', 3)
+        login(desk, 'sora')
+        desk.get_by_role('button', name='네, 제 기록이에요').click()
+        wait(desk, SAVED)
+        login(bag, 'sora')
+        wait(bag, SAVED)
+        desk.evaluate("document.getElementById('view-learn').hidden=false")
+        desk.wait_for_timeout(600)
+        study(bag, '', 2, 20)
+        bag.evaluate(RESUME)
+        wait(bag, SAVED)
+        for _ in range(50):
+            if solved(rows['sora']['snapshot']['school']) == 5:
+                break
+            bag.wait_for_timeout(100)
+        side = window(desk.context)
+        side.goto(base + '/account.html')
+        expect(side.locator('#record-cloud-status')).to_contain_text('지금 하던 것을 마치면', timeout=8000)
+        assert solved(state(desk)) == 3 and not desk.evaluate('DokdoApp.store.blocked')
+        desk.evaluate("DokdoApp.mutate(s=>DokdoAppModel.answer(s,DokdoAppModel.Course.getQuestion(DokdoCourseData.questions[50].id),true))")
+        assert solved(state(desk)) == 4, '수업 중 답이 저장된다'
+        desk.evaluate("document.getElementById('view-learn').hidden=true")
+        wait(side, f"Object.values(JSON.parse(localStorage.getItem('{SCHOOL}')).m).filter(r=>r.cor).length===6", 15)
+        wait(desk, "Object.values(DokdoApp.state.m).filter(r=>r.cor).length===6&&!DokdoApp.store.blocked")
+        print('ok another window waits for the lesson, then both windows agree')
+        wait(desk, SAVED)
+        said = []
+        desk.once('dialog', lambda d: (said.append(d.message), d.accept()))
+        desk.evaluate("document.getElementById('reset-record').click()")
+        desk.wait_for_timeout(300)
+        assert '먼저 로그아웃' in said[0] and solved(state(desk)) == 6
+        print('ok a reset that could not hold says so instead')
+        side.click('#account-signout')
+        expect(side.locator('#account-status')).to_contain_text('로그아웃했', timeout=11000)
+        wait(desk, "document.readyState==='complete'&&!DokdoApp.store.blocked")
+        print('ok signing out leaves no stuck window')
+        side.goto(base + '/')
+        bag.goto(base + '/account.html')
+        home2 = window(bag.context)
+        home2.goto(base + '/')
+        wait(home2, "DokdoApp.state?.name==='소라'")
+        home2.evaluate("document.getElementById('view-learn').hidden=false")
+        bag.click('#account-signout')
+        expect(bag.locator('#account-status')).to_contain_text('내 기록은 계정에 있어요', timeout=11000)
+        wait(home2, "document.readyState==='complete'&&!DokdoApp.state?.name&&!DokdoApp.store.blocked")
+        assert '소라' not in home2.locator('body').inner_text()
+        print('ok a borrowed phone keeps no name in any window after signing out')
+
+        # 놀이가 적힌 주소로 들어온 뒤 새로 읽어도 새 판이 시작되지 않는다
+        play = device(browser)
+        login(play, 'sora')
+        wait(play, SAVED)
+        play.goto(base + '/games.html?game=runner')
+        expect(play.locator('#player-dialog')).to_be_visible()
+        play.wait_for_timeout(500)
+        play.evaluate("document.getElementById('player-dialog').close()")
+        used = play.evaluate(f"JSON.parse(localStorage.getItem('{GAME}')).used")
+        study_row = rows['sora']
+        fresh = device(browser)
+        login(fresh, 'sora')
+        wait(fresh, SAVED)
+        study(fresh, '', 1, 70)
+        fresh.evaluate(RESUME)
+        for _ in range(60):
+            if rows['sora']['revision'] > study_row['revision'] and solved(rows['sora']['snapshot']['school']) == 7:
+                break
+            fresh.wait_for_timeout(100)
+        play.evaluate(RESUME)
+        wait(play, f"!location.search&&document.readyState==='complete'&&Object.values(JSON.parse(localStorage.getItem('{SCHOOL}')).m).filter(r=>r.cor).length===7", 15)
+        play.wait_for_timeout(500)
+        assert play.evaluate(f"JSON.parse(localStorage.getItem('{GAME}')).used") == used and not play.locator('#player-dialog').is_visible()
+        print('ok continuing never starts a game or spends a ticket')
+
+        # 계정 화면이 먼저 기록을 가져와도 이 기기의 나이대를 대신 고르지 않는다
+        first = device(browser)
+        first.goto(base + '/account.html')
+        for key in play.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('dokdo-account')&&!/link|base|device/.test(k))"):
+            first.evaluate("([k,v])=>localStorage.setItem(k,v)", [key, play.evaluate("k=>localStorage.getItem(k)", key)])
+        first.reload()
+        wait(first, f"JSON.parse(localStorage.getItem('{SCHOOL}')||'null')?.name==='소라'")
+        first.goto(base + '/')
+        wait(first, "DokdoApp.state?.name==='소라'")
+        assert first.evaluate('DokdoPrivacy.deviceAge()') == ''
+        print('ok the account never chooses an age for the device')
+
         # 6. 만 14세 미만으로 고른 기기에서는 기록이 오가지 않는다
         child = device(browser)
         login(child, 'nara')
         study(child, '', 2, 0, '8-9')
         child.reload()
-        count = len([c for c in calls if '/rest/' in c])
+        count = asked.count('nara')
         child.evaluate(RESUME)
         child.wait_for_timeout(900)
-        assert 'nara' not in rows and len([c for c in calls if '/rest/' in c]) == count
+        assert 'nara' not in rows and asked.count('nara') == count
         print('ok a device set to under 14 keeps its record to itself')
 
         # 7. 기능을 꺼 두면 로그인해도 저장 도구를 불러오지 않는다
@@ -258,7 +351,7 @@ try:
         assert off.locator('#record-cloud').is_hidden() and '준비 중' in off.locator('#account-scope').inner_text()
         print('ok switched off, nothing changes for anyone')
 
-        for page in (home, phone, school, loose, child, off):
+        for page in (home, phone, school, loose, desk, side, bag, home2, play, fresh, first, child, off):
             assert not page.errors, page.errors
         browser.close()
     print('record sync ok')

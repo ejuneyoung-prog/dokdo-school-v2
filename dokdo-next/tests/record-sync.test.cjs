@@ -1,12 +1,12 @@
 /* 지어낸 계정과 메모리 저장소만 씁니다. 네트워크와 운영 서버에는 접속하지 않습니다. */
 const test=require('node:test'),a=require('node:assert/strict');
 const M=require('../assets/app-model.js'),G=require('../assets/games-core.js'),R=require('../assets/personal-records.js'),S=require('../assets/record-sync.js');
-let NOW=Date.UTC(2026,11,25,3);
-const locks=()=>{const tails=new Map();return{request(name,run){const next=(tails.get(name)||Promise.resolve()).then(run);tails.set(name,next.catch(()=>{}));return next;}};};
+let NOW=Date.UTC(2026,11,25,3),SKEW=0;const DAY=86400000; // SKEW: 시계가 앞선 기기를 흉내 낼 때 서버 시각만 뒤로 둡니다.
+const locks=()=>{const tails=new Map();const held=new Set();return{held,request(name,options,run){if(typeof options==='function')run=options;else if(options.ifAvailable&&held.has(name))return Promise.resolve().then(()=>run(null));const next=(tails.get(name)||Promise.resolve()).then(()=>run({name}));tails.set(name,next.catch(()=>{}));return next;}};};
 function server(){const rows=new Map(),log=[];return{rows,log,as:(uid,hooks={})=>async()=>uid&&({uid,
  async revision(){log.push('revision');return rows.get(uid)?.revision??null;},
  async read(){log.push('read');if(hooks.read)await hooks.read();const r=rows.get(uid);return r?JSON.parse(JSON.stringify(r)):null;},
- async save(expected,snapshot){log.push('save');if(hooks.save)await hooks.save();const r=rows.get(uid);if((r?.revision||0)!==expected)throw Error('CLOUD_CONFLICT');const row={revision:expected+1,updated_at:'2026-12-25T00:00:00Z',snapshot:JSON.parse(JSON.stringify(snapshot))};rows.set(uid,row);return row;}})};}
+ async save(expected,snapshot){log.push('save');if(hooks.save)await hooks.save();const r=rows.get(uid);if((r?.revision||0)!==expected)throw Error('CLOUD_CONFLICT');const row={revision:expected+1,updated_at:new Date(NOW-SKEW).toISOString(),snapshot:JSON.parse(JSON.stringify(snapshot))};rows.set(uid,row);return row;}})};}
 function device(o={}){const storage=o.storage||new M.MemoryStorage(),lock=locks(),d={storage,lock,idle:true,child:false};
  d.login=(cloud)=>S.createSync({storage,locks:o.noLocks?null:lock,cloud,now:()=>NOW,idle:()=>d.idle,isChild:()=>d.child});
  d.school=()=>JSON.parse(storage.getItem(M.KEY)||'null');d.game=()=>JSON.parse(storage.getItem(G.KEY)||'null');
@@ -41,13 +41,13 @@ test('Answering "not mine" keeps the other record aside, and signing out puts it
  const sv=server(),home=device(),pc=device();home.name('가람');home.learn(920001);await home.login(sv.as('A')).sync('mine');
  pc.name('누군가');pc.learn(920005);pc.play(70);const school=pc.storage.getItem(M.KEY),game=pc.storage.getItem(G.KEY),s=pc.login(sv.as('A'));
  a.equal((await s.sync('other')).status,'saved');a.equal(pc.school().name,'가람');a.equal(pc.school().m['920005'],undefined);a.equal(aside(pc)[0].schoolRaw,school);
- pc.learn(920009);await s.sync();a.equal(await s.release('A'),true);
+ pc.learn(920009);await s.sync();a.deepEqual(await s.release('A'),{back:true,saved:true});
  a.equal(pc.storage.getItem(M.KEY),school);a.equal(pc.storage.getItem(G.KEY),game);a.equal(S.readLink(pc.storage),null);a.equal(aside(pc).length,0);
  a.deepEqual(Object.keys(sv.rows.get('A').snapshot.school.m).filter(k=>sv.rows.get('A').snapshot.school.m[k].cor).sort(),['920001','920009']);
 });
 test('Unsaved progress on a borrowed device is kept for its owner when they sign out offline',async()=>{
  const sv=server(),pc=device();pc.learn(920001);const s=pc.login(sv.as('A'));await s.sync('other');pc.learn(920005);
- a.equal(await s.release('A'),true);a.deepEqual(aside(pc).map(e=>e.uid),['A']);a.ok(pc.school().m['920001'].cor);
+ a.deepEqual(await s.release('A'),{back:true,saved:false});a.deepEqual(aside(pc).map(e=>e.uid),['A']);a.ok(pc.school().m['920001'].cor);
  a.equal((await pc.login(sv.as('A')).sync('other')).status,'saved');a.equal(sv.rows.get('A').snapshot.school.m['920005'].cor,1);a.equal(sv.rows.get('A').snapshot.school.m['920001'],undefined);a.deepEqual(aside(pc).map(e=>e.uid),[null]);
 });
 test('The next student on the same computer gets only their own record',async()=>{
@@ -58,7 +58,7 @@ test('The next student on the same computer gets only their own record',async()=
 });
 test('If an account changes without signing out, unsaved progress waits for its owner',async()=>{
  const sv=server(),pc=device();pc.learn(920001);await pc.login(sv.as('A')).sync('mine');pc.learn(920005);
- a.equal((await pc.login(sv.as('B')).sync()).status,'saved');a.equal(pc.school(),null);a.equal(sv.rows.has('B'),false);a.deepEqual(aside(pc).map(e=>e.uid),['A']);
+ a.equal((await pc.login(sv.as('B')).sync()).status,'saved');a.equal(pc.school(),null);a.equal(sv.rows.has('B'),false);a.deepEqual(aside(pc).map(e=>e.link.uid),['A']);
  await pc.login(sv.as('A')).sync();a.equal(pc.school().m['920005'].cor,1);a.equal(sv.rows.get('A').snapshot.school.m['920005'].cor,1);a.equal(aside(pc).length,0);
 });
 test('Play by someone else after signing out is not claimed by the next sign-in',async()=>{
@@ -82,7 +82,7 @@ test('Two devices saving at the same moment both end up in the account',async()=
  const m=sv.rows.get('A').snapshot.school.m;for(const id of ['920001','920005','920009'])a.equal(m[id].cor,1);
 });
 test('A failed connection changes nothing and reports it',async()=>{
- const sv=server(),pc=device();pc.learn(920001);const raw=pc.storage.getItem(M.KEY);for(const hooks of [{read:async()=>{throw Error('PRIVATE_TOKEN');}},{save:async()=>{throw Error('PRIVATE_TOKEN');}}]){const r=await pc.login(sv.as('A',hooks)).sync('mine');a.deepEqual(r,{status:'error'});a.equal(pc.storage.getItem(M.KEY),raw);a.equal(S.readLink(pc.storage),null);}
+ const sv=server(),pc=device();pc.learn(920001);const raw=pc.storage.getItem(M.KEY);for(const hooks of [{read:async()=>{throw Error('PRIVATE_TOKEN');}},{save:async()=>{throw Error('PRIVATE_TOKEN');}}]){const r=await pc.login(sv.as('A',hooks)).sync('mine');a.deepEqual(r,{status:'error'});a.equal(pc.storage.getItem(M.KEY),raw);a.equal(sv.rows.size,0);}
 });
 test('If the device cannot be written, both originals come back',async()=>{
  const sv=server(),one=device();one.learn(920001);one.play(30);await one.login(sv.as('A')).sync('mine');
@@ -143,4 +143,116 @@ test('The loader pins the same SDK hash as the account page and the feature ship
  const fs=require('node:fs'),path=require('node:path'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),sri=/sha384-[A-Za-z0-9+/=]+/;
  a.equal(read('assets/record-sync-boot.js').match(sri)[0],read('account.html').match(sri)[0]);a.match(read('assets/account-config.js'),/privateRecordsEnabled:false/);
  for(const page of ['index.html','games.html'])a.ok(read(page).indexOf('journey.js')<read(page).indexOf('app-model.js')&&read(page).indexOf('account-config.js')<read(page).indexOf('record-sync-boot.js'),page);
+});
+/* 아래는 독립 검수(2026-12-25)에서 찾은 문제들입니다. */
+const page=(d,f)=>{const s=M.ensure(d.school()||M.fresh(NOW),NOW);f(s);M.validate(s);d.storage.setItem(M.KEY,JSON.stringify(s));};
+const linked=async(n=2)=>{const sv=server(),ds=Array.from({length:n},()=>device());ds[0].name('가람');ds[0].learn(920001);const ss=ds.map(d=>d.login(sv.as('A')));await ss[0].sync('mine');for(const s of ss.slice(1))await s.sync();return{sv,ds,ss};};
+const invite=(d,n)=>page(d,s=>{s.gangchiVisits=[];M.Core.invite(s,NOW,n);});
+const run=(d,score)=>d.play(0,g=>{const r=JSON.parse(JSON.stringify(g.active.game));r.elapsed=score/10;r.score=score;a.equal(G.finish(g,g.active.id,r).ok,true);});
+test('A device left behind never undoes spent invitations, a new name or a removed decoration',async()=>{
+ const {sv,ds:[pc,ph],ss:[one,two]}=await linked();page(pc,s=>{s.gcHit=12;});pc.play(1000,g=>{g.equipped=['flag','dog'];});await one.sync();await two.sync();
+ invite(ph,2);page(ph,s=>{s.name='새이름';});ph.play(0,g=>{g.equipped=['flag'];});await two.sync();
+ for(const act of [()=>pc.learn(920005),()=>page(pc,s=>{s.scene.timeSec=99;}),()=>{NOW+=7*DAY;page(pc,()=>{});}]){act();await one.sync();await two.sync();for(const v of [sv.rows.get('A').snapshot,pc.view(),ph.view()]){a.equal(v.school.gcHit,2);a.equal(v.school.gcSummons,2);a.equal(v.school.name,'새이름');a.deepEqual(v.game.equipped,['flag']);}}
+ a.equal(ph.school().m['920005'].cor,1);NOW-=7*DAY;
+});
+test('Invitations spent and earned on two devices add up exactly',async()=>{
+ const {ds:[pc,ph],ss:[one,two]}=await linked();page(pc,s=>{s.gcHit=50;});await one.sync();await two.sync();const ids=[920005,920009,920013,920017,920021];
+ for(let i=0;i<4;i++){invite(ph,2);ph.learn(ids[i]);pc.learn(ids[i+1]);page(pc,s=>{s.gcHit+=1;});await two.sync();await one.sync();await two.sync();}
+ for(const d of [pc,ph]){a.equal(d.school().gcSummons,8);a.equal(d.school().gcHit,50-40+4);}
+});
+test('A save that arrived without its answer is not counted twice',async()=>{
+ const {sv,ds:[pc],ss:[one]}=await linked();page(pc,s=>{s.gcHit=20;});await one.sync();invite(pc,2);
+ const cut=pc.login(async()=>{const api=await sv.as('A')();return{...api,async save(...x){await api.save(...x);throw Error('CLOUD_UNAVAILABLE');}};});
+ a.equal((await cut.sync()).status,'error');page(pc,s=>{s.gcHit+=1;});a.equal((await pc.login(sv.as('A')).sync()).status,'saved');
+ a.equal(pc.school().gcHit,11);a.equal(pc.school().gcSummons,2);a.equal(sv.rows.get('A').snapshot.school.gcHit,11);
+});
+test('A game finished on one device does not come back to life on another',async()=>{
+ const {ds:[pc,ph],ss:[one,two]}=await linked();pc.play(0,g=>G.begin(g,'runner',NOW));await one.sync();await two.sync();
+ run(ph,1200);await two.sync();const xp=ph.game().xp;pc.play(0,g=>G.earnTicket(g,'dk-q',true,NOW));await one.sync();
+ a.equal(pc.game().active,null);a.ok(pc.game().xp>=xp);a.equal(pc.game().used,1);
+ for(const pair of [[ph.view(),{...pc.view(),game:G.fresh(NOW)}]])a.equal(S.reconcile(...pair,NOW).game.active,null);
+ pc.play(0,g=>G.begin(g,'runner',NOW));ph.learn(920005);await one.sync();await two.sync();a.equal(ph.game().active.id,pc.game().active.id,'새로 시작한 놀이는 이어진다');a.equal(ph.game().used,2);
+});
+test('Tickets used on two devices on the same day are both counted',async()=>{
+ const {ds:[pc,ph],ss:[one,two]}=await linked();pc.play(1);await one.sync();await two.sync();for(const d of [pc,ph])d.play(0,g=>{G.begin(g,'runner',NOW);g.active=null;});
+ await one.sync();await two.sync();a.equal(ph.game().used,2);
+});
+test('More than sixty quiz families in one day still combine',async()=>{
+ const {ds:[pc,ph],ss:[one,two]}=await linked();for(const [d,n] of [[pc,'a'],[ph,'b']])d.play(0,g=>{for(let i=0;i<40;i++)G.earnTicket(g,'dk-'+n+i,true,NOW);});
+ a.equal((await one.sync()).status,'saved');a.equal((await two.sync()).status,'saved');a.equal(ph.game().bonus,60);
+});
+test('A streak keeps its last day, joins touching days and is not revived once broken',async()=>{
+ const start=NOW,{ds:[pc,ph],ss:[one,two]}=await linked(),ids=[920005,920009,920013,920017,920021,920025];NOW+=DAY;pc.learn(ids[5]);
+ for(let i=0;i<5;i++){if(i)NOW+=DAY;ph.learn(ids[i]);await two.sync();}a.equal(ph.school().streak,6);
+ NOW+=DAY;await one.sync();await two.sync();ph.learn(920001);a.equal(ph.school().streak,7);await two.sync();
+ NOW+=10*DAY;ph.learn(920005);await two.sync();pc.learn(920009);await one.sync();a.equal(pc.school().streak,1);NOW=start;
+ const {ds:[x,y],ss:[p,q]}=await linked();NOW+=DAY;x.learn(ids[0]);NOW+=DAY;y.learn(ids[1]);a.equal(y.school().streak,1);await p.sync();await q.sync();a.equal(y.school().streak,3,'하루씩 번갈아 써도 이어진다');NOW=start;
+});
+test('One device with a wrong clock does not freeze the others',async()=>{
+ const start=NOW,{ds:[pc,ph],ss:[one,two]}=await linked();ph.play(1,g=>{g.used=3;});await two.sync();
+ SKEW=30*DAY;NOW+=SKEW;pc.learn(920005);pc.play(0,g=>{g.used=3;});a.equal((await one.sync()).status,'saved');NOW-=SKEW;SKEW=0;
+ a.equal((await two.sync()).status,'saved');a.equal(ph.school().m['920005'].cor,1);
+ for(let i=0;i<3;i++){NOW+=DAY;ph.play(0);ph.learn(920009+4*i);a.equal((await two.sync()).status,'saved');}
+ a.equal(ph.game().day,M.Core.dayKey(NOW));a.equal(G.tickets(ph.game()),3);a.equal(ph.school().lastDay,M.Core.dayKey(NOW));a.equal(ph.school().streak,4);a.equal(ph.school().weekly.key,M.Core.weekKey(NOW));NOW=start;
+});
+test('Opening the page after someone signed out does not make the next student answer for it',async()=>{
+ const start=NOW,sv=server(),pc=device(),b=device();b.name('나래');b.learn(920005);await b.login(sv.as('B')).sync('mine');
+ pc.name('가람');pc.learn(920001);const s=pc.login(sv.as('A'));await s.sync('mine');await s.release('A');
+ NOW+=8*DAY;page(pc,s=>{s.scene.timeSec=40;s.visual.language='en';});
+ a.equal((await pc.login(sv.as('B')).sync()).status,'saved');a.equal(pc.school().name,'나래');await pc.login(sv.as('B')).release('B');a.equal(pc.school().name,'가람');
+ a.equal((await pc.login(sv.as('A')).sync()).status,'saved','본인이 돌아오면 묻지 않는다');NOW=start;
+});
+test('Each sign-out returns the record that was really there, however the last person left',async()=>{
+ const sv=server(),home=device(),pc=device();home.name('가람');home.learn(920005);await home.login(sv.as('A')).sync('mine');
+ const lost=()=>pc.storage.setItem(S.LINK,JSON.stringify({...S.readLink(pc.storage),open:false}));
+ pc.name('손님');pc.learn(920001);await pc.login(sv.as('A')).sync('other');lost();page(pc,s=>{s.scene.timeSec=9;});
+ const b=pc.login(sv.as('B'));a.equal((await b.sync()).status,'saved');await b.release('B');a.equal(pc.school().name,'손님');a.equal(aside(pc).length,0);
+ pc.learn(920009);const c=pc.login(sv.as('C'));await c.sync('other');await c.release('C');a.equal(pc.school().name,'손님');a.equal(pc.school().m['920009'].cor,1);a.equal(aside(pc).length,0);
+});
+test('Progress left behind by a lost sign-in is offered to its owner, never added on its own',async()=>{
+ for(const answer of ['mine','other']){
+  const sv=server(),pc=device();pc.name('손님');pc.learn(920001);await pc.login(sv.as('A')).sync('other');pc.learn(920005);
+  pc.storage.setItem(S.LINK,JSON.stringify({...S.readLink(pc.storage),open:false}));const b=pc.login(sv.as('B'));a.equal((await b.sync()).status,'ask');await b.sync('other');await b.release('B');a.equal(pc.school().name,'손님');
+  const s=pc.login(sv.as('A')),r=await s.sync('other');a.equal(r.claim.questions,1);a.equal(sv.rows.has('A'),false);await s.claim(answer);const next=await s.sync();a.equal(next.claim,undefined);
+  a.equal(sv.rows.get('A')?.snapshot.school.m['920005']?.cor,answer==='mine'?1:undefined);await s.release('A');a.equal(pc.school().name,'손님');
+ }
+});
+test('A record that came from an account leaves with it',async()=>{
+ const {sv}=await linked(),pc=device(),s=pc.login(sv.as('A'));await s.sync();a.equal(pc.school().name,'가람');a.deepEqual(await s.release('A'),{back:false,saved:true});a.equal(pc.school(),null);a.equal(aside(pc).length,0);
+ await pc.login(sv.as('A')).sync();a.equal(pc.school().name,'가람');pc.learn(920005);a.deepEqual(await pc.login(sv.as('A')).release('A'),{back:false,saved:false});a.equal(pc.school(),null);
+ await pc.login(sv.as('A')).sync();a.equal(pc.school().m['920005'].cor,1);a.equal(aside(pc).length,0);
+});
+test('A lesson in another window holds the record still; signing out does not wait for it',async()=>{
+ const {sv,ds:[one,two],ss:[s1,s2]}=await linked();one.learn(920005);await s1.sync();two.lock.held.add(S.BUSY);const raw=two.storage.getItem(M.KEY);
+ a.equal((await s2.sync()).status,'waiting');a.equal(two.storage.getItem(M.KEY),raw);two.lock.held.delete(S.BUSY);a.equal((await s2.sync()).status,'saved');a.equal(two.school().m['920005'].cor,1);a.equal(JSON.parse(two.storage.getItem(S.DEVICE)).force,false);
+ two.lock.held.add(S.BUSY);a.equal((await two.login(sv.as('A')).release('A')).saved,true);a.equal(two.school(),null);a.equal(JSON.parse(two.storage.getItem(S.DEVICE)).force,true);
+});
+test('If the swap silently does not happen, nothing of the last person is uploaded',async()=>{
+ const sv=server(),pc=device();pc.name('가람');pc.learn(920001);await pc.login(sv.as('A')).sync('mine');await pc.login(sv.as('A')).release('A');
+ const real=pc.lock.request;pc.lock.request=(name,options,run)=>name===S.BUSY?Promise.resolve():real(name,options,run);
+ a.equal((await pc.login(sv.as('B')).sync()).status,'waiting');a.equal(sv.rows.has('B'),false);pc.lock.request=real;a.equal((await pc.login(sv.as('B')).sync()).status,'saved');a.equal(sv.rows.has('B'),false);a.equal(pc.school(),null);
+});
+test('A sign-in check that never answers gives up',async()=>{
+ const auth={async getSession(){return{data:{session:{access_token:'t',user:{id:'A'}}}};},getUser:()=>new Promise(()=>{})};
+ await a.rejects(S.cloudFor({auth,accepted:async()=>true,transportFor:()=>({}),patience:()=>20})(),/AUTH_UNAVAILABLE/);
+});
+test('Random spending on three devices neither refunds nor loses an invitation, and no run pays twice',async()=>{
+ let seed=11;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/65536)%n;},start=NOW,ids=[920001,920005,920009,920013,920017,920021];
+ for(let round=0;round<15;round++){
+  NOW=start;const {ds,ss}=await linked(3);page(ds[0],s=>{s.gcHit=500;});for(const s of ss)await s.sync();let total=ds[0].school().gcHit,called=0;const paid=new Set();let xp=0;
+  for(let i=0;i<70;i++){
+   const k=rnd(3),d=ds[k],act=rnd(7);NOW+=rnd(4)*3600000;
+   if(act===0){const before=d.school();d.learn(ids[rnd(6)],rnd(3)>0);total+=d.school().gcHit-before.gcHit;}
+   else if(act===1){page(d,s=>{s.gcHit+=5;});total+=5;}
+   else if(act===2){const n=d.school().gcSummons;invite(d,1);called+=d.school().gcSummons-n;}
+   else if(act===3)d.play(0,g=>{if(!g.active&&G.tickets(g))G.begin(g,'runner',NOW);});
+   else if(act===4&&d.game()?.active){const id=d.game().active.id,x=d.game().xp;run(d,300);if(!paid.has(id)){paid.add(id);xp+=d.game().xp-x;}}
+   else a.equal((await ss[k].sync()).status,'saved');
+  }
+  for(let i=0;i<2;i++)for(const s of ss)a.equal((await s.sync()).status,'saved');
+  a.deepEqual(ds[0].view(),ds[1].view());a.deepEqual(ds[1].view(),ds[2].view());const s=ds[0].school();
+  a.equal(s.gcSummons,called,'부른 횟수 '+round);a.equal(s.gcHit+5*called,total,'남은 초대권 '+round);
+  a.ok((ds[0].game()?.xp||0)<=xp,'두 번 받은 점수 '+round);
+ }
+ NOW=start;
 });
