@@ -42,6 +42,8 @@ function entryArt(){
 }
 function gameRecord(){try{const live=App.mode==='live',raw=live?localStorage.getItem(G.KEY):null;const game=raw?G.roll(G.validate(JSON.parse(raw))):G.fresh();G.adoptLearning(game,window.DokdoGarden?.learning()||0);return game;}catch(e){return null;}}
 function garden(canvas,s,game){if(!canvas||!game)return;A.animateIsland(canvas,()=>game);}
+// 대문(door.js)이 같은 섬 기록을 읽어 그립니다.
+window.DokdoSchoolV3={gameRecord};
 function refresh(){
  syncArea();
  label('v3-live-entry-label','실시간 독도 보러 가기 ↗','Watch Dokdo live ↗');label('v3-channel-live-label','실시간 독도 보러 가기 ↗','Watch Dokdo live ↗');label('v3-info-live','실시간 독도 보러 가기 ↗','Watch Dokdo live ↗');

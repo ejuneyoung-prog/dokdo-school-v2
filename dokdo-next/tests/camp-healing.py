@@ -461,8 +461,12 @@ def card(context, label):
     first.goto(f'{base}/')
     expect(first.locator('#v3-first-class')).to_have_text('1교시 시작')
     # 12/25 교수님: 들어올 때부터 제한을 알린다. 나이대를 모르는 손님에게는 나이대와 닉네임을 함께 묻는다.
+    # 12/25 대문 손질: 제한이 있다는 한 줄은 늘 보이고, 누르면 무엇이 안 되는지와 단추가 펼쳐진다.
     expect(first.locator('#guest-limit')).to_be_visible()
-    expect(first.locator('#guest-limit')).to_contain_text('명예의 전당에 이름이 오르지 않아요')
+    expect(first.locator('#guest-limit-title')).to_contain_text('제한이 있어요')
+    expect(first.locator('#guest-limit-go')).to_be_hidden()
+    first.locator('#guest-limit summary').click()
+    expect(first.locator('#guest-limit-list')).to_contain_text('명예의 전당에 이름이 오르지 않아요')
     first.locator('#guest-limit-go').click()
     expect(first.locator('#age-band')).to_be_visible()
     expect(first.locator('#nickname')).to_be_visible()

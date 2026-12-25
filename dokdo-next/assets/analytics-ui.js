@@ -7,7 +7,9 @@ const fixed={
  'v3-info-live':['live','info'],'header-live-link':['live','channel'],'youtube-live-link':['live','channel'],
  'header-channel-link':['channel','channel'],'youtube-channel-link':['channel','channel'],
  'v3-play-link':['play','learning'],'v3-island-link':['play','learning'],'account-link':['account','menu'],
- 'game-account-link':['account','playground'],'fishing-card-link':['fishing','playground'],'play-entry-fishing':['fishing','main'],'typing-card-link':['typing','playground'],'play-entry-typing':['typing','main'],'v3-weather-link':['weather','info']
+ 'game-account-link':['account','playground'],'fishing-card-link':['fishing','playground'],'play-entry-fishing':['fishing','main'],'typing-card-link':['typing','playground'],'play-entry-typing':['typing','main'],'v3-weather-link':['weather','info'],
+ 'door-games-all':['play','door'],'door-game-tycoon':['tycoon','door'],'door-game-gangchi':['gangchi','door'],'door-game-jaridom':['jaridom','door'],'door-game-night':['night','door'],
+ 'door-game-fishing':['fishing','door'],'door-game-rhythm':['rhythm','door'],'door-game-typing':['typing','door']
 };
 document.addEventListener('click',e=>{
  const el=e.target?.closest?.('a,button');if(!el||el.disabled)return;
