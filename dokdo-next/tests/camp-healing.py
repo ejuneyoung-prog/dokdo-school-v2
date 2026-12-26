@@ -1,4 +1,4 @@
-"""세 번째 문 '독도에서 힐링하기'의 입구와 복귀 길을 실제 브라우저로 확인합니다.
+"""세 번째 문 '독도 월드'의 입구와 복귀 길을 실제 브라우저로 확인합니다.
 THREE_MIN_JS를 주면 CDN 대신 그 파일을 씁니다(외부 접속이 막힌 환경에서 쓰는 값)."""
 import json, os, re, sys, threading
 from functools import partial
@@ -459,7 +459,7 @@ def card(context, label):
     fresh = context.browser.new_context(viewport=context.pages[0].viewport_size if context.pages else {'width': 1280, 'height': 800})
     first = fresh.new_page()
     first.goto(f'{base}/')
-    expect(first.locator('#v3-first-class')).to_have_text('1교시 시작')
+    expect(first.locator('#v3-first-class')).to_have_text('문제 풀러 가기')
     # 12/25 교수님: 들어올 때부터 제한을 알린다. 나이대를 모르는 손님에게는 나이대와 닉네임을 함께 묻는다.
     # 12/25 대문 손질: 제한이 있다는 한 줄은 늘 보이고, 누르면 무엇이 안 되는지와 단추가 펼쳐진다.
     expect(first.locator('#guest-limit')).to_be_visible()

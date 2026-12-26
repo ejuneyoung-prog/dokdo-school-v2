@@ -58,7 +58,7 @@ function start({client,onState=()=>{},onDevice=()=>{},idle=()=>true,delay=0}){
   async release(uid){deadline=Date.now()+6000;clearTimeout(first);clearTimeout(again);clearInterval(timer);if(sync.changed())await sync.sync();return sync.release(uid);},
   stop(){sync.stop();clearTimeout(first);clearTimeout(again);clearInterval(timer);root.document.removeEventListener('visibilitychange',seen);root.removeEventListener('online',go);}};
 }
-/* 배움터와 놀이터에서 씁니다. 수업이나 놀이 창이 열려 있는 동안에는 이 기기의 기록을 바꾸지 않습니다. */
+/* 교실과 운동장에서 씁니다. 수업이나 놀이 창이 열려 있는 동안에는 이 기기의 기록을 바꾸지 않습니다. */
 function mountPage(){
  const config=root.DOKDO_AUTH_CONFIG,d=root.document,cleanup=root.DokdoAccount.sessionCleanup(root.localStorage,root.navigator.locks);cleanup.prepare();
  const client=root.supabase.createClient(config.supabaseUrl,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce',storageKey:'dokdo-account-session-v2',lock:cleanup.lock}});

@@ -37,10 +37,10 @@ def make_preview(output):
     html=html.replace('href="./games.html', 'target="_blank" rel="noopener noreferrer" href="https://dokdo-school-v2.vercel.app/dokdo-next/games.html')
     html=html.replace('href="./fishing.html', 'target="_blank" rel="noopener noreferrer" href="https://dokdo-school-v2.vercel.app/dokdo-next/fishing.html')
     html=html.replace('href="./typing.html', 'target="_blank" rel="noopener noreferrer" href="https://dokdo-school-v2.vercel.app/dokdo-next/typing.html')
-    # 대문의 놀이 바로 가기도 운영 놀이터에서 새 창으로 엽니다.
+    # 대문의 놀이 바로 가기도 운영 운동장에서 새 창으로 엽니다.
     for game in ['tycoon','gangchi','jaridom','night','rhythm']:
         html=html.replace('href="./'+game+'.html', 'target="_blank" rel="noopener noreferrer" href="https://dokdo-school-v2.vercel.app/dokdo-next/'+game+'.html')
-    html=html.replace('MY LITTLE DOKDO · 내 독도 놀이터', '미리보기 · 게임은 운영 놀이터에서 새 창으로 열려요')
+    html=html.replace('MY LITTLE DOKDO · 내 독도 운동장', '미리보기 · 게임은 운영 운동장에서 새 창으로 열려요')
     Path(output).write_text(html,encoding='utf-8')
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('output',nargs='?',default=str(ROOT/'preview.html'));a=p.parse_args()

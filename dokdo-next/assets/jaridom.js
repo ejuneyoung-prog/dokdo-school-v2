@@ -274,7 +274,7 @@ function boot(){
    n.onclick=ch.right?on:()=>{rescue(g,false);finish();};n.focus();
   };box.append(b);});$('ask').scrollTop=0;$('ask-q').focus({preventScroll:true});
  }
- // 놀이터로 나가거나 창을 닫아도 여기까지의 기록이 남게 한다
+ // 운동장으로 나가거나 창을 닫아도 여기까지의 기록이 남게 한다
  function stash(){if(g&&!g.won){save=record(save,g).save;keep();}}
  function finish(){
   const r=record(save,g);save=r.save;keep();only('result');

@@ -1,4 +1,4 @@
-/* 로그인한 사람의 배움·놀이터 섬 기록을 계정에 저절로 담고, 다른 기기에서 저절로 이어 줍니다.
+/* 로그인한 사람의 배움·운동장 섬 기록을 계정에 저절로 담고, 다른 기기에서 저절로 이어 줍니다.
  * privateRecordsEnabled가 true일 때만 record-sync-boot.js가 불러옵니다. 규칙은 docs/PERSONAL-RECORDS.ko.md 참고.
  *
  * 지키는 것

@@ -1,5 +1,5 @@
-/* 대문: 살아 있는 내 독도, 오늘의 한 문제, 놀이 바로 가기.
-   맛보기 문제는 기록과 저장소를 건드리지 않습니다. 수업은 기존 '1교시 시작' 단추가 그대로 맡습니다. */
+/* 대문: 학교 입구(교문·교실·운동장·독도 월드)와 그 뒤의 내 독도, 오늘의 한 문제, 놀이 바로 가기.
+   맛보기 문제는 기록과 저장소를 건드리지 않습니다. 수업은 '문제 풀러 가기' 단추(v3-first-class)가 그대로 맡습니다. */
 (function(){
  'use strict';
  const DAY=86400000,KST=9*3600000;
@@ -39,6 +39,13 @@
   canvas.setAttribute('aria-label',copy('배운 만큼 자라는 내 독도 · 상상 풍경','My Dokdo grows as I learn · an imagined scene'));
   A.animateIsland(canvas,()=>game);
  }
+ // 학교 입구 표지판. 갈 곳은 아래 큰 칸과 같습니다.
+ const WAYS=[['class','교실','문제 풀러 가기','Classroom','Answer questions'],['play','운동장','게임하러 가기','Playground','Play games'],['world','독도 월드','섬 생활하러 가기','Dokdo World','Live island life']];
+ function ways(){
+  $('door-ways').setAttribute('aria-label',copy('학교 안내','Around the school'));
+  for(const [id,ko,what,e,eWhat] of WAYS){const el=$('door-way-'+id);el.querySelector('span').textContent=copy(ko,e);el.querySelector('small').textContent=copy(what,eWhat);}
+  const camp=$('camp-entry');if(camp)$('door-way-world').href=camp.getAttribute('href');
+ }
  function now(){
   const box=$('door-now'),s=App.state;if(!box)return;
   const begun=!!s&&Object.values(s.m||{}).some(r=>r&&(r.att>0||r.cor>0||r.courseLearned));
@@ -74,17 +81,19 @@
   $('door-quiz-explain').textContent=text.explain||'';
   const src=$('door-quiz-source');src.textContent=source?copy('출처 · '+source.title,'Source · '+(source.titleEn||source.title)):'';src.hidden=!source;
   const s=App.state,begun=!!s&&Object.values(s.m||{}).some(r=>r&&(r.att>0||r.cor>0||r.courseLearned));
-  put('door-quiz-go',begun?'이어서 배우기 →':'이어서 1교시 시작 →',begun?'Keep learning →':'Start Period 1 →');
+  put('door-quiz-go',begun?'이어서 배우기 →':'이어서 문제 풀기 →',begun?'Keep learning →':'More questions →');
   put('door-quiz-note','맛보기 문제라 기록에는 남지 않아요.','A warm-up question. It is not added to your record.');
  }
  function games(){
-  put('door-games-title','독도 놀이터','Dokdo Playground');put('door-games-all','전체 보기 →','See all →');
+  put('door-games-title','독도 운동장','Dokdo Playground');put('door-games-all','전체 보기 →','See all →');
   const note=$('door-games-note');note.hidden=!en();note.textContent=en()?'Games are in Korean.':'';
   for(const [id,,ko,e] of GAMES){const el=$('door-game-'+id);if(el)lines(el.querySelector('.door-game-name'),copy(ko,e));}
  }
  function limit(){put('guest-limit-more','자세히','Details');}
- function refresh(){island();now();quiz();games();limit();}
+ function refresh(){island();ways();now();quiz();games();limit();}
  $('door-quiz-go').onclick=()=>$('v3-first-class').click();
+ // 교실 표지판과 큰 단추는 같은 일을 합니다: 중간 화면 없이 바로 문제로.
+ $('door-way-class').onclick=()=>$('v3-first-class').click();
  for(const name of ['dokdo:language','dokdo:present','dokdo:view'])document.addEventListener(name,refresh);
  window.addEventListener('pageshow',refresh);
  refresh();

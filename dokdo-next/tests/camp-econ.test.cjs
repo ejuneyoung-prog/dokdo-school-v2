@@ -132,7 +132,7 @@ test('healing page loads the fishing data and the calculator before healing.js a
   assert.ok(at('./heal-econ.js') > 0 && at('./heal-econ.js') < at('./healing.js'));
   assert.match(js, /const EC=window\.DokdoHealEcon,FD=window\.DokdoFishing;EC\.tidy\(st\)/);
   assert.match(js, /const opened=m=>creator\|\|!PASS\[m\]\|\|EC\.open\(m,LV\(\)\.L,st\.pass\)/);
-  // 배움터 기록은 읽기만 한다
+  // 교실 기록은 읽기만 한다
   assert.doesNotMatch(js, /save\('dokdo-korea-school-cinematic-v1'/);
   assert.doesNotMatch(js, /localStorage\.setItem\('dokdo-korea-school-cinematic-v1'/);
   // 동도 선착장 자리와 메뉴

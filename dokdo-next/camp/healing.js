@@ -248,7 +248,7 @@ let fishS=0,fishT=0,fight=null,fightF=null,fightTap=false,fightHook=100,fightLas
 //  ② 입질에 연달아 누른 손이 곧바로 '빗나감' 세 번이 되어 줄이 끊어지고 있었다.
 //  · 겨루기를 시작하면 공이 잠깐(0.6초) 멈춰 있고 그때 누른 것은 세지 않는다. 빗나간 뒤 0.3초 안에 또 누른 것도 세지 않는다.
 //  · 당기기는 손을 뗄 때가 아니라 댈 때 센다(휴대폰에서 늦게 세어지던 것).
-//  · 낚싯대: 배움터에서 맞힌 만큼 좋아진다(heal-econ.js rod). 라임 칸이 조금 넓어지고, 가장 좋은 낚싯대는 한 번 더 버틴다.
+//  · 낚싯대: 교실에서 맞힌 만큼 좋아진다(heal-econ.js rod). 라임 칸이 조금 넓어지고, 가장 좋은 낚싯대는 한 번 더 버틴다.
 //  · 줄이 끊어지면 문제 하나를 낸다. 맞히면 튼튼한 줄(st.ln)이 되어 다음 낚시 한 번은 한 번 더 버틴다. 대황은 주지 않는다. st.lq는 낼 문제 차례.
 const fun=(k,d)=>dispatchEvent(new CustomEvent('dokdo-heal-fun',{detail:Object.assign({k},d)}));/* 3호④ 연출(fun-ui.js)에 일어난 일을 알린다 */
 function ranked(was){const k=EC.rank(st.fT);if(k.i>was){fun('rank',{i:k.i});setTimeout(()=>{toast('낚시 등급이 올랐어요 · '+k.name);chime()},3200)}}
@@ -263,8 +263,8 @@ function fightLoop(t){if(fishS!==3||!fight)return;if(deck.hidden||dTab!=='f'){fi
  if(r.outcome==='snapped'){fishS=0;fight=null;fixQ=fixPick();toast('줄이 끊어졌어요 · 공이 라임 칸에 왔을 때 한 번만 눌러요');fun('snap');dview();return}
  requestAnimationFrame(fightLoop)}
 addEventListener('keydown',e=>{if(fishS===3&&(e.key===' '||e.key==='Enter')&&e.target.tagName!=='INPUT'){e.preventDefault();fightTap=true}});
-// 낚싯대 줄: 지금 낚싯대와, 다음 낚싯대까지 배움터에서 얼마나 더 맞혀야 하는지.
-function rodLine(rd){const p=el('p','mute','낚싯대 · '+rd.name+(rd.n?' · 라임 칸이 '+Math.round((rd.wide-1)*100)+'% 넓어요':'')+(rd.lives?' · 한 번 더 버텨요':'')+(st.ln?' · 튼튼한 줄':'')+(rd.next?'. 문제를 '+EC.ROD_STREAK+'번 연속 맞히면 '+rd.next.name+'가 됩니다(지금 연속 '+(st.rs|0)+'번). 배움터에서 문제를 많이 맞혀도 좋아져요.':'. 가장 좋은 낚싯대입니다.'));p.id='rod-line';return p}
+// 낚싯대 줄: 지금 낚싯대와, 다음 낚싯대까지 교실에서 얼마나 더 맞혀야 하는지.
+function rodLine(rd){const p=el('p','mute','낚싯대 · '+rd.name+(rd.n?' · 라임 칸이 '+Math.round((rd.wide-1)*100)+'% 넓어요':'')+(rd.lives?' · 한 번 더 버텨요':'')+(st.ln?' · 튼튼한 줄':'')+(rd.next?'. 문제를 '+EC.ROD_STREAK+'번 연속 맞히면 '+rd.next.name+'가 됩니다(지금 연속 '+(st.rs|0)+'번). 교실에서 문제를 많이 맞혀도 좋아져요.':'. 가장 좋은 낚싯대입니다.'));p.id='rod-line';return p}
 // 낚싯대 강화(12/21 교수님: 문제를 연속으로 맞히면 낚싯대가 좋아지게): 줄 고치기와 같은 문제를 차례로 낸다. 대황은 주지 않는다. 규칙은 heal-econ.js rodAnswer.
 function dup(){const Q=upQ,to=(label,next,id)=>{const b=el('button','',label);b.id=id;b.onclick=()=>{upQ=next?fixPick():null;dview()};return b};
  dBody.append(el('p','','낚싯대 강화 · 문제를 '+EC.ROD_STREAK+'번 연속 맞히면 한 단계 좋아져요.'),el('p','mute','지금 연속 '+(st.rs|0)+' / '+EC.ROD_STREAK+' · 틀리면 처음부터 다시 셉니다.'),el('p','',Q[0]));
@@ -281,7 +281,7 @@ function dfix(){const Q=fixQ,again=label=>{const b=el('button','',label);b.id='f
    if(i===Q[2]){st.ln=1;keep();chime()}const nx=again('다시 낚시하기');dBody.append(el('p','',(i===Q[2]?'정답! 튼튼한 줄로 고쳤어요. ':'아쉬워요. 줄은 그대로예요. ')+Q[3]),nx);nx.focus()};dBody.append(b);return b});
  const skip=again('문제 없이 다시 낚시하기');skip.id='fix-skip';dBody.append(skip)}
 function df(){if(fixQ){dfix();return}if(upQ){dup();return}const L=LV(),d=today(),rd=EC.rod(schoolNow(),st.ru);EC.roll(st,d);const head=el('div','lvl'),bar=el('div','lvbar'),fill=el('i');head.append(el('b','','Lv '+L.L),el('span','','경험치 '+L.xp.toLocaleString('ko-KR')+' / '+L.next.toLocaleString('ko-KR')+' · Lv'+(L.L+1)+'까지'));fill.style.width=Math.min(100,(L.xp-L.cur)/Math.max(1,L.next-L.cur)*100)+'%';bar.append(fill);
- dBody.append(head,bar,el('p','mute','오늘 놀이 경험치 '+st.xG+'/'+EC.CAP.game+' · 바다 쓰레기 줍기 '+st.xC+'/'+EC.CAP.clean+'. 배움터에서 받은 경험치도 레벨에 들어갑니다.'));
+ dBody.append(head,bar,el('p','mute','오늘 놀이 경험치 '+st.xG+'/'+EC.CAP.game+' · 바다 쓰레기 줍기 '+st.xC+'/'+EC.CAP.clean+'. 교실에서 받은 경험치도 레벨에 들어갑니다.'));
  {const rk=EC.rank(st.fT),rl=el('p','mute','낚시 등급 · '+rk.name+' · 지금까지 '+rk.n+'마리'+(rk.next?' · '+rk.nextName+'까지 '+(rk.next-rk.n)+'마리':' · 가장 높은 등급입니다')),rb=el('div','lvbar'),rf=el('i');rl.id='rank-line';rf.style.width=(rk.next?Math.min(100,(rk.n-rk.cur)/(rk.next-rk.cur)*100):100)+'%';rb.append(rf);dBody.append(rl,rb)}
  const left=EC.catchesLeft(st,d),seat=isSeat(mode),fseat=seat&&mode!=='dock'/* 3호③ 동도 선착장(연안)에서도 낚시 */,cast=el('button','cast',fishS===3?'당기기!':fishS===2?'! 지금 당기기':fishS===1?'찌를 보는 중…':'낚싯줄 던지기');if(fishS===2)cast.classList.add('bite');
  if(!FISH.length||(!left&&!fishS)||fseat)cast.disabled=true;

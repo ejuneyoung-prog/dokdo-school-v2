@@ -22,7 +22,7 @@ def explore(page):
 def selector_checks(page):
  check('English is discoverable without opening More',page.locator('#v3-main-language').is_visible())
  check('Main offers learning, playground and camping',page.locator('#v3-entry').is_visible() and page.locator('#v3-entry .v3-choice-grid button,#v3-entry .v3-choice-grid a').count()==3 and page.locator('#camp-entry').count()==1 and page.locator('#start-lesson').is_hidden())
- check('The two choices identify learning and playground separately','독도배움터' in re.sub(r'\s+','',page.locator('#v3-enter-learn').inner_text()) and '독도놀이터' in re.sub(r'\s+','',page.locator('#v3-enter-play').inner_text()))
+ check('The two choices identify learning and playground separately','독도교실' in re.sub(r'\s+','',page.locator('#v3-enter-learn').inner_text()) and '독도운동장' in re.sub(r'\s+','',page.locator('#v3-enter-play').inner_text()))
  protected=page.evaluate('JSON.stringify(DokdoApp.state)')
  page.click('#v3-profile-entry')
  check('Nickname, country and school are visible together without selecting a learning age',page.locator('#nickname').is_visible() and page.locator('#flag-select').is_visible() and page.locator('#school-name').is_visible() and page.locator('#age-band').is_hidden())
@@ -248,7 +248,7 @@ try:
   before_translation=page.evaluate(protected_record)
   if page.locator('.school-v3').count():page.click('#lesson-result .v3-result-details>summary')
   more(page);page.click('#language');wait_until(page,'document.documentElement.lang==="en"')
-  check('Completed result translates its heading and action without another lesson',page.locator('#lesson-result h2').inner_text()=='Dokdo shines a little brighter today' and page.locator('#lesson-result .button.primary').inner_text()=='Back to Dokdo Learning' and page.evaluate('DokdoApp.lesson===null'))
+  check('Completed result translates its heading and action without another lesson',page.locator('#lesson-result h2').inner_text()=='Dokdo shines a little brighter today' and page.locator('#lesson-result .button.primary').inner_text()=='Back to Dokdo Classroom' and page.evaluate('DokdoApp.lesson===null'))
   check('Completed result translates its original five knowledge facts',page.locator('#lesson-result .lesson-takeaway p').inner_text()==expected_english_facts)
   check('Translating a result preserves question records, XP, grades, course and weekly totals',page.evaluate(protected_record)==before_translation)
   if page.locator('.school-v3').count():

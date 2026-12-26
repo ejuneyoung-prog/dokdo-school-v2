@@ -17,8 +17,8 @@ function syncArea(){
  const nav=$('v3-learn-nav'),active=learningEntered&&!$('view-home').hidden&&!info;
  nav.classList.toggle('active',active);if(active)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');
  const atGate=document.body.classList.contains('v3-choosing')&&!$('view-home').hidden&&!info;$('v3-way').hidden=atGate;
- document.title=channel?copy('독도 코리아 채널 · 독도 코리아 스쿨','Dokdo Korea Channel · Dokdo Korea School'):info?copy('독도 알아보기 · 독도 코리아 스쿨','Discover Dokdo · Dokdo Korea School'):learningEntered?copy('독도 배움터 · 독도 코리아 스쿨','Dokdo Learning · Dokdo Korea School'):copy('독도 코리아 스쿨 · 배움터와 놀이터','Dokdo Korea School · Learn and Play');
- const here=channel||info||learningEntered?document.title.split(' · ')[0]:copy('독도 배움터','Dokdo Learning');label('v3-way-here',copy('지금 · ','Now · ')+here,copy('지금 · ','Now · ')+here);
+ document.title=channel?copy('독도 코리아 채널 · 독도 코리아 스쿨','Dokdo Korea Channel · Dokdo Korea School'):info?copy('독도 알아보기 · 독도 코리아 스쿨','Discover Dokdo · Dokdo Korea School'):learningEntered?copy('독도 교실 · 독도 코리아 스쿨','Dokdo Classroom · Dokdo Korea School'):copy('독도 코리아 스쿨 · 교실과 운동장','Dokdo Korea School · Learn and Play');
+ const here=channel||info||learningEntered?document.title.split(' · ')[0]:copy('독도 교실','Dokdo Classroom');label('v3-way-here',copy('지금 · ','Now · ')+here,copy('지금 · ','Now · ')+here);
 }
 function enterLearning(){
  const previous=learningEntered;learningEntered=true;
@@ -54,20 +54,20 @@ function refresh(){
  label('v3-channel-title','독도코리아 채널','Dokdo Korea Channel');label('v3-channel-copy','음악과 영상으로 독도의 이야기를 전합니다.','Sharing Dokdo’s story through music and video.');label('v3-channel-home','← 메인으로 돌아가기','← Back to the main menu');label('v3-latest-title','최근 공개 영상','Recent public videos');label('youtube-channel-link','채널에서 전체 영상 보기 ↗','All videos on YouTube ↗');label('channel-feed-retry','다시 불러오기','Try again');label('v3-channel-feed-note','공식 공개 영상 목록은 최대 15분간 보관됩니다. 눌러서 YouTube에서 보며, 자동으로 재생하지 않습니다.','The official public feed is cached for up to 15 minutes. Open a video on YouTube to watch; nothing plays automatically.');
  label('v3-main-language','English','한국어');$('v3-main-language').setAttribute('aria-label',copy('Switch to English','한국어로 바꾸기'));
  label('v3-entry-title','내 독도 학력은 몇 학년?','What’s your Dokdo grade?');label('v3-entry-description','배우고, 놀며 독도와 가까워져요.','Learn, play, and get closer to Dokdo.');
- lines('v3-choice-learn-title','독도\n배움터','Dokdo Learning');label('v3-choice-learn-description','문제를 풀며 독도를 알아가요.','Discover Dokdo, one question at a time.');label('v3-choice-learn-action','배움터 들어가기 →','Start learning →');
-lines('camp-title','독도에서\n힐링하기','Dokdo Retreat');label('together-desc','독도 앞바다에 내 배 띄우기','Your own boat by Dokdo (in Korean)');label('camp-desc','파도 소리를 들으며 쉬어가요.','Rest by the waves.');label('camp-action','힐링하러 가기 →','Take a break →');
- lines('v3-choice-play-title','독도\n놀이터','Dokdo Playground');label('v3-choice-play-description','게임하며 나의 섬을 가꿔요.','Play games and grow your own island.');label('v3-choice-play-action','놀이터 들어가기 →','Start playing →');
- {const home=$('v3-main-home'),mark=document.createElement('b'),word=document.createElement('span');mark.setAttribute('aria-hidden','true');mark.textContent='⌂';word.textContent=copy('홈','Home');home.replaceChildren(mark,word);}$('v3-main-home').setAttribute('aria-label',copy('홈 · 처음 화면으로','Home · first screen'));label('v3-back-learning','← 배움터로 돌아가기','← Back to Dokdo Learning');
+ lines('v3-choice-learn-title','독도\n교실','Dokdo Classroom');label('v3-choice-learn-description','문제를 풀며 독도를 알아가요.','Discover Dokdo, one question at a time.');label('v3-choice-learn-action','교실 들어가기 →','Start learning →');
+lines('camp-title','독도\n월드','Dokdo World');label('together-desc','독도 앞바다에 내 배 띄우기','Your own boat by Dokdo (in Korean)');label('camp-desc','낚시하고 배도 키우며 천천히 지내요.','Fish, grow your boat and take it slow.');label('camp-action','섬 생활하러 가기 →','Live island life →');
+ lines('v3-choice-play-title','독도\n운동장','Dokdo Playground');label('v3-choice-play-description','게임하며 나의 섬을 가꿔요.','Play games and grow your own island.');label('v3-choice-play-action','운동장 들어가기 →','Start playing →');
+ {const home=$('v3-main-home'),mark=document.createElement('b'),word=document.createElement('span');mark.setAttribute('aria-hidden','true');mark.textContent='⌂';word.textContent=copy('홈','Home');home.replaceChildren(mark,word);}$('v3-main-home').setAttribute('aria-label',copy('홈 · 처음 화면으로','Home · first screen'));label('v3-back-learning','← 교실로 돌아가기','← Back to Dokdo Classroom');
  const s=App.state;if(!s)return;
  // 나이대만 고른 사람은 아직 이어갈 수업이 없습니다. 푼 문제가 있어야 '이어서'입니다.
  const begun=Object.values(s.m||{}).some(r=>r&&(r.att>0||r.cor>0||r.courseLearned));
- label('v3-first-class',begun?'이어서 시작하기':'1교시 시작',begun?'Continue learning':'Start Period 1');
+ label('v3-first-class',begun?'이어서 시작하기':'문제 풀러 가기',begun?'Continue learning':'Answer questions');
  // 힐링 공간은 스쿨 저장소를 읽지 않습니다. 닉네임은 주소로만 건네고, 없으면 붙이지 않습니다.
  const campNick=window.DokdoPrivacy.mayShare()?(s.name||'').trim():'';if($('camp-entry'))$('camp-entry').href='./camp/'+(campNick?'?nick='+encodeURIComponent(campNick):'');
  // DOKDO TOGETHER도 같은 원칙: 어린이 보호 확인을 통과한 때만 닉네임과 나라(두 글자 코드)를 건넵니다. 주소 뒤 조각(#)이라 서버 접속 기록에 남지 않습니다.
  const tgCC=campNick&&/^[A-Z]{2}$/.test(s.flag||'')?s.flag:'';if($('together-entry'))$('together-entry').href='./together/'+(campNick?'#nick='+encodeURIComponent(campNick)+(tgCC?'&cc='+tgCC:''):'');
  const en=document.documentElement.lang==='en',p=s.learningProfile,unit=C.unitInfo(p?.course?.unit||1),game=gameRecord(),summary=window.DokdoAppModel.summary(s);
- label('v3-area-label','DOKDO KOREA SCHOOL · 독도 배움터','DOKDO KOREA SCHOOL · LEARNING');
+ label('v3-area-label','DOKDO KOREA SCHOOL · 독도 교실','DOKDO KOREA SCHOOL · LEARNING');
  label('v3-greeting','오늘도, 한 걸음만.','One little step today.');label('v3-subtitle','알아갈수록 가까워지는 나의 독도.','A little learning brings Dokdo closer.');
  label('v3-today','오늘의 독도 이야기','TODAY’S DOKDO STORY');// 첫 단원은 나이대마다 다릅니다(course-meta의 startUnit). 나이대를 고르기 전에는 단원 이름을 미리 말하지 않습니다.
  if(p)label('v3-lesson-title',unit.ko,unit.en);else label('v3-lesson-title','나에게 맞는 첫 이야기','Your first story');
@@ -76,14 +76,14 @@ lines('camp-title','독도에서\n힐링하기','Dokdo Retreat');label('together
  label('v3-path-title','나의 배움길','My learning path');label('v3-all-units','전체 이야기 보기 →','All stories →');label('v3-island-title','배운 만큼 자라는 내 독도','My growing Dokdo');label('v3-island-link','내 독도 꾸미기 →','Decorate my Dokdo →');
  label('v3-snapshot-note','문제를 풀면 해국이, 달리면 잔디가 자라요.','Answer questions to grow flowers. Run to grow grass.');
  label('v3-review-title','배운 이야기, 기억나나요?','Remember this story?');label('v3-review-copy','전에 만난 문제로 가볍게 떠올려요.','Recall what you learned before.');
- label('v3-play-title','이제, 독도에서 놀까요?','Time to play on Dokdo?');label('v3-play-copy','삽살개와 달리고, 바다를 깨끗하게.','Run with Sapsal, or clean the sea.');label('v3-play-link','독도 놀이터 가기 →','Visit Dokdo Playground →');
- label('v3-home-note',...(window.DokdoRecordSyncUI?.saved?window.DokdoRecordSyncUI.HOME:['기록은 이 브라우저에 저장돼요.','Your record is saved in this browser.']));label('v3-more-label','더보기','More');label('v3-optional-label','닉네임·국가·학교 (선택)','Nickname, country & school (optional)');label('v3-profile-entry','닉네임·국가·학교 설정','Nickname, country & school');label('v3-profile-menu','닉네임·국가·학교','Nickname, country & school');
+ label('v3-play-title','이제, 독도에서 놀까요?','Time to play on Dokdo?');label('v3-play-copy','삽살개와 달리고, 바다를 깨끗하게.','Run with Sapsal, or clean the sea.');label('v3-play-link','독도 운동장 가기 →','Visit Dokdo Playground →');
+ label('v3-home-note',...(window.DokdoRecordSyncUI?.saved?window.DokdoRecordSyncUI.HOME:['기록은 이 브라우저에 저장돼요.','Your record is saved in this browser.']));label('v3-more-label','더보기','More');label('v3-optional-label','더 정하기 · 닉네임과 학교 (선택)','More choices · nickname & school (optional)');label('v3-profile-entry','닉네임·국가·학교 설정','Nickname, country & school');label('v3-profile-menu','닉네임·국가·학교','Nickname, country & school');
  label('v3-source-label','자료 출처 보기','Sources');label('v3-feedback-label','조금 더 알아보기','A little more detail');
  const count=p?C.courseEvidence(p,s.m).completed:0;label('v3-path-count',count+' / 12 이야기',count+' / 12 stories');
  const gardenPlan=game&&window.DokdoGarden?.plan(game,summary.lights);
  label('v3-lights',gardenPlan?'해국 '+gardenPlan.flowers+'/100 · 잔디 '+gardenPlan.grass+'/100':summary.lights+'개의 배움',gardenPlan?'Flowers '+gardenPlan.flowers+'/100 · Grass '+gardenPlan.grass+'/100':summary.lights+' learning lights');
  if(game){garden($('play-entry-island'),s,game);const lv=G.islandLevel(game),done=G.islandComplete(game);label('v3-island-level',done?'★ 별 · 완성':'섬 '+lv+'단계',done?'Star · Complete':'Island stage '+lv);$('v3-garden-progress').max=20;$('v3-garden-progress').value=game.growth.cleared;label('v3-next-gift','강치 '+game.growth.seals+'/10마리 · '+game.xp+' XP','Gangchi '+game.growth.seals+'/10 · '+game.xp+' XP');}
- else label('v3-next-gift','놀이터 기록을 확인해 주세요.','Please check your playground record.');
+ else label('v3-next-gift','운동장 기록을 확인해 주세요.','Please check your playground record.');
  const list=$('v3-path');list.replaceChildren();const n=unit.id;
  if(!p){const empty=document.createElement('p');empty.className='fine';empty.textContent=copy('나이대를 고르면 첫 이야기와 배움길을 보여 드려요.','Choose your age band to see your first story and path.');list.append(empty);}
  else for(let i=0;i<3;i++){const id=(n-1+i)%12+1,u=C.unitInfo(id),done=!!p?.course?.completed[p.course.track+':'+id],row=document.createElement('div');row.className='v3-stop'+(i===0?' current':'')+(done?' done':'');const icon=document.createElement('span');icon.className='v3-stop-icon';icon.textContent=done?'✓':i===0?'★':String(id).padStart(2,'0');icon.setAttribute('aria-hidden','true');const text=document.createElement('div'),small=document.createElement('small'),name=document.createElement('b');small.textContent=copy(i===0?'지금 만날 이야기':'다음 이야기',i===0?'YOUR NEXT STEP':'UP NEXT');name.textContent=en?u.en:u.ko;text.append(small,name);row.append(icon,text);if(i===0){row.setAttribute('aria-current','step');const tag=document.createElement('span');tag.className='v3-now';tag.textContent=copy('여기부터','START HERE');row.append(tag);}list.append(row);}
@@ -113,8 +113,8 @@ async function loadChannel(force=false){
 function decorateResult(){
  const box=$('lesson-result');if(box.querySelector('.v3-result-island'))return;
  const game=gameRecord();if(!game)return;const picture=document.createElement('canvas');picture.width=700;picture.height=265;picture.className='v3-result-island';picture.setAttribute('role','img');picture.setAttribute('aria-label',copy('이번 배움 뒤의 내 독도 상상 풍경','My imagined Dokdo after learning'));garden(picture,App.state,game);box.querySelector('.result-score')?.after(picture);
- const details=document.createElement('details'),head=document.createElement('summary');head.textContent=copy('배운 내용과 자세한 기록','What I learned & details');details.className='v3-result-details';details.append(head);for(const child of [...box.children])if(child.matches('p:not(.result-score):not(.result-grade):not(.unit-open):not(.course-done),.lesson-takeaway,.share-row'))details.append(child);box.append(details);
- const row=box.querySelector('.button-row');if(row){const play=document.createElement('a'),live=App.mode==='live';play.href=live?'./games.html':'https://dokdo-school-v2.vercel.app/dokdo-next/games.html';if(!live){play.target='_blank';play.rel='noopener noreferrer';}play.className='v3-result-play';play.textContent=live?copy('받은 도전권으로 놀기 →','Play with my tickets →'):copy('운영 독도 놀이터 열기 →','Open live Dokdo Playground →');row.append(play);
+ const details=document.createElement('details'),head=document.createElement('summary');head.textContent=copy('배운 내용과 자세한 기록','What I learned & details');details.className='v3-result-details';details.append(head);for(const child of [...box.children])if(child.matches('p:not(.result-score):not(.result-grade):not(.result-again):not(.unit-open):not(.course-done),.lesson-takeaway,.share-row'))details.append(child);box.append(details);
+ const row=box.querySelector('.button-row');if(row){const play=document.createElement('a'),live=App.mode==='live';play.href=live?'./games.html':'https://dokdo-school-v2.vercel.app/dokdo-next/games.html';if(!live){play.target='_blank';play.rel='noopener noreferrer';}play.className='v3-result-play';play.textContent=live?copy('받은 도전권으로 놀기 →','Play with my tickets →'):copy('운영 독도 운동장 열기 →','Open live Dokdo Playground →');row.append(play);
   // 힐링 2단계: 배운 경험치가 힐링 레벨에 들어가므로 결과 화면에서 바로 독도로 갈 수 있게 한 줄을 둔다.
   const sea=document.createElement('a');sea.href=live?'./camp/':'https://dokdo-school-v2.vercel.app/dokdo-next/camp/';if(!live){sea.target='_blank';sea.rel='noopener noreferrer';}sea.className='v3-result-sea';sea.textContent=copy('독도로 가기 · 배운 만큼 힐링 레벨이 올라요 →','Go to Dokdo · learning raises your healing level →');row.append(sea);}
 }
@@ -134,7 +134,7 @@ const legacy=$('legacy-banner');if(legacy)$('view-home').prepend(legacy);
 const form=$('age-form'),optional=document.createElement('details'),optionalTitle=document.createElement('summary');optional.className='v3-optional-profile';optional.open=true;optionalTitle.id='v3-optional-label';optional.append(optionalTitle);
 for(const id of ['nickname','flag-select','flag-other','school-cat','school-name']){const field=$(id)?.closest('label');if(field)optional.append(field);if(id==='nickname'&&$('nickname-privacy'))optional.append($('nickname-privacy'));}
 for(const el of [...form.querySelectorAll('[data-i18n="nicknamePublic"],[data-i18n="schoolPublic"]')])optional.append(el);
-const ageField=$('age-band').closest('label');form.insertBefore(optional,$('age-error'));form.insertBefore(ageField,$('age-recover-link'));
+const ageField=$('age-band').closest('label');form.insertBefore(optional,$('age-error'));form.insertBefore(ageField,$('age-recover-link'));if($('age-easy'))optional.append($('age-easy').closest('label'));
 document.addEventListener('dokdo:present',refresh);
 document.addEventListener('dokdo:view',()=>{if(App.lesson||!$('view-learn').hidden||!$('view-home').hidden)learningEntered=true;document.body.classList.remove('v3-exploring');$('v3-more').open=false;document.body.classList.toggle('v3-in-lesson',!!App.lesson);refresh();});
 document.addEventListener('dokdo:question',()=>{document.body.classList.add('v3-in-lesson');const q=App.lesson;const scope=$('v3-question-scope');scope.textContent=q?.item?.scope||'';scope.hidden=!scope.textContent;label('v3-question-guide','답이라고 생각하는 보기를 눌러 보세요.','Tap the answer you think is right.');$('v3-question-guide').hidden=!$('teaching').hidden;if(q)$('lesson').setAttribute('aria-label',copy('독도 이야기 · '+(q.index+1)+'번째 문제','Dokdo story · Question '+(q.index+1)));});

@@ -16,7 +16,7 @@ const dictionary={
  "구글 로그인을 마치지 못했어요. 다시 시도하거나 이메일로 로그인해 주세요.":"Google sign-in did not finish. Please try again or sign in with email.",
  "구글 로그인 요청 시간이 지났어요. 구글 로그인 단추를 눌러 새로 시작해 주세요.":"Your Google sign-in request timed out. Press the Google button to start again.",
  "구글 계정으로 로그인했어요.":"Signed in with Google.",
- "독도에서 힐링하기로 돌아가기":"Back to Dokdo Retreat",
+ "독도 월드로 돌아가기":"Back to Dokdo World",
  "카카오 로그인 요청 시간이 지났어요. 지금은 이메일로 로그인해 주세요.":"Your Kakao sign-in request expired. Please sign in with email for now.",
  "이 기기의 독도 기록":"Dokdo records on this device",
  "이 기기에 쌓인 기록이에요. 로그인 계정에 자동으로 연결되지 않아요. 공용 기기에서는 다른 사람의 기록일 수 있어요.":"These are device records, not automatically linked to the signed-in account. On a shared device, they may belong to someone else.",
@@ -50,9 +50,9 @@ const dictionary={
 
  "닉네임·국가·학교": "Nickname, country & school",
  "본문으로 바로가기": "Skip to content",
- "독도 놀이터 메뉴": "Dokdo Playground menu",
- "독도 놀이터": "Dokdo Playground",
- "독도 배움터": "Dokdo Learning",
+ "독도 운동장 메뉴": "Dokdo Playground menu",
+ "독도 운동장": "Dokdo Playground",
+ "독도 교실": "Dokdo Classroom",
  "독도 코리아 스쿨 · 나의 섬 가꾸기": "Dokdo Korea School · My growing island",
  "독도 코리아 스쿨": "Dokdo Korea School",
  "내 독도": "My island",
@@ -62,7 +62,7 @@ const dictionary={
  "나의 독도를 준비하고 있어요.": "Getting your Dokdo ready.",
  "작은 놀이가, 오래 아끼는 마음으로.": "A little play. Lasting care for Dokdo.",
  "게임을 하려면 JavaScript를 켜 주세요.": "Turn on JavaScript to play.",
- "독도 배움터로 돌아가기": "Back to Dokdo Learning",
+ "독도 교실로 돌아가기": "Back to Dokdo Classroom",
  "놀수록 자라는,": "Play a little.",
  "나의 독도.": "Grow your Dokdo.",
  "한 판의 즐거움이, 내 섬의 작은 변화로.": "Every game adds a little life to your island.",
@@ -83,7 +83,7 @@ const dictionary={
  "⌂ 홈": "⌂ Home",
  "길잡이": "Wayfinding",
  "홈 · 처음 화면으로": "Home · first screen",
- "지금 · 독도 놀이터": "Now · Dokdo Playground",
+ "지금 · 독도 운동장": "Now · Dokdo Playground",
  "지금 · 내 계정": "Now · My account",
  "삽살개 독도 달리기": "Sapsal’s Dokdo Run",
  "삽살개 달리기": "Sapsal’s Run",
@@ -134,7 +134,7 @@ const dictionary={
  "삽살개, 도화새우, 해국, 괭이갈매기와 독도경비대를 참고한 창작 캐릭터입니다. 강치는 과거 독도에 살았으나 현재 절멸한 종으로, 기억 속 친구로 등장합니다. 바닷속 생물도 달리기에서는 상상 캐릭터로 만납니다. 역사 기록에서 영감을 얻은 상상 여행입니다. 삽살개와 게임 속 사건은 창작이며 실제 생태나 경비 활동을 재현하지 않습니다.": "These original characters are inspired by the Sapsal dog, morotoge shrimp, coastal aster, black-tailed gull, and Dokdo guards. Gangchi represents the extinct Japanese sea lion that once lived on Dokdo. Marine animals appear as imaginary runners. This journey is inspired by historical records; it does not recreate actual ecology, historical events, or guard activities.",
  "두 게임 합쳐 한국 시간 자정마다 기본 도전권 3회가 주어집니다. 새 게임 시작에 1회를 쓰고, 이어 하기에는 추가로 쓰지 않습니다. 새 문제의 첫 정답마다 1회를 더 받습니다. 같은 개념은 하루 한 번만 도전권 문제로 나옵니다.": "The two games share three daily tickets, renewed at midnight in Korea. A new run uses one ticket; resuming does not. A first correct answer on a new concept earns one more ticket. Each concept appears once a day in the ticket quiz.",
  "섬은 20단계에서 완성되고 기록 도전은 계속됩니다. 10단계 이상 청소 미션이나 달리기 라운드를 완료하면 강치가 한 마리씩, 최대 10마리 모입니다. 꽃·나무·갈매기·새우는 종류별 최대 10개, 경비대·삽살개·깃발은 하나만 보입니다. 20단계 완료와 강치 10마리를 모두 달성하면 완성의 별이 빛납니다. 이전에 받은 선물은 유지됩니다.": "Your island has 20 stages, but you can keep improving your game records. Each cleanup mission or running round completed at stage 10 or higher earns one Gangchi, up to 10. Flowers, trees, gulls, and shrimp are capped at 10 each; the guard, dog, and flag are limited to one each. Complete stage 20 and collect 10 Gangchi to unlock the final star. Previously earned gifts are preserved.",
- "꾸미기 XP와 게임 레벨은 기존 학습 XP·학년·명예의 전당과 별개입니다. 게임 기록은 이 브라우저에만 저장되어 다른 기기로 옮겨지지 않으며, 브라우저 데이터를 지우면 사라집니다. 독도 배움터에서 새 개념의 첫 정답을 맞히면 도전권 1회와 꾸미기 XP 5를 받아요. 놀이터 문제와 보상을 공유하며 같은 개념은 하루 한 번만 받아요.": "Island XP and game stages are separate from learning XP, grades, and the Hall of Fame. Game records are saved only in this browser and are lost if its data is cleared. Your first correct answer on a new concept in Dokdo Learning earns one ticket and 5 island XP. Learning and playground questions share this reward, once per concept per day.",
+ "꾸미기 XP와 게임 레벨은 기존 학습 XP·학년·명예의 전당과 별개입니다. 게임 기록은 이 브라우저에만 저장되어 다른 기기로 옮겨지지 않으며, 브라우저 데이터를 지우면 사라집니다. 독도 교실에서 새 개념의 첫 정답을 맞히면 도전권 1회와 꾸미기 XP 5를 받아요. 운동장 문제와 보상을 공유하며 같은 개념은 하루 한 번만 받아요.": "Island XP and game stages are separate from learning XP, grades, and the Hall of Fame. Game records are saved only in this browser and are lost if its data is cleared. Your first correct answer on a new concept in Dokdo Classroom earns one ticket and 5 island XP. Learning and playground questions share this reward, once per concept per day.",
  "등장 요소 확인 자료 ↗": "Character references ↗",
  "기존 240문항과 출처 보기 ↗": "View all 240 questions and sources ↗",
  "나의 독도 상상 풍경": "My imagined Dokdo",
@@ -257,7 +257,7 @@ const dictionary={
  "강치 구조 위치를 확인해 주세요.": "Please check the Gangchi rescue position.",
  "음원 목록을 불러오지 못했어요.": "The music list could not be loaded.",
  "음악을 재생하지 못했어요. 음악 버튼을 다시 눌러 주세요.": "Music could not be played. Tap the music button to try again.",
- "놀이터 파일을 불러오지 못했습니다. 새로고침해 주세요.": "The playground could not be loaded. Please reload.",
+ "운동장 파일을 불러오지 못했습니다. 새로고침해 주세요.": "The playground could not be loaded. Please reload.",
  "삼국사기 속 우산국 기록": "Usan in the Samguk Sagi",
  "안용복의 항해": "An Yong-bok’s voyage",
  "오늘의 독도": "Dokdo today",
@@ -277,7 +277,7 @@ const dictionary={
  "로그인으로 돌아가기": "Back to sign in",
  "로그인한 계정": "Signed-in account",
  "독도 스쿨로 돌아가기": "Back to Dokdo School",
- "독도 놀이터로 돌아가기": "Back to Dokdo Playground",
+ "독도 운동장으로 돌아가기": "Back to Dokdo Playground",
  "이 기기에서 로그아웃": "Sign out on this device",
  "이 기기의 학습·게임 기록은 그대로 남아요. 다른 기기에서 이어하기는 아직 준비 중이에요.": "Learning and game records stay on this device. Continuing on another device is not available yet.",
  "로그아웃해도 이 브라우저의 기존 학습·게임 기록은 지우지 않습니다.": "Signing out does not delete existing learning or game records in this browser.",
@@ -432,7 +432,7 @@ function adopt(lang){current=lang==='en'?'en':'ko';if(host)host.document.documen
 function set(lang){adopt(lang);if(canPersist)try{host.localStorage.setItem(KEY,current);}catch(e){}for(const render of renderers)render();host?.document.dispatchEvent(new host.Event('dokdo:language'));}
 function init(root){host=root;const mode=root.document.querySelector('meta[name="dokdo-mode"]')?.content;canPersist=mode==='live'||(!mode&&/\/account\.html$/.test(root.location.pathname));adopt(saved()||'ko');}
 function mount(container){const sources=new WeakMap(),attributes=new WeakMap();let painting=false;
- function paint(){if(painting)return;if(host.document.body.classList.contains('play-page'))host.document.title=current==='en'?'Dokdo Playground · Dokdo Korea School':'독도 놀이터 · 독도 코리아 스쿨';else if(host.document.getElementById('account-form'))host.document.title=current==='en'?'My account · Dokdo Korea School':'내 계정 · 독도 코리아 스쿨';painting=true;observer.disconnect();
+ function paint(){if(painting)return;if(host.document.body.classList.contains('play-page'))host.document.title=current==='en'?'Dokdo Playground · Dokdo Korea School':'독도 운동장 · 독도 코리아 스쿨';else if(host.document.getElementById('account-form'))host.document.title=current==='en'?'My account · Dokdo Korea School':'내 계정 · 독도 코리아 스쿨';painting=true;observer.disconnect();
   const walk=host.document.createTreeWalker(container,host.NodeFilter.SHOW_TEXT);let node;while(node=walk.nextNode()){if(node.parentElement?.closest('script,style,noscript,[data-no-translate]'))continue;const old=sources.get(node),value=node.nodeValue,source=old&&old.rendered===value?old.source:value,rendered=translate(source,current);if(value!==rendered)node.nodeValue=rendered;sources.set(node,{source,rendered});}
   for(const el of container.querySelectorAll('[aria-label],[title],[placeholder]')){const record=attributes.get(el)||{};for(const name of ['aria-label','title','placeholder'])if(el.hasAttribute(name)){const value=el.getAttribute(name),old=record[name],source=old&&old.rendered===value?old.source:value,rendered=translate(source,current);if(value!==rendered)el.setAttribute(name,rendered);record[name]={source,rendered};}attributes.set(el,record);}
   for(const button of container.querySelectorAll('[data-language-toggle]')){button.textContent=current==='en'?'한국어':'English';button.setAttribute('aria-label',current==='en'?'한국어로 바꾸기':'Switch to English');}

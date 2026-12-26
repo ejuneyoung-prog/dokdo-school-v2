@@ -11,7 +11,7 @@ const wire=(id,prop,fn)=>{const el=$(id);if(el)el[prop]=fn;};
 const listen=(id,type,fn,opts)=>{const el=$(id);if(el)el.addEventListener(type,fn,opts);};
 const ko={};document.querySelectorAll('[data-i18n]').forEach(el=>ko[el.dataset.i18n]=el.textContent);
 const en={
- v3Learn:'Dokdo Learning',v3Play:'Dokdo Playground',facilityTitle:'Places and facilities',facilitySource:'Official facility information ↗',
+ v3Learn:'Dokdo Classroom',v3Play:'Dokdo Playground',facilityTitle:'Places and facilities',facilitySource:'Official facility information ↗',
  skip:'Skip to content',brandMain:'Dokdo Korea',brandSub:'School',tagline:'A little learning. A brighter Dokdo.',brandEnglish:'독도 코리아 스쿨',
  demoBanner:'PREVIEW ONLY · reload resets this demo · no real accounts',demoReset:'Try an empty record',
  myDokdo:'My Dokdo',map:'Explore the map',learn:'Learn',journal:'Life journal',myRecords:'My records',
@@ -29,7 +29,7 @@ const en={
  myLights:'Lights I have earned',lifetime:'Lifetime correct',discoveries:'Encounters with life',gullJournal:'Black-tailed gull journal',
  placeBeacons:'Place beacons',openJournal:'Open journal',journey:'🗺️ My learning journey',seaVisitors:'🦭 Call the legendary gangchi',
  visitRule:'Earn invitations through correct answers. Gangchi then visit the water between the islands for one minute.',
- visitCount:'Number of gangchi to invite',invite:'Invite gangchi',backHome:'Back to Dokdo Learning',
+ visitCount:'Number of gangchi to invite',invite:'Invite gangchi',backHome:'Back to Dokdo Classroom',
  dailyTitle:'Learn a little',dailyDesc:'Read a short explanation, then try the questions. Revisit mistakes with help.',
  reviewTitle:'Recall what you learned',reviewDesc:'Check what you remember on different days. Repeating one answer is not mastery.',
  placementTitle:'Find your starting point',placementDesc:'Select an age band, then explore five questions at a comfortable level.',
@@ -526,7 +526,9 @@ function toggleMap(on){
 function setupAge(callback,force=false,profileOnly=false){
  if(!guarded())return;ageSetupRevision++;
  if(C.valid(getS().learningProfile)&&!force){callback();return;}
- const optional=$('age-form').querySelector('.v3-optional-profile');if(profileOnly&&optional)optional.open=true;
+ const optional=$('age-form').querySelector('.v3-optional-profile');
+ // 바로 문제로 갈 때는 나이대 하나만 묻고 나머지는 접어 둡니다. 닉네임이나 설정을 고치러 온 길에서는 펼칩니다.
+ if(optional)optional.open=profileOnly||callback===renderHome;
  profileEditing=profileOnly;$('age-dialog').classList.toggle('profile-only',profileOnly);$('age-band').required=!profileOnly;$('age-band').closest('label').hidden=profileOnly;$('age-easy').closest('label').hidden=profileOnly;$('age-recover-link').hidden=profileOnly;
  $('age-form').querySelector('h2').textContent=profileOnly?tr('닉네임·국가·학교','Nickname, country, and school'):tr('나이대를 알려 주세요','Tell us your age band');
  $('age-form').querySelector('[data-i18n="ageDesc"]').textContent=profileOnly?tr('모두 선택 사항입니다. 아래 공개 안내를 확인하고 편하게 정해 주세요.','All fields are optional. Check the visibility notes below before saving.'):tr('나이대에 맞춰 첫 이야기와 설명을 골라 드려요. 학년은 누구나 유치원부터 시작해요. 생년월일은 받지 않아요.','We use your age band to pick your first story and explanations. Everyone starts at Kindergarten. We do not collect your date of birth.');
@@ -760,7 +762,7 @@ async function choose(pick,skip=false){
   const awarded=await mutate(s=>M.answer(s,q.item,ok,{mode:q.mode,retry,skipped:skip,helped:!!q.usedHelp}));
   // Play rewards follow a committed first answer; school rank/records stay unchanged.
   if(ok&&!retry&&!skip&&q.mode!=='placement'&&window.DokdoPlayBridge){
-   DokdoPlayBridge.rewardLearning(q.item.familyId).then(earned=>{if(earned)toast(tr('독도 이야기 선물: 도전권 +1회 · 꾸미기 XP +5','Dokdo story gift: +1 play ticket · +5 decorating XP'));}).catch(()=>toast(tr('학습 기록은 저장됐어요. 놀이터 저장 공간을 확인해 주세요.','Your lesson is saved. Please check playground storage.')));
+   DokdoPlayBridge.rewardLearning(q.item.familyId).then(earned=>{if(earned)toast(tr('독도 이야기 선물: 도전권 +1회 · 꾸미기 XP +5','Dokdo story gift: +1 play ticket · +5 decorating XP'));}).catch(()=>toast(tr('학습 기록은 저장됐어요. 운동장 저장 공간을 확인해 주세요.','Your lesson is saved. Please check playground storage.')));
   }
   // Persistent commit succeeded before moving the question forward.
   if(window.DokdoLeaderboard&&mayShare()){const cur=getS();DokdoLeaderboard.postEvent({
@@ -852,7 +854,7 @@ function renderResult(q,outcome){
    :tr('이 과정의 열두 단원을 모두 마쳤어요. 학습하기에서 더 깊은 과정을 열 수 있습니다.','You have finished all twelve units. Open a deeper pathway from the learning menu.');
  }
  const row=document.createElement('div');row.className='button-row';
- const home=document.createElement('button');home.className='button primary';home.textContent=tr('배움터로 돌아가기','Back to Dokdo Learning');home.onclick=()=>view('home');
+ const home=document.createElement('button');home.className='button primary';home.textContent=tr('교실로 돌아가기','Back to Dokdo Classroom');home.onclick=()=>view('home');
  const more=document.createElement('button');more.className='button secondary';more.textContent=tr('한 번 더 배우기','Learn a little more');more.onclick=()=>start('daily');row.append(home,more);
  if(done&&getS()?.learningProfile?.course?.track==='adult'){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('복습으로 계속하기','Keep going with review');go.onclick=()=>start('review');row.append(go);}
  else if(done){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('과정 목록 보기','Open the course list');go.onclick=()=>{view('learn');renderCatalog();};row.append(go);}
@@ -864,7 +866,10 @@ function renderResult(q,outcome){
  if(q.mode==='daily'&&outcome&&outcome.completed===false&&q.items.some(it=>!getS()?.m?.[it.id]?.courseLearned)){open=document.createElement('p');open.className='fine unit-open';open.textContent=tr('틀린 문제는 다음 수업에 다시 나와요. 그 문제까지 맞히면 이 단원을 마쳐요.','The questions you missed come back next lesson. Get those right too and this unit is done.');}
  // 첫 화면의 질문에 수업이 답합니다. 앱 안의 단계일 뿐 실제 학교 학년 판정은 아닙니다.
  const gp=Core.gradeProgress(M.summary(getS()).gradeScore),grade=document.createElement('p');grade.className='result-grade';const gradeName=document.createElement('strong'),gradeNext=document.createElement('span');gradeName.textContent=tr(`내 독도 학력은 ${gradeLabel(gp.grade)}`,`My Dokdo grade: ${gradeLabel(gp.grade)}`);gradeNext.textContent=gp.graduated?tr('최고 단계 달성','Top level reached'):tr(`다음 단계 ${gradeLabel(Core.GRADES[gp.rank+1])}까지 ${Math.ceil(gp.have)}/${gp.need}`,`${Math.ceil(gp.have)}/${gp.need} to ${gradeLabel(Core.GRADES[gp.rank+1])}`);grade.append(gradeName,gradeNext);
- el.append(star,title,count,...(q.mode==='placement'?[]:[grade]),desc,note,...(open?[open]:[]),...(noNick?[noNick]:[]),...(done?[done]:[]),facts,row,renderShareRow());document.dispatchEvent(new Event('dokdo:result'));if(detailsOpen&&el.querySelector('.v3-result-details'))el.querySelector('.v3-result-details').open=true;el.focus();
+ // 내일 다시 올 이유: 연속일과, 날마다 바뀌는 첫 화면의 한 문제. 둘 다 이미 있는 기능만 말합니다.
+ const again=document.createElement('p');again.className='result-again';const days=Math.max(1,getS()?.streak||0);
+ again.textContent=tr(`내일 오면 연속 ${days+1}일! 첫 화면에 새 문제가 기다려요.`,`Come back tomorrow for day ${days+1} in a row. A new question will be waiting.`);
+ el.append(star,title,count,...(q.mode==='placement'?[]:[grade,again]),desc,note,...(open?[open]:[]),...(noNick?[noNick]:[]),...(done?[done]:[]),facts,row,renderShareRow());document.dispatchEvent(new Event('dokdo:result'));if(detailsOpen&&el.querySelector('.v3-result-details'))el.querySelector('.v3-result-details').open=true;el.focus();
 }
 // 복사가 막히는 기기(권한, 앱 내부 브라우저)에서는 공유 목록 안에 문구 칸을 띄워 손으로 복사하게 합니다.
 // 창(prompt)은 새로 연 방송 탭 뒤에 숨거나 앱 내부 브라우저에서 무시될 수 있어 쓰지 않습니다.
