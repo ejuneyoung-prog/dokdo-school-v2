@@ -54,7 +54,7 @@ def selector_checks(page):
  for width in [320,768]:
   page.set_viewport_size({'width':width,'height':1100})
   check(str(width)+'px English selector has no horizontal overflow',page.locator('#v3-entry').is_visible() and page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
-  check(str(width)+'px English selector names both destinations','Learning' in page.locator('#v3-enter-learn').inner_text() and 'Playground' in page.locator('#v3-enter-play').inner_text())
+  check(str(width)+'px English selector names both destinations','Classroom' in page.locator('#v3-enter-learn').inner_text() and 'Playground' in page.locator('#v3-enter-play').inner_text())
   enter_learning(page)
   check(str(width)+'px English learning dashboard has no horizontal overflow',page.locator('#start-lesson').is_visible() and page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
   page.click('#brand-home')

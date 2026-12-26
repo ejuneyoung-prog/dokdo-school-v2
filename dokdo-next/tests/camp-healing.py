@@ -437,7 +437,7 @@ def card(context, label):
     assert page.locator('#v3-entry-title').inner_text() == '내 독도 학력은 몇 학년?'
     biggest = page.evaluate("""()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return b.width*b.height};return {start:r('#v3-first-class'),login:r('#account-link'),live:r('#v3-live-entry'),lang:r('#v3-main-language')}}""")
     assert biggest['start'] == max(biggest.values()), biggest
-    assert entry.locator('.v3-choice-name > span').all_inner_texts() == ['독도에서', '힐링하기']
+    assert entry.locator('.v3-choice-name > span').all_inner_texts() == ['독도', '월드']
     # 힐링 칸은 두 칸 위 가로 전체 그림 칸(11/20 맨 위로): 제목은 한 줄, 다른 칸보다 넓고 실제 장면 그림이 보인다
     rows = page.evaluate("""()=>{const box=e=>document.querySelector(e).getBoundingClientRect();
       const lines=[...document.querySelectorAll('#camp-title > span')].map(e=>e.getBoundingClientRect());
