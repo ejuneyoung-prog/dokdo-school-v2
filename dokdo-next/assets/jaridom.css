@@ -21,6 +21,11 @@ html,body.jari-page{height:100%;margin:0;overflow:hidden;background:#0f3a57}
 .j-pause{margin-left:auto;pointer-events:auto;flex:none;width:52px;min-height:52px;border:0;border-radius:14px;background:#fffef8f2;color:#14262e;font:700 18px/1 var(--font);box-shadow:0 2px 0 #06223455;cursor:pointer}
 .j-boost{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:84px;height:84px;border-radius:50%;border:3px solid #fff;background:#e0962a;color:#14262e;font:700 17px/1.15 var(--font);display:none;place-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
 .playing .j-boost{display:grid}
+.jari-page .joystick{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:none}
+.jari-page.playing .joystick{display:block}
+/* 조이스틱이 오른쪽에 있으면 쌩! 단추는 왼쪽으로 */
+.j-stage:has(.joystick:not([hidden])) .j-boost{right:auto;left:max(18px,env(safe-area-inset-left,0px))}
+@media (max-height:520px){.jari-page .joystick{width:92px;height:92px}}
 .j-boost b{font-size:24px;line-height:1}
 .j-boost:active{background:#ffc25c;transform:scale(.95)}
 .j-boost:disabled{opacity:.38;transform:none}

@@ -218,7 +218,7 @@ try:
         shot(phone, 'continued-phone')
         print('ok a new device continues by itself after signing in')
 
-        # 3. 두 기기에서 따로 공부해도 둘 다 남는다. 놀이터에서도 같다
+        # 3. 두 기기에서 따로 공부해도 둘 다 남는다. 운동장에서도 같다
         study(phone, '', 3, 6)
         phone.evaluate(RESUME)
         wait(phone, SAVED)

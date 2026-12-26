@@ -1,6 +1,6 @@
 /* 독도 리듬 놀이(시제품): 독도코리아 노래에 맞춰 내려오는 불빛을 D·F·J·K(휴대폰은 네 칸)로 친다.
  * 노트는 assets/rhythm-charts.js(tools/rhythm/make_chart.py 생성물), 음원은 앱 배경음악과 같은 파일이다.
- * 기록은 이 기기의 dk-rhythm-* 키에만 저장한다. 서버·통계로 보내는 것은 없다. 놀이터 도전권·섬 경험치와 연결하지 않는다.
+ * 기록은 이 기기의 dk-rhythm-* 키에만 저장한다. 서버·통계로 보내는 것은 없다. 운동장 도전권·섬 경험치와 연결하지 않는다.
  * 시간은 AudioContext 시계로 잰다. 멈춤은 그 시계를 멈추는 것이라 소리와 노트가 어긋나지 않는다. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else{root.DokdoRhythm=api;const d=root.document;if(d&&d.getElementById('board')){const go=()=>{api.game=api.boot(d);};d.readyState==='loading'?d.addEventListener('DOMContentLoaded',go):go();}}})(typeof globalThis!=='undefined'?globalThis:this,function(root){
 'use strict';

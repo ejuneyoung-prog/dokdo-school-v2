@@ -248,7 +248,7 @@ let fishS=0,fishT=0,fight=null,fightF=null,fightTap=false,fightHook=100,fightLas
 //  ② 입질에 연달아 누른 손이 곧바로 '빗나감' 세 번이 되어 줄이 끊어지고 있었다.
 //  · 겨루기를 시작하면 공이 잠깐(0.6초) 멈춰 있고 그때 누른 것은 세지 않는다. 빗나간 뒤 0.3초 안에 또 누른 것도 세지 않는다.
 //  · 당기기는 손을 뗄 때가 아니라 댈 때 센다(휴대폰에서 늦게 세어지던 것).
-//  · 낚싯대: 배움터에서 맞힌 만큼 좋아진다(heal-econ.js rod). 라임 칸이 조금 넓어지고, 가장 좋은 낚싯대는 한 번 더 버틴다.
+//  · 낚싯대: 교실에서 맞힌 만큼 좋아진다(heal-econ.js rod). 라임 칸이 조금 넓어지고, 가장 좋은 낚싯대는 한 번 더 버틴다.
 //  · 줄이 끊어지면 문제 하나를 낸다. 맞히면 튼튼한 줄(st.ln)이 되어 다음 낚시 한 번은 한 번 더 버틴다. 대황은 주지 않는다. st.lq는 낼 문제 차례.
 const fun=(k,d)=>dispatchEvent(new CustomEvent('dokdo-heal-fun',{detail:Object.assign({k},d)}));/* 3호④ 연출(fun-ui.js)에 일어난 일을 알린다 */
 function ranked(was){const k=EC.rank(st.fT);if(k.i>was){fun('rank',{i:k.i});setTimeout(()=>{toast('낚시 등급이 올랐어요 · '+k.name);chime()},3200)}}
@@ -263,8 +263,8 @@ function fightLoop(t){if(fishS!==3||!fight)return;if(deck.hidden||dTab!=='f'){fi
  if(r.outcome==='snapped'){fishS=0;fight=null;fixQ=fixPick();toast('줄이 끊어졌어요 · 공이 라임 칸에 왔을 때 한 번만 눌러요');fun('snap');dview();return}
  requestAnimationFrame(fightLoop)}
 addEventListener('keydown',e=>{if(fishS===3&&(e.key===' '||e.key==='Enter')&&e.target.tagName!=='INPUT'){e.preventDefault();fightTap=true}});
-// 낚싯대 줄: 지금 낚싯대와, 다음 낚싯대까지 배움터에서 얼마나 더 맞혀야 하는지.
-function rodLine(rd){const p=el('p','mute','낚싯대 · '+rd.name+(rd.n?' · 라임 칸이 '+Math.round((rd.wide-1)*100)+'% 넓어요':'')+(rd.lives?' · 한 번 더 버텨요':'')+(st.ln?' · 튼튼한 줄':'')+(rd.next?'. 문제를 '+EC.ROD_STREAK+'번 연속 맞히면 '+rd.next.name+'가 됩니다(지금 연속 '+(st.rs|0)+'번). 배움터에서 문제를 많이 맞혀도 좋아져요.':'. 가장 좋은 낚싯대입니다.'));p.id='rod-line';return p}
+// 낚싯대 줄: 지금 낚싯대와, 다음 낚싯대까지 교실에서 얼마나 더 맞혀야 하는지.
+function rodLine(rd){const p=el('p','mute','낚싯대 · '+rd.name+(rd.n?' · 라임 칸이 '+Math.round((rd.wide-1)*100)+'% 넓어요':'')+(rd.lives?' · 한 번 더 버텨요':'')+(st.ln?' · 튼튼한 줄':'')+(rd.next?'. 문제를 '+EC.ROD_STREAK+'번 연속 맞히면 '+rd.next.name+'가 됩니다(지금 연속 '+(st.rs|0)+'번). 교실에서 문제를 많이 맞혀도 좋아져요.':'. 가장 좋은 낚싯대입니다.'));p.id='rod-line';return p}
 // 낚싯대 강화(12/21 교수님: 문제를 연속으로 맞히면 낚싯대가 좋아지게): 줄 고치기와 같은 문제를 차례로 낸다. 대황은 주지 않는다. 규칙은 heal-econ.js rodAnswer.
 function dup(){const Q=upQ,to=(label,next,id)=>{const b=el('button','',label);b.id=id;b.onclick=()=>{upQ=next?fixPick():null;dview()};return b};
  dBody.append(el('p','','낚싯대 강화 · 문제를 '+EC.ROD_STREAK+'번 연속 맞히면 한 단계 좋아져요.'),el('p','mute','지금 연속 '+(st.rs|0)+' / '+EC.ROD_STREAK+' · 틀리면 처음부터 다시 셉니다.'),el('p','',Q[0]));
@@ -281,7 +281,7 @@ function dfix(){const Q=fixQ,again=label=>{const b=el('button','',label);b.id='f
    if(i===Q[2]){st.ln=1;keep();chime()}const nx=again('다시 낚시하기');dBody.append(el('p','',(i===Q[2]?'정답! 튼튼한 줄로 고쳤어요. ':'아쉬워요. 줄은 그대로예요. ')+Q[3]),nx);nx.focus()};dBody.append(b);return b});
  const skip=again('문제 없이 다시 낚시하기');skip.id='fix-skip';dBody.append(skip)}
 function df(){if(fixQ){dfix();return}if(upQ){dup();return}const L=LV(),d=today(),rd=EC.rod(schoolNow(),st.ru);EC.roll(st,d);const head=el('div','lvl'),bar=el('div','lvbar'),fill=el('i');head.append(el('b','','Lv '+L.L),el('span','','경험치 '+L.xp.toLocaleString('ko-KR')+' / '+L.next.toLocaleString('ko-KR')+' · Lv'+(L.L+1)+'까지'));fill.style.width=Math.min(100,(L.xp-L.cur)/Math.max(1,L.next-L.cur)*100)+'%';bar.append(fill);
- dBody.append(head,bar,el('p','mute','오늘 놀이 경험치 '+st.xG+'/'+EC.CAP.game+' · 바다 쓰레기 줍기 '+st.xC+'/'+EC.CAP.clean+'. 배움터에서 받은 경험치도 레벨에 들어갑니다.'));
+ dBody.append(head,bar,el('p','mute','오늘 놀이 경험치 '+st.xG+'/'+EC.CAP.game+' · 바다 쓰레기 줍기 '+st.xC+'/'+EC.CAP.clean+'. 교실에서 받은 경험치도 레벨에 들어갑니다.'));
  {const rk=EC.rank(st.fT),rl=el('p','mute','낚시 등급 · '+rk.name+' · 지금까지 '+rk.n+'마리'+(rk.next?' · '+rk.nextName+'까지 '+(rk.next-rk.n)+'마리':' · 가장 높은 등급입니다')),rb=el('div','lvbar'),rf=el('i');rl.id='rank-line';rf.style.width=(rk.next?Math.min(100,(rk.n-rk.cur)/(rk.next-rk.cur)*100):100)+'%';rb.append(rf);dBody.append(rl,rb)}
  const left=EC.catchesLeft(st,d),seat=isSeat(mode),fseat=seat&&mode!=='dock'/* 3호③ 동도 선착장(연안)에서도 낚시 */,cast=el('button','cast',fishS===3?'당기기!':fishS===2?'! 지금 당기기':fishS===1?'찌를 보는 중…':'낚싯줄 던지기');if(fishS===2)cast.classList.add('bite');
  if(!FISH.length||(!left&&!fishS)||fseat)cast.disabled=true;
@@ -478,15 +478,19 @@ let sent=0;function push(n){if(!room||!dirty||n-sent<220)return;sent=n;dirty=fal
 function fit(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pad()}addEventListener('resize',fit);fit();
 const bob=(b,x,z,rot,n)=>{const a=calm?0:1;b.position.set(x,a*Math.sin(n*.0013+x*.01)*.5,z);b.rotation.set(a*Math.sin(n*.0011+z*.01)*.04,rot,a*Math.sin(n*.0009)*.05)};
 const duskC=new T.Color('#fdb78f'),nightC=new T.Color('#293866'),greyC=new T.Color('#b9c2ca'),greyN=new T.Color();const nearShore=()=>Math.min(Math.hypot(me.x-peakW[0],me.z-peakW[2]),Math.hypot(me.x-peakE[0],me.z-peakE[2]));let last=performance.now(),nearNow=null,infoTm=0;const info=$('#info'),infoN=$('#info b'),infoT=$('#info span');
+// 방향 조이스틱(12/26 교수님): 바다의 배와 선착장 걷기에만. 판·낚시 띠·쉬기·풍경만 보기에서는 치운다. 바다 누르기와 끌어서 둘러보기는 그대로.
+const joy=window.DokdoJoystick&&DokdoJoystick.touchy()?DokdoJoystick.create(body):null,enterE=$('#enter');
+function stickNow(seated){if(!joy)return null;const show=enterE.hidden&&!scene&&!rest&&!look&&deck.hidden&&menuRow.hidden&&!body.classList.contains('casting')&&(!seated||(mode==='dock'&&walk.on));if(joy.el.hidden===show){joy.el.hidden=!show;joy.release()}if(!joy.on)return null;lastIn=Date.now();return joy}
 function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame(tick);return}// 2D 그림을 보는 동안 3D는 그리지 않는다(배터리). 같이 있는 사람에게 내 배 위치를 보내는 push도 이때는 쉰다(그림만 보는 중이라 3D에 내 배가 없음).
  const dt=Math.min(.05,(n-last)/1000);last=n;seaU.t.value=n/1000;
- const seated=isSeat(mode);let mv=0,tr=0;if(!seated){if(keys.w||keys.arrowup)mv=1;if(keys.s||keys.arrowdown)mv=-.6;if(keys.a||keys.arrowleft)tr=1;if(keys.d||keys.arrowright)tr=-1}
+ const seated=isSeat(mode),stick=stickNow(seated);let mv=0,tr=0;if(!seated){if(keys.w||keys.arrowup)mv=1;if(keys.s||keys.arrowdown)mv=-.6;if(keys.a||keys.arrowleft)tr=1;if(keys.d||keys.arrowright)tr=-1}
  if(mv||tr){if(auto)setAuto(false);me.tx=null;me.r+=tr*dt*1.1}
+ else if(stick&&!seated){if(auto)setAuto(false);me.tx=null;const yy=bowView?me.r+yaw:yaw,df=SAIL.wrap(yy+Math.atan2(-stick.x,-stick.y)-me.r);me.r+=df*Math.min(1,dt*2.4);mv=Math.hypot(stick.x,stick.y)*Math.max(.25,Math.cos(df))}// 화면에서 미는 쪽으로 뱃머리를 돌린다
  else if(!seated)mv=SAIL.steer(me,plan,dt,hit,ctr);
  if(mv){SAIL.move(me,plan,mv,dt,hit,ctr,2600);dirty=true}
  ring.visible=me.tx!=null&&!auto;if(ring.visible){ring.position.x=me.tx;ring.position.z=me.tz}
  if(me.say&&n-me.sayT>=8000){me.say='';dirty=true}
- if(seated&&mode==='dock'&&walk.on){let fx=0,fz=0;const kf=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),ks=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+ if(seated&&mode==='dock'&&walk.on){let fx=0,fz=0;let kf=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),ks=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(!kf&&!ks&&stick){kf=-stick.y;ks=stick.x}
   if(kf||ks){walk.tx=null;fx=-Math.sin(yaw)*kf+Math.cos(yaw)*ks;fz=-Math.cos(yaw)*kf-Math.sin(yaw)*ks}else if(walk.tx!=null){const dx=walk.tx-walk.x,dz=walk.tz-walk.z,d=Math.hypot(dx,dz);if(d<.8)walk.tx=null;else{fx=dx;fz=dz}}
   const l=Math.hypot(fx,fz);let moving=false;if(l){fx/=l;fz/=l;const sp=10*dt,nx=walk.x+fx*sp,nz=walk.z+fz*sp;
    if(atStairs(nx,nz)){walk.tx=null;if(opened('camp'))tryGo('camp');else if(n-walk.said>4000){walk.said=n;toast('동도 정상 계단은 Lv'+EC.placeLv('camp')+'부터 오를 수 있습니다 · 지금 Lv'+LV().L)}}
@@ -501,7 +505,7 @@ function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame
  others.forEach(o=>{if(o.gx!=null){o.x+=(o.gx-o.x)*.07;o.z+=(o.gz-o.z)*.07;o.r+=(o.gr-o.r)*.07}if(o.v){const h=[...String(o.tag.na.textContent)].reduce((a,c)=>a+c.charCodeAt(0),0),q=seatOf(SEAT[o.v]?o.v:'stay',2+h%6),t=SEAT[o.v]||stay;o.b.userData.parts.forEach(x=>x.visible=false);o.b.position.set(q.x,q.y-2.85,q.z);o.b.rotation.set(0,Math.atan2(q.x-t.lx,q.z-t.lz),0)}else{o.b.userData.parts.forEach(x=>x.visible=true);bob(o.b,o.x,o.z,o.r,n)}swim(o.b,n);o.b.userData.who.position.y=2.85+(n-o.wave<1800?Math.abs(Math.sin(n*.012))*1.3:0);put(o.tag.e,o.b.position.x,o.b.position.y+12,o.b.position.z)});
  gulls.forEach((w,i)=>{const u=w.userData,a=u.a+n*.00022*(i%2?1:-1);w.position.set(u.c[0]+Math.cos(a)*u.r,u.c[1]+u.h*.3+Math.sin(n*.001+i)*6,u.c[2]+Math.sin(a)*u.r);w.rotation.y=-a;w.scale.y=1});
  if(scene&&!calm&&!look&&n-dragT>4000)yaw+=dt*.025;
- if(!look&&!bowView&&mv>0&&n-dragT>3500){const dy=((me.r-yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;yaw+=dy*Math.min(1,dt*.7)}
+ if(!look&&!bowView&&mv>0&&n-dragT>3500&&!(stick&&stick.y>-.3)/* 옆이나 뒤로 밀 때는 보는 쪽을 돌리지 않는다(빙빙 돌지 않게) */){const dy=((me.r-yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;yaw+=dy*Math.min(1,dt*.7)}
  let near=null,nd2=340;rocks.forEach(p=>{const d=Math.hypot(p.pos[0]-me.x,p.pos[2]-me.z),ty=p.pos[1]+p.lift;let seen=d<760;if(seen)for(let i=1;i<12;i++){const u=i/12,qx=cam.position.x+(p.pos[0]-cam.position.x)*u,qz=cam.position.z+(p.pos[2]-cam.position.z)*u;if(hAt(qx,qz)>cam.position.y+(ty-cam.position.y)*u+4){seen=false;break}}
   put(p.e,p.pos[0],ty,p.pos[2],seen&&!look?1:0);if(d<nd2){nd2=d;near=p}});
  if(near!==nearNow){nearNow=near;info.hidden=!near;clearTimeout(infoTm);if(near)infoTm=setTimeout(()=>{info.hidden=true},8000);if(near){infoN.textContent=near.nm;infoT.textContent=near.info;if(!st.seen.includes(near.nm)){st.seen.push(near.nm);gain(1,near.nm+' 발견')}}}

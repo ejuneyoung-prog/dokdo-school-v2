@@ -143,7 +143,7 @@ with sync_playwright() as pw:
     # 완주
     pg.evaluate(f"(()=>{{const g={G};g.junk.length=0;g.rivals.forEach(r=>r.wait=999);DokdoJari.grow(g,400);DokdoJari.test.events()}})()")
     check('three hundred fish finishes the parade', until(pg, "document.getElementById('r-title').textContent.includes('완성')", 3000))
-    # 놀이터 카드
+    # 운동장 카드
     pg.goto(base + '/games.html')
     check('the playground card shows my shoal', until(pg, "!!document.getElementById('jari-growth')&&!document.getElementById('jari-growth').hidden") and '최고 300마리' in pg.evaluate("document.getElementById('jari-growth-text').textContent"), pg.evaluate("document.getElementById('jari-growth-text').textContent"))
     if shots:

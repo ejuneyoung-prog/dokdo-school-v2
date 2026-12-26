@@ -1,5 +1,5 @@
 /* 독도 바다 낚시: 수심을 골라 낚싯줄을 내리는 2D 낚시 놀이.
- * 기록은 이 기기의 dk-fish-* 키에만 저장한다. 놀이터의 도전권·섬 경험치·저장(G.KEY)과 연결하지 않는다.
+ * 기록은 이 기기의 dk-fish-* 키에만 저장한다. 운동장의 도전권·섬 경험치·저장(G.KEY)과 연결하지 않는다.
  * 생물·수심·출처 문구는 사실 확인을 마친 원본 그대로다. 고칠 때는 SRC 출처와 대조한다.
  * 영어 화면: 생물 설명과 '사는 곳'은 출처 문구 그대로 한국어로 두고, 영어 이름은 널리 확실한 것만 붙인다.
  * GA에는 고정된 사건 이름과 생물 id·바다 구역·점수만 보낸다(assets/analytics.js 허용 목록). */
@@ -44,7 +44,7 @@ const SP=[
  {id:'dohwa_s',name:'도화새우',zone:'D',d:[190,300],where:'수심 150~300m',pts:160,kind:'shrimp',len:56,c:'#e08f86',c2:'#fbd3c6',spd:.6,fight:2.4,big:true,src:[6,7],note:'독도새우 가운데 가장 크고(최대 25cm) 귀합니다. 수심 150~300m에 삽니다.'}
 ];
 const PROTECT={name:'유착나무돌산호',depth:25,note:'서도 서쪽 수심 약 25m에 국내 최대 군집이 있는 해양보호생물입니다. 건드리지 않고 지나가요.',src:[2]};
-// 이 놀이의 저장 키는 이 넷뿐이다. 놀이터(games-core.js)의 키를 읽거나 쓰지 않는다.
+// 이 놀이의 저장 키는 이 넷뿐이다. 운동장(games-core.js)의 키를 읽거나 쓰지 않는다.
 const KEYS=Object.freeze({dex:'dk-fish-dex',hall:'dk-fish-hall',prog:'dk-fish-prog',nick:'dk-fish-nick'});
 // ── 성장 장치 ──
 // ── 난이도 ── 힘(fight)으로 별 1~5개를 매기고, 별마다 점수를 두 배로 한다. 쉬운 것은 싸고, 어려울수록 비싸다.
@@ -57,8 +57,8 @@ function baitChance(s){return BAIT[starsOf(s)];}
 // 지나가는 생물 하나가 바늘에 다가왔을 때: 관심이 없으면 지나가고, 있으면 톡톡 건드리다가(이때 당기면 달아남) 문다.
 function approach(s,rnd=Math.random){if(rnd()>=baitChance(s))return{want:false,ignore:3+rnd()*3};return{want:true,nibble:s.spd?.7+rnd()*1.3:0};}
 // 점수 체계를 바꾸며(2026-11-07) 한 판 점수가 옛날의 절반쯤이 되어 기준도 절반으로 낮췄다. 낮추기만 해서 누구도 강등되지 않는다.
-// ── 미끼 ── 하루에 10개를 그냥 주고, 오늘 배움터 퀴즈를 하나 맞힐 때마다 2개를 더 준다. 다 쓰면 퀴즈를 풀고 와야 한다.
-// 배움터 기록은 이 기기의 저장값(SCHOOL_KEY)을 읽기만 하고 쓰지 않는다. 오늘(한국 시각) 점수를 받은 문항 수를 센다.
+// ── 미끼 ── 하루에 10개를 그냥 주고, 오늘 교실 퀴즈를 하나 맞힐 때마다 2개를 더 준다. 다 쓰면 퀴즈를 풀고 와야 한다.
+// 교실 기록은 이 기기의 저장값(SCHOOL_KEY)을 읽기만 하고 쓰지 않는다. 오늘(한국 시각) 점수를 받은 문항 수를 센다.
 const BAIT_FREE=10,BAIT_PER_QUIZ=2,SCHOOL_KEY='dokdo-korea-school-cinematic-v1';
 function kstDay(now){return new Date(now+9*3600000).toISOString().slice(0,10);}
 function quizToday(school,day){const m=school&&typeof school==='object'&&school.m;if(!m||typeof m!=='object')return 0;let n=0;for(const r of Object.values(m))if(r&&r.courseRewardDay===day)n++;return n;}

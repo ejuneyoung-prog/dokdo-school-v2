@@ -1,5 +1,5 @@
 'use strict';
-// 길잡이 줄: 어느 화면에서든 크고 같은 모양의 '홈' 단추가 있고, 놀이터 아래 화면에는 '← 놀이터'가 함께 있다.
+// 길잡이 줄: 어느 화면에서든 크고 같은 모양의 '홈' 단추가 있고, 운동장 아래 화면에는 '← 운동장'가 함께 있다.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -11,7 +11,7 @@ const css = read('assets/wayfinder.css');
 test('wayfinder strip is sticky, dark and its buttons are large enough to tap', () => {
   assert.match(css, /\.way\{position:sticky;top:0/);
   assert.match(css, /min-height:46px/);
-  // 배움터 앱의 넓은 button 규칙보다 앞서도록
+  // 교실 앱의 넓은 button 규칙보다 앞서도록
   assert.match(css, /html:root body \.way \.way-home,html:root body \.way \.way-up\{min-height:46px/);
   assert.match(css, /html:has\(body:not\(\.v3-in-lesson\)>\.way:not\(\[hidden\]\)\)\{scroll-padding-top:72px\}/);
   assert.doesNotMatch(css, /v3-in-lesson\)\{scroll-padding-top:0\}/);

@@ -90,7 +90,7 @@ with sync_playwright() as pw:
             check('the record is kept under 극한 only', [list(v.keys()) for v in best.values()] == [['extreme']], json.dumps(best))
     pg.reload()
     check('the level is remembered', until(pg, "document.querySelector('[data-level=\"extreme\"]').getAttribute('aria-pressed')==='true'"))
-    # 놀이터 카드: 난이도 안내와 "나의 기록" 줄(강치·타이쿤·리듬·낚시)
+    # 운동장 카드: 난이도 안내와 "나의 기록" 줄(강치·타이쿤·리듬·낚시)
     hub = ctx.new_page()
     hub.on('pageerror', lambda e: errs.append('hub: ' + str(e)))
     hub.goto(base + '/games.html')

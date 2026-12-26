@@ -258,7 +258,7 @@
    $('account-email-display').textContent=state.user?.provider==='google'?'구글 계정으로 로그인했어요.':state.user?.email||(state.user?.provider==='kakao'?'카카오 계정으로 로그인했어요.':'로그인한 계정');
    if($('google-signin')){const adult=$('age-14').checked,google=state.googleEnabled,social=google||state.kakaoEnabled;$('age-row').hidden=!(social&&!recovery&&!forgot&&!signed)&&state.mode!=='signup';$('google-option').hidden=!google||recovery||forgot||signed;$('google-signin').disabled=!state.ready||state.busy||!adult;$('email-open').hidden=!google||emailOpen||recovery||forgot||signed;$('account-controls').classList?.toggle('email-fold',google&&!emailOpen&&!recovery&&!forgot&&!signed);}
    if($('kakao-signin')){$('kakao-option').hidden=!state.kakaoEnabled||recovery||forgot||signed;$('kakao-signin').disabled=!state.ready||state.busy||!!$('age-14')&&!$('age-14').checked;}
-   if($('account-continue')){$('account-continue').href=returnPath(root.location.href);$('account-continue').textContent=({'games.html':'독도 놀이터로 돌아가기','camp/':'독도에서 힐링하기로 돌아가기'})[returnPath(root.location.href)]||'독도 스쿨로 돌아가기';}
+   if($('account-continue')){$('account-continue').href=returnPath(root.location.href);$('account-continue').textContent=({'games.html':'독도 운동장으로 돌아가기','camp/':'독도 월드로 돌아가기'})[returnPath(root.location.href)]||'독도 스쿨로 돌아가기';}
    if(state.ready&&state.oauthComplete&&state.user&&!recovery&&!continued){continued=true;root.location.assign(returnPath(root.location.href));}
   };
   let cleanup;try{cleanup=sessionCleanup(root.localStorage,root.navigator.locks);}catch(e){cleanup={prepare(){throw Error('Session storage unavailable');}};}

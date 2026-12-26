@@ -295,6 +295,7 @@ body.school-v3{--body:GmarketSans,"Apple SD Gothic Neo","Malgun Gothic",sans-ser
 .result-grade{display:grid;gap:2px;margin:10px 0 14px}
 .result-grade strong{font:700 1.375rem/1.4 var(--heading);word-break:keep-all}
 .result-grade span{font-size:.9375rem}
+.result-again{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#fff4d6;color:#5a3d00;font-weight:700;word-break:keep-all}
 
 /* 화면 정리. 흰 카드 위에 남아 있던 옛 다크 테마의 밝은 글자와 남색 칸을 밝은 화면 색으로 덮습니다.
    본문 #203f35, 보조 #42604b, 강조 #1f5a3c. 흰 바탕에서 모두 대비 4.5:1 이상입니다. */
@@ -482,6 +483,25 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
 /* 대문: 살아 있는 내 독도 · 오늘의 한 문제 · 놀이 바로 가기 */
 .door-hero{max-width:560px;margin:0 auto 16px;border:2px solid #c3d8c6;border-bottom-width:5px;border-radius:20px;overflow:hidden;background:#d2e7dd;line-height:0}
 .door-hero canvas{display:block;width:100%;height:auto}
+/* 학교 입구(12/26 교수님: A 담쟁이 석조관). 뒤에는 자라는 내 독도, 앞에는 교문과 갈 곳 표지판 셋. */
+.door-hero{position:relative;aspect-ratio:1120/960;box-sizing:border-box}
+.door-hero canvas{position:absolute;top:0;left:0}
+.door-hero :is(.door-campus,.door-plate){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.door-plate{font-family:inherit}
+.school-v3 .door-way{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-sizing:border-box;width:auto;min-height:48px;margin:0;padding:3px 11px 4px;border:2px solid #20382c;border-bottom-width:4px;border-radius:12px;background:#fffdf4;color:#17301f;font-family:inherit;line-height:1.2;text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer}
+.door-way :is(b,small,span){line-height:1.2}
+.door-way b{display:inline-flex;align-items:center;gap:4px;font-size:1rem;font-weight:700}
+.door-way i{font-style:normal}
+.door-way small{font-size:.875rem;font-weight:500;color:inherit}
+.school-v3 .door-way-class{left:50%;top:67%;border-color:#23522a;background:#3f7d40;color:#fff}
+.door-way-class b{font-size:1.125rem}
+.school-v3 .door-way-play{left:29%;top:89.5%}
+.school-v3 .door-way-world{left:71%;top:89.5%}
+.school-v3 .door-way:hover{background:#eef6e6}.school-v3 .door-way-class:hover{background:#356c37}
+.school-v3 .door-way:active{border-bottom-width:2px;margin-top:1px}
+.door-way:focus-visible{outline:3px solid #1b4f9c;outline-offset:2px}
+@media(max-width:480px){.school-v3:lang(en) .door-way i{display:none}}
+@media(max-width:359px){.school-v3:lang(en) .door-way{padding-inline:7px}.school-v3:lang(en) .door-way b,.school-v3:lang(en) .door-way span{font-size:.875rem}.door-way small{display:none}.school-v3 .door-way{min-height:44px;padding-inline:9px}}
 .door-now{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;list-style:none;margin:12px auto 0;padding:0}
 .door-now[hidden]{display:none}
 .door-now li{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:2px solid #e2d6a8;border-radius:999px;background:#fffbe9;color:#4a3d16;font:700 .9375rem/1.4 var(--heading)}
@@ -543,6 +563,7 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
 @media(min-width:960px){
  .v3-choosing .v3-entry{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:24px 36px;align-items:center}
  .school-v3 .v3-entry .door-hero{grid-column:1;max-width:none;margin:0}
+ .school-v3 .door-way{padding:5px 16px 6px}.door-way b{font-size:1.1875rem}.door-way-class b{font-size:1.3125rem}
  .school-v3 .v3-entry .v3-entry-welcome{grid-column:2;margin:0}
  .school-v3 .v3-entry .door-quiz{grid-column:1;max-width:none;margin:0;align-self:start}
  .school-v3 .v3-entry .door-games{grid-column:2;max-width:none;margin:0;align-self:start}
@@ -550,3 +571,4 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
  .school-v3 .v3-entry .v3-choice-grid{width:100%;margin-top:6px}
  .school-v3 .v3-entry .v3-profile-entry{justify-self:center}
 }
+#age-error:empty{display:none}

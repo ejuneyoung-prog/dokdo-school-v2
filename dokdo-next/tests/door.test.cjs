@@ -55,7 +55,7 @@ test('a streak is shown only to someone who learned today or yesterday', () => {
 
 test('the door keeps the start button first, loads after the school script, and every game tile leads to a real page', () => {
   const page = read('index.html');
-  const order = ['id="door-island"', 'id="v3-first-class"', 'id="guest-limit"', 'id="door-quiz"', 'id="door-games"', 'class="v3-choice-grid"'].map(k => page.indexOf(k));
+  const order = ['id="door-island"', 'id="door-ways"', 'id="v3-first-class"', 'id="guest-limit"', 'id="door-quiz"', 'id="door-games"', 'class="v3-choice-grid"'].map(k => page.indexOf(k));
   a.ok(order.every((n, i) => n > 0 && (!i || n > order[i - 1])), String(order));
   a.ok(page.indexOf('assets/door.js') > page.indexOf('assets/school-v3.js'));
   a.match(page, /<details id="guest-limit" class="guest-limit" hidden><summary><strong id="guest-limit-title">/);

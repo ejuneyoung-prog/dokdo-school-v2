@@ -20,7 +20,7 @@
    list:[['다른 기기에서 이어 할 수 없어요','You cannot continue on another device'],['명예의 전당에 이름이 오르지 않아요','Your name does not appear in the Hall of Fame']],
    go:['보호자와 함께 보기','Read with a guardian'],note:['만 14세 미만은 보호자가 동의하면 둘 다 할 수 있어요.','Under 14, a guardian’s consent unlocks both.']};
   if(o.accountRecords)return o.member?null:{kind:'login',title:['로그인하지 않으면 제한이 있어요','Without signing in, there are limits'],
-   list:o.named&&o.age?[['놀이터 섬 기록이 이 기기에만 남아요','Island records stay on this device']]:[['배움과 놀이터 섬 기록이 이 기기에만 남아요','Learning and island records stay on this device'],['명예의 전당에 이름이 오르지 않아요','Your name does not appear in the Hall of Fame']],
+   list:o.named&&o.age?[['운동장 섬 기록이 이 기기에만 남아요','Island records stay on this device']]:[['배움과 운동장 섬 기록이 이 기기에만 남아요','Learning and island records stay on this device'],['명예의 전당에 이름이 오르지 않아요','Your name does not appear in the Hall of Fame']],
    go:['로그인하고 기록 이어 가기','Sign in to keep my record'],note:['만 14세 미만은 로그인 대신 보호자 동의가 필요해요.','Under 14, a guardian’s consent is needed instead.']};
   // 닉네임이 있어도 이 기기에서 나이대를 고르기 전에는 기록을 보내지 않습니다(privacy-gate.js).
   if(o.named&&!o.age)return {kind:'age',title:['나이대를 고르지 않으면 제한이 있어요','Without an age band, there are limits'],

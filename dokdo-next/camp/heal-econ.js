@@ -1,5 +1,5 @@
-// 독도에서 힐링하기 2·3단계 계산(2026-11-07 교수님 승인안). 화면(three.js)과 떼어 노드 시험으로 확인한다.
-// - 레벨: 누적 경험치 60×(L-1)². 스쿨 경험치(배움터 기록의 xp, 읽기만 함)와 힐링 경험치를 더한다. 스쿨 경험치는 절대 깎지 않는다.
+// 독도 월드 2·3단계 계산(2026-11-07 교수님 승인안). 화면(three.js)과 떼어 노드 시험으로 확인한다.
+// - 레벨: 누적 경험치 60×(L-1)². 스쿨 경험치(교실 기록의 xp, 읽기만 함)와 힐링 경험치를 더한다. 스쿨 경험치는 절대 깎지 않는다.
 // - 힐링 경험치 하루 상한: 놀이(낚시·요리) 100, 바다 쓰레기 줍기 50. 한국 시각 날짜로 센다.
 // - 장소: 배 Lv1, 동도 선착장 Lv1(11/20 교수님: 처음부터 열고 체험을 여기서 시작), 서도 주민숙소 Lv10, 동도 정상 캠핑 Lv20. 이미 대황으로 연 곳은 그대로 열어 둔다.
 // - 대황(화폐)과 레벨은 따로 센다. 처음 들어오면 대황 100 환영 선물.
@@ -11,7 +11,7 @@ const xpFor=L=>K*(L-1)*(L-1);
 function levelOf(xp){xp=Math.max(0,Math.floor(xp)||0);let L=Math.floor(1+Math.sqrt(xp/K));while(xpFor(L+1)<=xp)L++;while(L>1&&xpFor(L)>xp)L--;return L}
 const PLACES=[['sea',1,'배'],['dock',1,'동도 선착장'],['stay',10,'서도 주민숙소'],['camp',20,'동도 정상 캠핑']];
 const placeLv=m=>{const p=PLACES.find(q=>q[0]===m);return p?p[1]:1};
-// 배움터 기록(문자열이나 객체)에서 xp만 읽는다. 이상한 값은 0으로 본다.
+// 교실 기록(문자열이나 객체)에서 xp만 읽는다. 이상한 값은 0으로 본다.
 function schoolXp(raw){try{const v=typeof raw==='string'?JSON.parse(raw):raw,x=v&&v.xp;return Number.isFinite(x)&&x>0?Math.floor(x):0}catch(e){return 0}}
 const kstDay=(now=Date.now())=>new Date(now+9*3600000).toISOString().slice(0,10);
 // 저장값을 고쳐 읽는다. 옛 기록(1단계)에는 새 칸이 없으므로 0으로 채운다. gd는 사용 설명서 칸(11/20): 0 옛 기록(띄우지 않음), 2 이 브라우저에서 처음 만든 기록(설명서 대기), 1 마침·건너뜀.
@@ -38,11 +38,11 @@ function pool(SP,starsOf){if(!Array.isArray(SP)||typeof starsOf!=='function')ret
 function pick(list,r){if(!list.length)return null;const w=list.map(f=>1/f.star),tot=w.reduce((a,b)=>a+b,0);let t=Math.min(.999999,Math.max(0,r))*tot;for(let i=0;i<list.length;i++){t-=w[i];if(t<0)return list[i]}return list[list.length-1]}
 const catchesLeft=(st,day)=>{roll(st,day);return Math.max(0,CATCH_DAY-st.fN)};
 function land(st,f,day){roll(st,day);if(!f||st.fN>=CATCH_DAY)return null;st.fN++;st.fT=(st.fT||0)+1;const coin=DIRECT[f.id]||0;if(!coin)st.fish[f.id]=(st.fish[f.id]||0)+1;return{xp:earn(st,'game',f.star*3,day),coin}}
-// 낚싯대(12/21 교수님: 문제를 많이 맞힌 사람은 낚시가 조금 쉬워지게, 너무 쉽게는 말고): 배움터 경험치(읽기만 함, 처음 맞힌 문제 하나에 10)로 정해진다.
+// 낚싯대(12/21 교수님: 문제를 많이 맞힌 사람은 낚시가 조금 쉬워지게, 너무 쉽게는 말고): 교실 경험치(읽기만 함, 처음 맞힌 문제 하나에 10)로 정해진다.
 // 좋은 낚싯대일수록 라임 칸이 넓고(wide), 가장 좋은 낚싯대는 한 번 더 버틴다(lives). 이 숫자를 크게 올리면 낚시가 너무 쉬워진다.
 const RODS=[{xp:0,name:'대나무 낚싯대',wide:1,lives:0},{xp:100,name:'튼튼한 낚싯대',wide:1.1,lives:0},{xp:300,name:'좋은 낚싯대',wide:1.2,lives:0},{xp:600,name:'명인의 낚싯대',wide:1.3,lives:1}];
 // 12/21 교수님: 초보는 낚싯대가 좋지 않고, 문제를 연속으로 맞히면 낚싯대가 좋아지게. up은 힐링존에서 ROD_STREAK번 연속 정답으로 올린 단계(st.ru)이고,
-// 배움터 경험치로 정해진 단계에 더한다(가장 좋은 낚싯대를 넘지 않는다). st.rs는 지금 이어 가는 연속 정답 수.
+// 교실 경험치로 정해진 단계에 더한다(가장 좋은 낚싯대를 넘지 않는다). st.rs는 지금 이어 가는 연속 정답 수.
 const ROD_STREAK=3;
 function rod(school,up){const x=Number.isFinite(school)&&school>0?Math.floor(school):0,u=Number.isFinite(up)&&up>0?Math.floor(up):0;let b=0;while(b+1<RODS.length&&RODS[b+1].xp<=x)b++;const i=Math.min(RODS.length-1,b+u);return{n:i,base:b,name:RODS[i].name,wide:RODS[i].wide,lives:RODS[i].lives,next:RODS[i+1]||null}}
 // 연속 정답 하나를 적는다. ROD_STREAK번을 채우면 한 단계 오르고 다시 0부터 센다. 틀리면 0으로 돌아간다. 가장 좋은 낚싯대면 아무것도 바꾸지 않는다.

@@ -1,5 +1,5 @@
 /* 독도 노래 타자연습: 독도코리아 노래 가사를 한 줄씩 따라 치며 타수·정확도를 잰다.
- * 기록은 이 기기의 dk-type-* 키에만 저장한다. 놀이터의 도전권·섬 경험치·저장과 연결하지 않는다.
+ * 기록은 이 기기의 dk-type-* 키에만 저장한다. 운동장의 도전권·섬 경험치·저장과 연결하지 않는다.
  * 가사는 구글 시트 「독도코리아 발매곡 아카이브」 '가사' 탭의 칸을 그대로 옮긴 것이다. 고치거나 지어내지 않는다.
  * GA에는 고정된 사건 이름과 곡 id·타수·정확도만 보낸다(assets/analytics.js 허용 목록). */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else{root.DokdoTyping=api;const d=root.document;if(d&&d.getElementById('typing'))api.boot(d);}})(typeof globalThis!=='undefined'?globalThis:this,function(root){
@@ -137,7 +137,7 @@ const SONGS=[
   ["Dokdo is Korea's beautiful island",'독도는 한국의 아름다운 섬']
  ]}
 ];
-// 이 놀이의 저장 키는 이 셋뿐이다. 놀이터(games-core.js)의 키를 읽거나 쓰지 않는다.
+// 이 놀이의 저장 키는 이 셋뿐이다. 운동장(games-core.js)의 키를 읽거나 쓰지 않는다.
 const KEYS=Object.freeze({sound:'dk-type-sound',hall:'dk-type-hall',nick:'dk-type-nick'});
 const SOUNDS=['off','click','type','drop'];
 

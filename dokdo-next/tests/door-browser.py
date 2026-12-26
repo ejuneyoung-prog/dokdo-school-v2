@@ -75,6 +75,12 @@ with sync_playwright() as pw:
     check('my Dokdo is drawn at the top of the door', until(pg, PAINTED + '>20') and pg.evaluate(BOX + "('#door-island').width") > 300)
     start, quiz, games, grid = [pg.evaluate(BOX + f"('{s}')") for s in ('#v3-first-class', '#door-quiz', '#door-games', '.v3-choice-grid')]
     check('the start button comes first and sits on the first screen', start['bottom'] < quiz['top'] and start['bottom'] < 844, json.dumps(start))
+    ways = "[...document.querySelectorAll('.door-way')].map(e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]})"
+    apart = "(()=>{const h=document.querySelector('.door-hero').getBoundingClientRect(),w=" + ways + ";const bad=[];w.forEach((a,i)=>{if(a[0]<h.left||a[2]>h.right||a[1]<h.top||a[3]>h.bottom||a[3]-a[1]<44)bad.push('box '+i);w.forEach((b,j)=>{if(j>i&&a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3])bad.push(i+' over '+j)})});return bad})()"
+    check('the school gate shows three places to go', pg.locator('.door-way span').all_inner_texts() == ['교실', '운동장', '독도 월드'])
+    check('the signs stay inside the picture and apart from each other', pg.evaluate(apart) == [], json.dumps(pg.evaluate(apart)))
+    check('the school picture is loaded', until(pg, "(i=>i.complete&&i.naturalWidth>0)(document.querySelector('.door-campus'))"))
+    check('the signs lead to the right places', pg.evaluate("['play','world'].map(k=>document.getElementById('door-way-'+k).getAttribute('href'))") == ['./games.html', './camp/'])
     check('today’s question begins on the first screen', quiz['top'] < 844 and quiz['bottom'] <= games['top'] and games['bottom'] <= grid['top'])
     check('a newcomer sees no streak chips', pg.locator('#door-now').is_hidden())
     title = pg.locator('#door-quiz-title').inner_text()
@@ -116,7 +122,7 @@ with sync_playwright() as pw:
     check('seven games are one tap away', links == [f'./{g}.html' for g in ('tycoon', 'gangchi', 'jaridom', 'night', 'fishing', 'rhythm', 'typing')], str(links))
     check('every game page answers', all(pg.request.get(base + '/' + link[2:]).status == 200 for link in links))
 
-    # 이어서 수업으로: 기존 '1교시 시작'과 같은 길
+    # 이어서 수업으로: '문제 풀러 가기'와 같은 길
     pg.locator('#door-quiz-go').click()
     check('the question leads into the first class', until(pg, "document.getElementById('age-dialog').open"))
     ctx.close()
@@ -133,9 +139,29 @@ with sync_playwright() as pw:
     shot(pg, 'door-3-returning')
     ctx.close()
 
+    # 교실 표지판은 배움 화면으로 들어간다
+    ctx, pg = open_door(b, 390, 844, has_touch=True)
+    pg.locator('#door-way-class').click()
+    check('the classroom sign goes straight to the questions', until(pg, "document.getElementById('age-dialog').open"))
+    check('only the age band is asked before the first question', pg.locator('#age-band').is_visible() and not pg.locator('#nickname').is_visible() and not pg.locator('#age-easy').is_visible())
+    pg.locator('#age-band').select_option('14-16')
+    pg.locator('#age-form [type=submit]').click()
+    check('the first lesson opens right after it', until(pg, "!!(window.DokdoApp&&DokdoApp.lesson)"))
+    pg.locator('#read-done').click()
+    for _ in range(5):
+        pg.locator('.answer-option[data-index="%s"]' % pg.evaluate('DokdoApp.lesson.answer')).click()
+        pg.locator('#next-question').click()
+    pg.wait_for_selector('#lesson-result', state='visible')
+    check('the last screen gives a reason to come back tomorrow', '내일 오면 연속 2일' in pg.locator('#lesson-result .result-again').inner_text())
+    ctx.close()
+
     # 3. 좁은 휴대폰과 움직임 줄이기
     ctx, pg = open_door(b, 320, 640, has_touch=True, reduced_motion='reduce')
     check('the 320px door has no sideways scroll', pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
+    check('at 320px the signs still fit', pg.evaluate(apart) == [], json.dumps(pg.evaluate(apart)))
+    pg.locator('#v3-main-language').click()
+    check('the English signs fit at 320px too', until(pg, "document.querySelector('.door-way span').textContent==='Classroom'") and pg.evaluate(apart) == [], json.dumps(pg.evaluate(apart)))
+    pg.locator('#v3-main-language').click()
     check('with reduced motion the island is still drawn', until(pg, PAINTED + '>20'))
     clipped = pg.evaluate("[...document.querySelectorAll('.door-game-name,.door-choice,#guest-limit-title')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)")
     check('no door text is clipped at 320px', not clipped, json.dumps(clipped, ensure_ascii=False))
