@@ -238,6 +238,7 @@ function boot(){
  function steer(){
   let kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
   if(kx||ky)return Math.atan2(ky,kx);
+  if(joy&&joy.on)return Math.atan2(joy.y,joy.x);
   // 화면 한가운데(물고기 자리)에서 잰다. 물고기 위에 손가락을 얹으면 가던 쪽으로 곧게 간다.
   if(point){const dx=point.x-vw/2,dy=point.y-vh/2;if(Math.hypot(dx,dy)>30)return Math.atan2(dy,dx);}
   return null;
@@ -287,6 +288,8 @@ function boot(){
   for(const id of['sound','sound2']){$(id).setAttribute('aria-pressed',String(save.sound));$(id).textContent=save.sound?'소리 · 켜짐':'소리 · 꺼짐';}
  }
  function pause(on){if(!g||g.state!=='play')return;paused=on;if(on){boost=false;point=finger=null;stash();only('pause-panel');$('resume').focus({preventScroll:true});}else{wake();only(null);last=performance.now();cv.focus({preventScroll:true});go();}}
+ // 왼쪽 아래 방향 조이스틱. 화면을 눌러 헤엄치는 것도 그대로 된다.
+ const joy=window.DokdoJoystick&&DokdoJoystick.touchy()?DokdoJoystick.create(cv.parentNode):null;
  const pos=e=>{const r=cv.getBoundingClientRect();point={x:e.clientX-r.left,y:e.clientY-r.top};};
  // 먼저 댄 손가락만 방향을 잡는다
  cv.addEventListener('pointerdown',e=>{e.preventDefault();if(finger!=null&&e.pointerType!=='mouse')return;finger=e.pointerId;pos(e);try{cv.setPointerCapture(e.pointerId);}catch(x){}});

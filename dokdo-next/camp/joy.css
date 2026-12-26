@@ -1,0 +1,4 @@
+/* 방향 조이스틱 자리: 아래 판(--dk 높이) 바로 위 왼쪽. */
+.joystick{bottom:calc(var(--dk,64px) + 24px + env(safe-area-inset-bottom,0px))}
+body.scenery .joystick,body.resting .joystick,body.v2d .joystick,body.casting .joystick{display:none!important}
+@media (max-height:500px){.joystick{width:92px;height:92px}}

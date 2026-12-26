@@ -63,6 +63,7 @@ jobs:
       - run: python tests/gangchi-stages.py ${{ matrix.engine }}
       - run: python tests/rhythm-browser.py ${{ matrix.engine }}
       - run: python tests/jaridom-browser.py ${{ matrix.engine }}
+      - run: python tests/joystick-browser.py ${{ matrix.engine }}
       - run: python tests/night-browser.py ${{ matrix.engine }}
       - run: python tests/privacy-sharing-browser.py ${{ matrix.engine }}
       - run: python tests/record-sync-browser.py ${{ matrix.engine }}
