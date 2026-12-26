@@ -23,6 +23,8 @@ html,body.jari-page{height:100%;margin:0;overflow:hidden;background:#0f3a57}
 .playing .j-boost{display:grid}
 .jari-page .joystick{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:none}
 .jari-page.playing .joystick{display:block}
+/* 조이스틱이 오른쪽에 있으면 쌩! 단추는 왼쪽으로 */
+.j-stage:has(.joystick:not([hidden])) .j-boost{right:auto;left:max(18px,env(safe-area-inset-left,0px))}
 @media (max-height:520px){.jari-page .joystick{width:92px;height:92px}}
 .j-boost b{font-size:24px;line-height:1}
 .j-boost:active{background:#ffc25c;transform:scale(.95)}

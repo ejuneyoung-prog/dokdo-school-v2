@@ -1,4 +1,7 @@
-/* 방향 조이스틱 자리: 아래 판(--dk 높이) 바로 위 왼쪽. */
+/* 방향 조이스틱 자리: 아래 판(--dk 높이) 바로 위 오른쪽. 거리·하늘 단추(#zoom)는 그 위로, 낮은 화면에서는 그 왼쪽으로 비킨다. */
 .joystick{bottom:calc(var(--dk,64px) + 24px + env(safe-area-inset-bottom,0px))}
 body.scenery .joystick,body.resting .joystick,body.v2d .joystick,body.casting .joystick{display:none!important}
 @media (max-height:500px){.joystick{width:92px;height:92px}}
+body:has(.joystick:not([hidden])) #zoom{top:auto;transform:none;bottom:calc(var(--dk,64px) + 150px + env(safe-area-inset-bottom,0px))}
+@media (max-height:620px){body:has(.joystick:not([hidden])) #zoom{right:calc(max(16px,env(safe-area-inset-right,0px)) + 124px);bottom:calc(var(--dk,64px) + 24px + env(safe-area-inset-bottom,0px))}}
+@media (max-height:500px){body:has(.joystick:not([hidden])) #zoom{right:calc(max(16px,env(safe-area-inset-right,0px)) + 104px)}}

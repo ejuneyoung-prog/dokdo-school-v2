@@ -82,10 +82,17 @@ def camp(browser, phone):
     expect(stick).to_be_visible()
 
     # 아래 판, 보기 단추와 겹치지 않고 화면 안에 있다.
-    clash = page.evaluate("""(()=>{const a=document.querySelector('.joystick').getBoundingClientRect(),out=[];
+    CLASH = ("""(()=>{const a=document.querySelector('.joystick').getBoundingClientRect(),out=[];
       for(const q of['#dock','#zoom','#hide-ui'])for(const e of document.querySelectorAll(q)){const b=e.getBoundingClientRect();if(b.width&&a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)out.push(q)}
-      if(a.left<0||a.bottom>innerHeight)out.push('screen');return out})()""")
-    assert not clash, clash
+      if(a.right>innerWidth||a.bottom>innerHeight)out.push('screen');if(a.left<innerWidth/2)out.push('left');return out})()""")
+    size = page.viewport_size
+    for w, h in ((size['width'], size['height']), (375, 553), (844, 390), (820, 1180)):
+        page.set_viewport_size({'width': w, 'height': h})
+        page.wait_for_timeout(300)
+        clash = page.evaluate(CLASH)
+        assert not clash, (w, h, clash)
+    page.set_viewport_size(size)
+    page.wait_for_timeout(300)
 
     # 선착장에서 걷는다. 손을 떼면 선다.
     a = page.evaluate(POS)
@@ -169,7 +176,7 @@ def jaridom(browser, phone):
     page.evaluate(calm)
     x, y, r = middle(page)
     boost = page.locator('#boost').bounding_box()
-    assert x + r < boost['x'], 'stick and boost overlap'
+    assert boost['x'] + boost['width'] < x - r and x > 195, 'stick on the right, boost on the left'
     page.mouse.move(x, y)
     page.mouse.down()
     for dx, dy in ((1, 0), (0, 1), (-1, 0)):

@@ -288,7 +288,7 @@ function boot(){
   for(const id of['sound','sound2']){$(id).setAttribute('aria-pressed',String(save.sound));$(id).textContent=save.sound?'소리 · 켜짐':'소리 · 꺼짐';}
  }
  function pause(on){if(!g||g.state!=='play')return;paused=on;if(on){boost=false;point=finger=null;stash();only('pause-panel');$('resume').focus({preventScroll:true});}else{wake();only(null);last=performance.now();cv.focus({preventScroll:true});go();}}
- // 왼쪽 아래 방향 조이스틱. 화면을 눌러 헤엄치는 것도 그대로 된다.
+ // 오른쪽 아래 방향 조이스틱. 화면을 눌러 헤엄치는 것도 그대로 된다.
  const joy=window.DokdoJoystick&&DokdoJoystick.touchy()?DokdoJoystick.create(cv.parentNode):null;
  const pos=e=>{const r=cv.getBoundingClientRect();point={x:e.clientX-r.left,y:e.clientY-r.top};};
  // 먼저 댄 손가락만 방향을 잡는다
