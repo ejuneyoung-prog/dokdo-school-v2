@@ -1,0 +1,1 @@
+{"name":"dokdo-world-room","private":true,"type":"module","scripts":{"test":"node --test test/rules.test.mjs"}}

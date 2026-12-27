@@ -1,9 +1,9 @@
 name: Dokdo next verification
 on:
   push:
-    paths: ["dokdo-next/**", ".github/workflows/dokdo-next-verify.yml"]
+    paths: ["dokdo-next/**", "room-server/**", ".github/workflows/dokdo-next-verify.yml"]
   pull_request:
-    paths: ["dokdo-next/**", ".github/workflows/dokdo-next-verify.yml"]
+    paths: ["dokdo-next/**", "room-server/**", ".github/workflows/dokdo-next-verify.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +30,7 @@ jobs:
           python tools/content/build_course.py --check
           python -m unittest tests.test_content_gate -v
           npm test > test-results/model.tap
+          node --test ../room-server/test/rules.test.mjs
           node tests/migration.cjs test-results/migration.json
           python tools/check_site.py test-results/static.json
           python tests/test_homepage_switch.py
@@ -64,6 +65,7 @@ jobs:
       - run: python tests/rhythm-browser.py ${{ matrix.engine }}
       - run: python tests/jaridom-browser.py ${{ matrix.engine }}
       - run: python tests/joystick-browser.py ${{ matrix.engine }}
+      - run: python tests/room-browser.py ${{ matrix.engine }}
       - run: python tests/night-browser.py ${{ matrix.engine }}
       - run: python tests/privacy-sharing-browser.py ${{ matrix.engine }}
       - run: python tests/record-sync-browser.py ${{ matrix.engine }}
