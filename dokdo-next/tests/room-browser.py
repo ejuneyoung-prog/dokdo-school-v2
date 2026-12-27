@@ -5,6 +5,13 @@ import functools, http.server, json, os, re, sys, threading, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+from playwright._impl import _network
+
+# playwright 1.57은 이유 없이 닫힌 연결(창 닫기)에서 KeyError 'code'로 멈춘다. 빈칸만 채워 넘긴다.
+if hasattr(_network.WebSocketRoute, '_channel_close_page'):
+    _closed = _network.WebSocketRoute._channel_close_page
+    _network.WebSocketRoute._channel_close_page = lambda self, event: _closed(self, {'code': None, 'reason': None, **event})
+
 ROOT = Path(__file__).resolve().parent.parent
 engine = sys.argv[1] if len(sys.argv) > 1 else 'chromium'
 three = os.environ.get('THREE_MIN_JS')
@@ -147,6 +154,9 @@ with sync_playwright() as p:
     check('no page errors together', not a.errors and not b.errors, a.errors + b.errors)
     outside = [u for u in strays if 'open-meteo' not in u]
     check('nothing else left the page', not outside, outside)
+    for pg in (a, b):
+        pg.evaluate("document.getElementById('meet').click()")
+        pg.wait_for_timeout(200)
     actx.close(); bctx.close(); browser.close()
 print('all room checks passed' if not bad else 'FAILED: ' + ', '.join(bad))
 sys.exit(1 if bad else 0)

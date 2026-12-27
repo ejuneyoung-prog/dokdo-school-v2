@@ -36,7 +36,7 @@ function join({url,code,WS=root.WebSocket,onPeers,onState,later=(f,ms)=>setTimeo
   // 화면은 1초에 네 번까지 부른다. 0.5초에 한 번만, 늘 마지막 자리를 보낸다.
   presence(o){held=pack(o);if(!timer)timer=setTimeout(flush,Math.max(0,500-(Date.now()-last)));return Promise.resolve()},
   room:()=>room,name:()=>id?alias(id):'',
-  leave(){stop=true;clearInterval(beat);clearTimeout(timer);const w=ws;ws=null;people.clear();if(w)w.close();id='';state('off');show()}
+  leave(){stop=true;clearInterval(beat);clearTimeout(timer);const w=ws;ws=null;people.clear();if(w)w.close(1000,'bye');id='';state('off');show()}
  };
 }
 const api={SAY,WAVE,NAMES,MOODS,alias,seed,number,pack,peer,wanted,join};
