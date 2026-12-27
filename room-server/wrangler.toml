@@ -1,0 +1,15 @@
+# 독도 월드 중계 서버. 배포 방법은 README.md에 있습니다. 비밀 값은 필요 없습니다.
+name = "dokdo-world"
+main = "src/index.js"
+compatibility_date = "2026-06-01"
+
+[[durable_objects.bindings]]
+name = "SEA"
+class_name = "Sea"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sea"]
+
+[observability]
+enabled = false

@@ -1,0 +1,8 @@
+/* 함께 보기: 몇 명이 있는지 알리는 칩과 소식 한 줄. 위쪽 단추와 아래쪽 판을 가리지 않는 자리 */
+#together{position:fixed;left:50%;transform:translateX(-50%);z-index:6;width:max-content;max-width:calc(100vw - 32px);padding:7px 14px;border-radius:999px;font-size:15px;font-weight:700;text-align:center;word-break:keep-all;pointer-events:none}
+#together{top:calc(66px + env(safe-area-inset-top,0px));background:rgba(35,37,40,.78);color:#fff}
+#together.news{background:#b6d80c;color:#232528}
+#together[hidden],#meet-name[hidden],#invite[hidden]{display:none}
+#meet-name{flex-basis:100%;margin:2px 4px;font-size:14px;color:#fff}
+body.scenery #together,body.resting #together{display:none}
+.tag[hidden]{display:none}

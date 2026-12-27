@@ -81,7 +81,7 @@ function load(A){if(asked)return;asked=true;VOICE.forEach(v=>{buf[v]=fetch('./vo
 function speak(){const S=H.sound();if(!S||!S.on||!S.AC||!S.mix)return;load(S.AC);const v=VOICE[next()],t0=Date.now();
  buf[v].then(b=>{if(!b||Date.now()-t0>2500)return;const so=S.AC.createBufferSource(),g=S.AC.createGain();so.buffer=b;g.gain.value=1;so.connect(g);g.connect(S.mix);so.start();dispatchEvent(new CustomEvent('dokdo-shout-voice',{detail:{file:v+'.mp3'}}))})}
 btn.onclick=()=>{const s=st(),r=C.wave(s,day());if(r.counted)H.keep();
- tagMe();H.cheer(SAY);waveAt=performance.now();kick();bowWave();
+ tagMe();H.cheer(SAY);dispatchEvent(new Event('dokdo-flagwave'));waveAt=performance.now();kick();bowWave();
  try{if(window.DokdoHaptic)DokdoHaptic.buzz('cue')}catch(e){}// 누름(tap)보다 조금 긴 진동
  speak();line(SAY);refresh();
  if(r.counted&&r.n===C.WAVE_DAY)setTimeout(()=>H.toast('오늘 흔들기 20번 모두 셌어요 · 내일 또 세요'),400)};

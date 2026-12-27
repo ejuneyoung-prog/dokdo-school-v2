@@ -51,6 +51,8 @@ const hAt=(x,z)=>hgt.get(Math.round(x/CELL)+','+Math.round(z/CELL))||0;
 const gm=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}),gulls=[];
 for(let i=0;i<6;i++){const w=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-3,0,0,0,0,1,0,0,-1,3,0,0,0,0,1,0,0,-1],3)),gm);w.userData={r:90+i*38,a:i*1.1,h:70+i*16,c:i%2?peakW:peakE};s.add(w);gulls.push(w)}
 // 배
+// 옷이 살구색이면 벗은 것처럼 보인다. 살색 언저리 색은 건너편 색으로 바꾼다(12/27).
+const cloth=h=>h<.13||h>.95?(h+.5)%1:h;
 function boat(hue){const b=new T.Group(),wood=new T.MeshStandardMaterial({color:0x8a5a36,flatShading:true}),plank=new T.MeshStandardMaterial({color:0xc69a6b,flatShading:true});
  const sh=new T.Shape();sh.moveTo(-3.4,-7);sh.lineTo(3.4,-7);sh.quadraticCurveTo(3.8,1,0,9);sh.quadraticCurveTo(-3.8,1,-3.4,-7);
  const hull=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:2.6,bevelEnabled:false}),wood);hull.rotation.x=-Math.PI/2;hull.position.y=.2;b.add(hull);
@@ -58,7 +60,7 @@ function boat(hue){const b=new T.Group(),wood=new T.MeshStandardMaterial({color:
  const mast=new T.Mesh(new T.CylinderGeometry(.22,.28,15,6),wood);mast.position.set(0,10,-1);b.add(mast);
  const sl=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,17,-.9,0,6,-.9,5.4,6.5,-1,0,17,-.9,0,6,-.9,5.4,6.5,-1],3)),new T.MeshStandardMaterial({color:new T.Color().setHSL(hue,.55,.82),side:T.DoubleSide}));sl.geometry.computeVertexNormals();b.add(sl);
  const who=new T.Group();who.position.set(0,2.85,-3.6);
- const body=new T.Mesh(new T.SphereGeometry(1.7,14,10),new T.MeshStandardMaterial({color:new T.Color().setHSL(hue,.6,.6)}));body.scale.y=1.15;body.position.y=1.8;who.add(body);
+ const body=new T.Mesh(new T.SphereGeometry(1.7,14,10),new T.MeshStandardMaterial({color:new T.Color().setHSL(cloth(hue),.6,.6)}));body.scale.y=1.15;body.position.y=1.8;who.add(body);
  const head=new T.Mesh(new T.SphereGeometry(1.75,16,12),new T.MeshStandardMaterial({color:0xf2cfa8}));head.position.y=4.6;who.add(head);
  const hair=new T.Mesh(new T.SphereGeometry(1.86,16,12,0,Math.PI*2,0,1.45),new T.MeshStandardMaterial({color:0x3a2a22}));hair.position.y=4.72;hair.rotation.x=.18;who.add(hair);
  b.add(who);if(window.DokdoCaptain)DokdoCaptain.dress(who,hue,T);/* 11/20 합치기 3단계: 얼굴·팔다리(captain.js), 배 색으로 늘 같은 얼굴 */const pet=new T.Group();b.add(pet);b.userData.who=who;b.userData.rig=[mast,sl,who];b.userData.parts=[hull,dk,mast,sl,pet];Object.assign(b.userData,{mast,sl,pet,hc:new T.Color().setHSL(hue,.55,.82),k:0});return b}
@@ -466,14 +468,21 @@ addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')AC.resume()});do
 if(window.claude&&claude.use)Promise.all([claude.use('db'),claude.use('user')]).then(async([db,u])=>{if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.doc('data/users/'+id+'/wallet'),sn=await ref.get();wallet=ref;const v=sn.exists&&sn.data();let baseT=st.t;if(creator){try{baseT=JSON.parse(stBack).t}catch(e){}}if(v&&typeof v.t==='number'&&v.t>=baseT){if(creator){try{const b=JSON.parse(stBack);Object.assign(b,v);stBack=JSON.stringify(b)}catch(e){}return}Object.assign(st,v);EC.tidy(st);deco(me.b,st.on);dirty=true;save(WK,JSON.stringify(st));ui()}else if(st.t)keep()}).catch(()=>{}).finally(giveGift);
 // 함께 있는 사람들
 const others=new Map();let room=null,alone=true;
-function peerUp(list){const seen=new Set();let cnt=1;list.forEach(p=>{if(p.isMe)return;const q=p.presence||{};if(typeof q.x!=='number'||typeof q.z!=='number')return;cnt++;seen.add(p.peer);let o=others.get(p.peer);if(!o){const h=typeof q.h==='number'?q.h:.5;o={b:boat(h),x:q.x,z:q.z,r:q.r||0,tag:tag(''),wave:0};s.add(o.b);others.set(p.peer,o)}o.v=['camp','stay','dock'].includes(q.v)?q.v:'';o.gx=Math.max(-3000,Math.min(3000,q.x));o.gz=Math.max(-3000,Math.min(3000,q.z));o.gr=+q.r||0;o.tag.na.textContent=clean(String(q.n||'친구').slice(0,8))||'친구';o.k=(q.k|0)&127;deco(o.b,o.k);const say=clean(String(q.say||'').slice(0,30));if(say!==o.say){o.say=say;o.tag.bu.textContent=say;o.tag.bu.hidden=!say;if(say){o.wave=performance.now();chime()}}});
+function peerUp(list){const seen=new Set();let cnt=1;list.forEach(p=>{if(p.isMe)return;const q=p.presence||{};if(typeof q.x!=='number'||typeof q.z!=='number')return;cnt++;seen.add(p.peer);let o=others.get(p.peer);if(!o){const h=typeof q.h==='number'?q.h:.5;o={b:boat(h),x:q.x,z:q.z,r:q.r||0,tag:tag(''),wave:0};s.add(o.b);others.set(p.peer,o)}const v=['camp','stay','dock'].includes(q.v)?q.v:'';if(v!==o.v){o.x=+q.x||0;o.z=+q.z||0;o.r=+q.r||0}/* 바다와 선착장 사이는 미끄러지지 않고 바로 옮긴다 */o.v=v;o.gx=Math.max(-3000,Math.min(3000,q.x));o.gz=Math.max(-3000,Math.min(3000,q.z));o.gr=+q.r||0;o.tag.na.textContent=clean(String(q.n||'친구').slice(0,12))||'친구';o.id=p.peer;o.k=(q.k|0)&127;deco(o.b,o.k);const say=clean(String(q.say||'').slice(0,30));if(say!==o.say){o.say=say;o.tag.bu.textContent=say;o.tag.bu.hidden=!say;if(say){o.wave=performance.now();chime()}}});
  others.forEach((o,k)=>{if(!seen.has(k)){s.remove(o.b);o.tag.e.remove();others.delete(k)}});
  $('#count').innerHTML='';const b=document.createElement('b');b.textContent=cnt;$('#count').append(b,'명이 함께 쉬는 중')}
 function solo(){$('#count').textContent='지금은 혼자 쉬는 중입니다'}
 solo();
+// 함께 보기(room-ui.js)가 쓰는 창구: 방을 끼우고, 사람 목록을 건네고, 내 자리를 다시 보내게 한다.
+Object.assign(window.DokdoHeal,{meet:{room:x=>{room=x;alone=!x;dirty=!!x;if(x&&me.x===-40&&me.z===1050){me.x+=Math.round((hue-.5)*220);me.z+=Math.round(((hue*13)%1-.5)*90)}/* 모두 같은 자리에서 배를 띄우면 겹친다: 배 색에 따라 조금씩 벌린다 */if(!x){peerUp([]);solo()}},peers:l=>{l.length?peerUp(l):(peerUp([]),solo())},touch:()=>{dirty=true},
+// 선착장에 들어선 자리에 이미 누가 있으면 가까운 빈자리로 비켜 선다(한 반이 한꺼번에 와도 겹치지 않게).
+settle:list=>{if(mode!=='dock'||!walk.on||!DK)return;const at=list.filter(p=>p.presence.v==='dock').map(p=>p.presence),free=(x,z)=>at.every(q=>Math.hypot(q.x-x,q.z-z)>4.4);if(free(walk.x,walk.z))return;const x0=walk.x,z0=walk.z;
+ for(let ring=1;ring<14;ring++)for(let i=0;i<ring*6;i++){const a=i/(ring*6)*Math.PI*2,x=x0+Math.sin(a)*ring*2.3,z=z0+Math.cos(a)*ring*2.3;if(onDock(x,z)&&free(x,z)){walk.x=x;walk.z=z;walk.tx=null;dirty=true;return}}}}});
+// 휴대폰이 느려지지 않게 가까운 열네 사람만 그린다. 몇 명인지는 모두 센다.
+setInterval(()=>{if(!others.size)return;const w=mode==='dock'&&walk.on?walk:me,l=[...others.values()].sort((a,b)=>Math.hypot(a.x-w.x,a.z-w.z)-Math.hypot(b.x-w.x,b.z-w.z));l.forEach((o,i)=>{o.b.visible=i<14;o.tag.e.hidden=i>=(o.v==='dock'?3:14)})/* 선착장은 좁아서 가까운 세 사람만 이름을 보인다 */},700);
 if(window.claude&&claude.use)claude.use('room').then(x=>{if(!x)return;room=x;alone=false;room.onPeers(c=>peerUp(c.peers),()=>solo());peerUp(room.peers());dirty=true}).catch(()=>{});
 
-let sent=0;function push(n){if(!room||!dirty||n-sent<220)return;sent=n;dirty=false;const say=me.say&&n-me.sayT<8000?me.say:'';room.presence({x:Math.round(me.x),z:Math.round(me.z),r:+me.r.toFixed(2),h:+hue.toFixed(3),n:clean(nick.value.trim())||'친구',say,k:st.on,v:isSeat(mode)?mode:''}).catch(()=>{})}
+let sent=0;function push(n){if(!room||!dirty||n-sent<220)return;sent=n;dirty=false;const say=me.say&&n-me.sayT<8000?me.say:'';const W=mode==='dock'&&walk.on?walk:me;/* 선착장에서는 걷는 자리를 보낸다 */room.presence({x:+W.x.toFixed(1),z:+W.z.toFixed(1),r:+W.r.toFixed(2),h:+hue.toFixed(3),n:clean(nick.value.trim())||'친구',say,k:st.on,v:isSeat(mode)?mode:''}).catch(()=>{})}
 // 움직임
 function fit(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pad()}addEventListener('resize',fit);fit();
 const bob=(b,x,z,rot,n)=>{const a=calm?0:1;b.position.set(x,a*Math.sin(n*.0013+x*.01)*.5,z);b.rotation.set(a*Math.sin(n*.0011+z*.01)*.04,rot,a*Math.sin(n*.0009)*.05)};
@@ -502,7 +511,7 @@ function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame
  me.b.userData.who.position.y=2.85+(n-me.wave<1800?Math.abs(Math.sin(n*.012))*1.3:0);
  const showSay=me.say;me.tag.bu.hidden=!showSay;if(showSay&&me.tag.bu.textContent!==showSay)me.tag.bu.textContent=showSay;me.tag.na.textContent=clean(nick.value.trim())||'친구';
  put(me.tag.e,me.b.position.x,me.b.position.y+(seated?13:25),/* 3단계: 바다에서는 돛대 태극기 위로 */me.b.position.z);if(bowView||(seated&&!showSay))me.tag.e.style.visibility='hidden';
- others.forEach(o=>{if(o.gx!=null){o.x+=(o.gx-o.x)*.07;o.z+=(o.gz-o.z)*.07;o.r+=(o.gr-o.r)*.07}if(o.v){const h=[...String(o.tag.na.textContent)].reduce((a,c)=>a+c.charCodeAt(0),0),q=seatOf(SEAT[o.v]?o.v:'stay',2+h%6),t=SEAT[o.v]||stay;o.b.userData.parts.forEach(x=>x.visible=false);o.b.position.set(q.x,q.y-2.85,q.z);o.b.rotation.set(0,Math.atan2(q.x-t.lx,q.z-t.lz),0)}else{o.b.userData.parts.forEach(x=>x.visible=true);bob(o.b,o.x,o.z,o.r,n)}swim(o.b,n);o.b.userData.who.position.y=2.85+(n-o.wave<1800?Math.abs(Math.sin(n*.012))*1.3:0);put(o.tag.e,o.b.position.x,o.b.position.y+12,o.b.position.z)});
+ others.forEach(o=>{if(o.gx!=null){o.x+=(o.gx-o.x)*.07;o.z+=(o.gz-o.z)*.07;o.r+=(o.gr-o.r)*.07}if(o.v){const h=[...String(o.id)].reduce((a,c)=>a+c.charCodeAt(0),0),q=seatOf(SEAT[o.v]?o.v:'stay',2+h%6),t=SEAT[o.v]||stay;o.b.userData.parts.forEach(x=>x.visible=false);if(o.v==='dock'&&DK&&onDock(o.x,o.z)){o.b.position.set(o.x,quay.y-2.85,o.z);o.b.rotation.set(0,o.r,0)}else{o.b.position.set(q.x,q.y-2.85,q.z);o.b.rotation.set(0,Math.atan2(q.x-t.lx,q.z-t.lz),0)}}else{o.b.userData.parts.forEach(x=>x.visible=true);bob(o.b,o.x,o.z,o.r,n)}swim(o.b,n);o.b.userData.who.position.y=2.85+(n-o.wave<1800?Math.abs(Math.sin(n*.012))*1.3:0);put(o.tag.e,o.b.position.x,o.b.position.y+12,o.b.position.z)});
  gulls.forEach((w,i)=>{const u=w.userData,a=u.a+n*.00022*(i%2?1:-1);w.position.set(u.c[0]+Math.cos(a)*u.r,u.c[1]+u.h*.3+Math.sin(n*.001+i)*6,u.c[2]+Math.sin(a)*u.r);w.rotation.y=-a;w.scale.y=1});
  if(scene&&!calm&&!look&&n-dragT>4000)yaw+=dt*.025;
  if(!look&&!bowView&&mv>0&&n-dragT>3500&&!(stick&&stick.y>-.3)/* 옆이나 뒤로 밀 때는 보는 쪽을 돌리지 않는다(빙빙 돌지 않게) */){const dy=((me.r-yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;yaw+=dy*Math.min(1,dt*.7)}
