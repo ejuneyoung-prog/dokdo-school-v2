@@ -11,7 +11,7 @@ const wire=(id,prop,fn)=>{const el=$(id);if(el)el[prop]=fn;};
 const listen=(id,type,fn,opts)=>{const el=$(id);if(el)el.addEventListener(type,fn,opts);};
 const ko={};document.querySelectorAll('[data-i18n]').forEach(el=>ko[el.dataset.i18n]=el.textContent);
 const en={
- v3Learn:'Dokdo Classroom',v3Play:'Dokdo Playground',facilityTitle:'Places and facilities',facilitySource:'Official facility information ↗',
+ v3Learn:'Dokdo Korea School',v3Play:'Dokdo Korea Adventure',facilityTitle:'Places and facilities',facilitySource:'Official facility information ↗',
  skip:'Skip to content',brandMain:'Dokdo Korea',brandSub:'School',tagline:'A little learning. A brighter Dokdo.',brandEnglish:'독도 코리아 스쿨',
  demoBanner:'PREVIEW ONLY · reload resets this demo · no real accounts',demoReset:'Try an empty record',
  myDokdo:'My Dokdo',map:'Explore the map',learn:'Learn',journal:'Life journal',myRecords:'My records',
@@ -29,7 +29,7 @@ const en={
  myLights:'Lights I have earned',lifetime:'Lifetime correct',discoveries:'Encounters with life',gullJournal:'Black-tailed gull journal',
  placeBeacons:'Place beacons',openJournal:'Open journal',journey:'🗺️ My learning journey',seaVisitors:'🦭 Call the legendary gangchi',
  visitRule:'Earn invitations through correct answers. Gangchi then visit the water between the islands for one minute.',
- visitCount:'Number of gangchi to invite',invite:'Invite gangchi',backHome:'Back to Dokdo Classroom',
+ visitCount:'Number of gangchi to invite',invite:'Invite gangchi',backHome:'Back to Dokdo Korea School',
  dailyTitle:'Learn a little',dailyDesc:'Read a short explanation, then try the questions. Revisit mistakes with help.',
  reviewTitle:'Recall what you learned',reviewDesc:'Check what you remember on different days. Repeating one answer is not mastery.',
  placementTitle:'Find your starting point',placementDesc:'Select an age band, then explore five questions at a comfortable level.',
@@ -762,7 +762,7 @@ async function choose(pick,skip=false){
   const awarded=await mutate(s=>M.answer(s,q.item,ok,{mode:q.mode,retry,skipped:skip,helped:!!q.usedHelp}));
   // Play rewards follow a committed first answer; school rank/records stay unchanged.
   if(ok&&!retry&&!skip&&q.mode!=='placement'&&window.DokdoPlayBridge){
-   DokdoPlayBridge.rewardLearning(q.item.familyId).then(earned=>{if(earned)toast(tr('독도 이야기 선물: 도전권 +1회 · 꾸미기 XP +5','Dokdo story gift: +1 play ticket · +5 decorating XP'));}).catch(()=>toast(tr('학습 기록은 저장됐어요. 운동장 저장 공간을 확인해 주세요.','Your lesson is saved. Please check playground storage.')));
+   DokdoPlayBridge.rewardLearning(q.item.familyId).then(earned=>{if(earned)toast(tr('독도 이야기 선물: 도전권 +1회 · 꾸미기 XP +5','Dokdo story gift: +1 play ticket · +5 decorating XP'));}).catch(()=>toast(tr('학습 기록은 저장됐어요. 어드벤처 저장 공간을 확인해 주세요.','Your lesson is saved. Please check Adventure storage.')));
   }
   // Persistent commit succeeded before moving the question forward.
   if(window.DokdoLeaderboard&&mayShare()){const cur=getS();DokdoLeaderboard.postEvent({
@@ -854,7 +854,7 @@ function renderResult(q,outcome){
    :tr('이 과정의 열두 단원을 모두 마쳤어요. 학습하기에서 더 깊은 과정을 열 수 있습니다.','You have finished all twelve units. Open a deeper pathway from the learning menu.');
  }
  const row=document.createElement('div');row.className='button-row';
- const home=document.createElement('button');home.className='button primary';home.textContent=tr('교실로 돌아가기','Back to Dokdo Classroom');home.onclick=()=>view('home');
+ const home=document.createElement('button');home.className='button primary';home.textContent=tr('스쿨로 돌아가기','Back to Dokdo Korea School');home.onclick=()=>view('home');
  const more=document.createElement('button');more.className='button secondary';more.textContent=tr('한 번 더 배우기','Learn a little more');more.onclick=()=>start('daily');row.append(home,more);
  if(done&&getS()?.learningProfile?.course?.track==='adult'){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('복습으로 계속하기','Keep going with review');go.onclick=()=>start('review');row.append(go);}
  else if(done){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('과정 목록 보기','Open the course list');go.onclick=()=>{view('learn');renderCatalog();};row.append(go);}

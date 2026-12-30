@@ -572,3 +572,5 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
  .school-v3 .v3-entry .v3-profile-entry{justify-self:center}
 }
 #age-error:empty{display:none}
+/* 작은 휴대폰에서 '독도 코리아 캠퍼스'가 로그인 단추에 닿지 않게 */
+@media(max-width:359px){.school-v3 .brand>svg{display:none}}

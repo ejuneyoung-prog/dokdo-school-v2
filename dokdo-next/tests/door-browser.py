@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     check('the start button comes first and sits on the first screen', start['bottom'] < quiz['top'] and start['bottom'] < 844, json.dumps(start))
     ways = "[...document.querySelectorAll('.door-way')].map(e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.right,r.bottom]})"
     apart = "(()=>{const h=document.querySelector('.door-hero').getBoundingClientRect(),w=" + ways + ";const bad=[];w.forEach((a,i)=>{if(a[0]<h.left||a[2]>h.right||a[1]<h.top||a[3]>h.bottom||a[3]-a[1]<44)bad.push('box '+i);w.forEach((b,j)=>{if(j>i&&a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3])bad.push(i+' over '+j)})});return bad})()"
-    check('the school gate shows three places to go', pg.locator('.door-way span').all_inner_texts() == ['교실', '운동장', '독도 월드'])
+    check('the school gate shows three places to go', pg.locator('.door-way span').all_inner_texts() == ['스쿨', '어드벤처', '월드'])
     check('the signs stay inside the picture and apart from each other', pg.evaluate(apart) == [], json.dumps(pg.evaluate(apart)))
     check('the school picture is loaded', until(pg, "(i=>i.complete&&i.naturalWidth>0)(document.querySelector('.door-campus'))"))
     check('the signs lead to the right places', pg.evaluate("['play','world'].map(k=>document.getElementById('door-way-'+k).getAttribute('href'))") == ['./games.html', './camp/'])
@@ -139,7 +139,7 @@ with sync_playwright() as pw:
     shot(pg, 'door-3-returning')
     ctx.close()
 
-    # 교실 표지판은 배움 화면으로 들어간다
+    # 스쿨 표지판은 배움 화면으로 들어간다
     ctx, pg = open_door(b, 390, 844, has_touch=True)
     pg.locator('#door-way-class').click()
     check('the classroom sign goes straight to the questions', until(pg, "document.getElementById('age-dialog').open"))
@@ -160,7 +160,7 @@ with sync_playwright() as pw:
     check('the 320px door has no sideways scroll', pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
     check('at 320px the signs still fit', pg.evaluate(apart) == [], json.dumps(pg.evaluate(apart)))
     pg.locator('#v3-main-language').click()
-    check('the English signs fit at 320px too', until(pg, "document.querySelector('.door-way span').textContent==='Classroom'") and pg.evaluate(apart) == [], json.dumps(pg.evaluate(apart)))
+    check('the English signs fit at 320px too', until(pg, "document.querySelector('.door-way span').textContent==='School'") and pg.evaluate(apart) == [], json.dumps(pg.evaluate(apart)))
     pg.locator('#v3-main-language').click()
     check('with reduced motion the island is still drawn', until(pg, PAINTED + '>20'))
     clipped = pg.evaluate("[...document.querySelectorAll('.door-game-name,.door-choice,#guest-limit-title')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)")
