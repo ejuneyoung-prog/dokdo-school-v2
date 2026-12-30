@@ -60,7 +60,6 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install -r requirements-test.txt
       - run: python -m playwright install --with-deps ${{ matrix.engine }}
-      - run: python tests/camp-healing.py ${{ matrix.engine }}
       - run: python tests/gangchi-stages.py ${{ matrix.engine }}
       - run: python tests/rhythm-browser.py ${{ matrix.engine }}
       - run: python tests/jaridom-browser.py ${{ matrix.engine }}
@@ -80,3 +79,26 @@ jobs:
         with:
           name: dokdo-${{ matrix.engine }}-evidence
           path: dokdo-next/test-results/
+  # The island suite alone takes about 26 minutes in chromium, so it runs beside the others
+  # instead of using up their 30-minute limit.
+  island-browser:
+    needs: logic
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    defaults:
+      run:
+        working-directory: dokdo-next
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - run: python tests/camp-healing.py ${{ matrix.engine }}
