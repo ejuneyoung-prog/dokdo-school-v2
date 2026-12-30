@@ -535,9 +535,11 @@ def fun(browser):
     # 몸개그: 웃기기만 한다. 대황·경험치·기록은 그대로.
     kept = heal_state(page)
     quips = page.evaluate("Object.values(DokdoHealFun.QUIP).flat()")
+    # 배가 도는 동안 바위 발견·쓰레기 줍기·게양 알림이 곧바로 덮어쓸 수 있어, 뜬 알림을 모두 적어 두고 본다.
+    page.evaluate("(()=>{const t=document.querySelector('#toast');window.__toasts=[];new MutationObserver(()=>window.__toasts.push(t.textContent)).observe(t,{childList:true,characterData:true,subtree:true})})()")
     for kind, sel, say in [('gull', '.fun-splat', '갈매기 똥'), ('ink', '.fun-ink', '먹물'), ('dunk', None, '풍덩'), ('boot', None, '장화')]:
         page.evaluate("DokdoFunUI.play('%s')" % kind)
-        expect(page.locator('#toast')).to_contain_text(say)
+        until(page, "window.__toasts.some(t=>t.includes('%s'))" % say, timeout=5000)
         if sel:
             expect(page.locator('#fun ' + sel)).to_have_count(1)
     page.wait_for_timeout(1600)
