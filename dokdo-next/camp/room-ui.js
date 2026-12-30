@@ -26,7 +26,7 @@ function label(){const on=!!conn;toggle.textContent=on?'함께 보기 끄기':'�
 function start(){if(conn)return;seen=null;conn=R.join({url,code:sea,onPeers:peers,onState:(s,me)=>{if(s==='off')seen=null;else{sea=me.room;H.meet.touch()}label()}});H.meet.room(conn);label()}
 function end(){if(!conn)return;const c=conn;conn=null;H.meet.room(null);c.leave();label()}
 toggle.onclick=()=>{if(conn){keep(true);end()}else{keep(false);start()}};
-invite.onclick=async()=>{const code=conn&&conn.room();if(!code)return;const link=location.origin+location.pathname+'?with='+code,data={title:'독도 월드',text:'지금 독도 앞바다에 있어요. 같이 배 타요!',url:link};
+invite.onclick=async()=>{const code=conn&&conn.room();if(!code)return;const link=location.origin+location.pathname+'?with='+code,data={title:'독도 코리아 월드',text:'지금 독도 앞바다에 있어요. 같이 배 타요!',url:link};
  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(link);tell('주소를 복사했어요. 친구에게 보내 주세요.')}catch{tell(link)}};
 addEventListener('dokdo-flagwave',()=>{if(conn)together('me')});
