@@ -1,4 +1,4 @@
-"""세 번째 문 '독도 월드'의 입구와 복귀 길을 실제 브라우저로 확인합니다.
+"""세 번째 문 '독도 코리아 월드'의 입구와 복귀 길을 실제 브라우저로 확인합니다.
 THREE_MIN_JS를 주면 CDN 대신 그 파일을 씁니다(외부 접속이 막힌 환경에서 쓰는 값)."""
 import json, os, re, sys, threading
 from functools import partial
@@ -437,7 +437,7 @@ def card(context, label):
     assert page.locator('#v3-entry-title').inner_text() == '내 독도 학력은 몇 학년?'
     biggest = page.evaluate("""()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return b.width*b.height};return {start:r('#v3-first-class'),login:r('#account-link'),live:r('#v3-live-entry'),lang:r('#v3-main-language')}}""")
     assert biggest['start'] == max(biggest.values()), biggest
-    assert entry.locator('.v3-choice-name > span').all_inner_texts() == ['독도', '월드']
+    assert entry.locator('.v3-choice-name > span').all_inner_texts() == ['독도 코리아', '월드']
     # 힐링 칸은 두 칸 위 가로 전체 그림 칸(11/20 맨 위로): 제목은 한 줄, 다른 칸보다 넓고 실제 장면 그림이 보인다
     rows = page.evaluate("""()=>{const box=e=>document.querySelector(e).getBoundingClientRect();
       const lines=[...document.querySelectorAll('#camp-title > span')].map(e=>e.getBoundingClientRect());
@@ -535,9 +535,11 @@ def fun(browser):
     # 몸개그: 웃기기만 한다. 대황·경험치·기록은 그대로.
     kept = heal_state(page)
     quips = page.evaluate("Object.values(DokdoHealFun.QUIP).flat()")
+    # 배가 도는 동안 바위 발견·쓰레기 줍기·게양 알림이 곧바로 덮어쓸 수 있어, 뜬 알림을 모두 적어 두고 본다.
+    page.evaluate("(()=>{const t=document.querySelector('#toast');window.__toasts=[];new MutationObserver(()=>window.__toasts.push(t.textContent)).observe(t,{childList:true,characterData:true,subtree:true})})()")
     for kind, sel, say in [('gull', '.fun-splat', '갈매기 똥'), ('ink', '.fun-ink', '먹물'), ('dunk', None, '풍덩'), ('boot', None, '장화')]:
         page.evaluate("DokdoFunUI.play('%s')" % kind)
-        expect(page.locator('#toast')).to_contain_text(say)
+        until(page, "window.__toasts.some(t=>t.includes('%s'))" % say, timeout=5000)
         if sel:
             expect(page.locator('#fun ' + sel)).to_have_count(1)
     page.wait_for_timeout(1600)

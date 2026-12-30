@@ -1,4 +1,4 @@
-"""독도 월드 함께 보기: 서로 보이기, 인사, 걷기, 친구 부르기, 끄기, 그리고 서버 주소가 없을 때는 아무것도 하지 않기.
+"""독도 코리아 월드 함께 보기: 서로 보이기, 인사, 걷기, 친구 부르기, 끄기, 그리고 서버 주소가 없을 때는 아무것도 하지 않기.
 중계 서버는 이 파일이 흉내 낸다(실제 서버의 규칙은 room-server/test).
 usage: python tests/room-browser.py [chromium|webkit]"""
 import functools, http.server, json, os, re, sys, threading, time
