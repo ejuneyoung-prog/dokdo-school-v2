@@ -53,6 +53,7 @@ T = 'DokdoSurvival.test'
 S = T + '.save'
 FIT = "(()=>{const b=[...document.querySelectorAll('#choices button')];return b.length>0&&b.every(x=>{const r=x.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&r.height>=43&&x.scrollWidth<=x.clientWidth+1})})()"
 
+SEEN = "(()=>{const d=DokdoSurvival.test.deck(),c=document.querySelector('#scene').getBoundingClientRect(),q=document.querySelector('#play').getBoundingClientRect(),side=c.width<innerWidth-40;return side?q.left>=c.right-1&&d.top>=0&&d.bottom<=c.height:d.top>=d.hud-60&&d.bottom<=d.free+1})()"
 
 def setup(pg, js):
     """도전을 원하는 상태로 바꾸고 첫 화면에서 이어 간다. js는 s와 g(지금 도전)를 고치는 문장"""
@@ -187,6 +188,10 @@ with sync_playwright() as pw:
         shot(w1, 's15-' + name)
         setup(w1, "g.phase='night';g.step='threat';g.threat='rain'")
         check(f'{name}: night fits', w1.evaluate(FIT))
+        # 1/1 교수님: "다 가리는데". 뗏목(돛 끝부터 통나무 밑까지)이 상태 줄과 선택 창 사이에 온전히 보이고, 넓은 화면에서는 그림 위에 아무것도 없다.
+        w1.wait_for_timeout(300)
+        check(f'{name}: the raft is not covered', w1.evaluate(SEEN), w1.evaluate(f"JSON.stringify({T}.deck())"))
+        check(f'{name}: the background music runs after the first press', until(w1, f"{T}.music()&&{T}.music().state==='running'&&{T}.music().notes>0"))
     check('no page errors', not errs, str(errs[:3]))
     check('nothing is asked from outside', not strays, str(strays[:3]))
     b.close()

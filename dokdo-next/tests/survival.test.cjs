@@ -57,3 +57,7 @@ test('one night never asks for the same price twice, and never spills water that
  for(let i=0;i<500;i++){const s=nightOf('rain',{g:{rng:i},bag:{water:0}});E.night(s,'c');if(s.run.phase==='end')continue;a.notEqual(s.run.scene,'light');a.notEqual(s.run.scene,'jug');a.doesNotMatch(s.run.last.text,/막아 줄 것이 없/);}
 });
 test('the game never rewards touching a caught bird or reaching into the dark sea',()=>{const t=read('assets/survival.js');a.doesNotMatch(t,/줄을 풀어 주|손을 뻗어|몸과 짐을 묶/);a.match(t,/바닷새를 본부에 알리기/);});
+test('the background music is made on the spot, slow, sparse and never loud',()=>{
+ a.equal(E.TUNE.length,8);for(let i=1;i<E.TUNE.length;i++)a.ok(E.TUNE[i][1]-E.TUNE[i-1][1]>=3,'at least three seconds between notes');a.ok(E.TUNE.every(n=>n[0]<=330));a.ok(E.TUNE_LEN>E.TUNE.at(-1)[1]);
+ const t=read('assets/survival.js');a.doesNotMatch(t,/\.mp3|new Audio\(/);a.match(t,/mus\.set\([^;]*s\.sound\)/,'follows the sound switch');a.match(t,/document\.hidden\)\{if\(ac\)ac\.suspend/,'stops when the page is left');
+});
