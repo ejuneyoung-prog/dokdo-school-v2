@@ -51,6 +51,13 @@ for(let i=0;i<6;i++){const w=new T.Mesh(new T.BufferGeometry().setAttribute('pos
 // 배
 // 옷이 살구색이면 벗은 것처럼 보인다. 살색 언저리 색은 건너편 색으로 바꾼다(12/27).
 const cloth=h=>h<.13||h>.95?(h+.5)%1:h;
+// 실제 크기(1/1 교수님: "실제 키로 줄여", "여러 사람이 들어가려면 실제 크기에 가까워야 해"). 한 칸이 1m다.
+// 선장 모형은 키 7.3칸이라 1.4m로, 배 모형은 만들 때 키운 만큼(sc) 되돌려 뗏목 6.4m · 돛단배 9m · 쌍돛 어선 13.4m · 수호선 17m로 둔다.
+const MAN=1.4/7.3,RUN=4.6,realSize=b=>{const u=b.userData,k=1/(u.sc||2.6);b.scale.setScalar(k);u.who.scale.setScalar(MAN/k)},deckY=b=>b.userData.deck*b.scale.x,
+// 땅에 서면 배 가운데가 아니라 서 있는 자리에 둔다(갑판 자리만큼 비켜 서지 않게).
+land2=(b,on)=>{const u=b.userData;if(u.land===on)return;if(u.whoZ==null)u.whoZ=u.who.position.z;u.land=on;u.who.position.z=on?0:u.whoZ};
+// 카메라가 겨누는 높이(aim)와 올라서는 높이(up). 땅에서는 어린이 키, 바다에서는 배 크기에 맞춘다. 낚시 시점(cast.js)도 같은 값을 쓴다.
+const lens=()=>isSeat(mode)?{low:.5,up:1.15,aim:1.05}:{low:1.4,up:2.4,aim:3.2};
 function boat(hue){const b=new T.Group(),wood=new T.MeshStandardMaterial({color:0x8a5a36,flatShading:true}),plank=new T.MeshStandardMaterial({color:0xc69a6b,flatShading:true});
  const sh=new T.Shape();sh.moveTo(-3.4,-7);sh.lineTo(3.4,-7);sh.quadraticCurveTo(3.8,1,0,9);sh.quadraticCurveTo(-3.8,1,-3.4,-7);
  const hull=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:2.6,bevelEnabled:false}),wood);hull.rotation.x=-Math.PI/2;hull.position.y=.2;b.add(hull);
@@ -61,12 +68,12 @@ function boat(hue){const b=new T.Group(),wood=new T.MeshStandardMaterial({color:
  const body=new T.Mesh(new T.SphereGeometry(1.7,14,10),new T.MeshStandardMaterial({color:new T.Color().setHSL(cloth(hue),.5,.5),roughness:.85}));body.scale.y=1.15;body.position.y=1.8;who.add(body);
  const head=new T.Mesh(new T.SphereGeometry(1.75,16,12),new T.MeshStandardMaterial({color:0xf2cfa8}));head.position.y=4.6;who.add(head);
  const hair=new T.Mesh(new T.SphereGeometry(1.86,16,12,0,Math.PI*2,0,1.45),new T.MeshStandardMaterial({color:0x3a2a22}));hair.position.y=4.72;hair.rotation.x=.18;who.add(hair);
- b.add(who);if(window.DokdoCaptain)DokdoCaptain.dress(who,hue,T);/* 11/20 합치기 3단계: 얼굴·팔다리(captain.js), 배 색으로 늘 같은 얼굴 */const pet=new T.Group();b.add(pet);b.userData.who=who;b.userData.rig=[mast,sl,who];b.userData.parts=[hull,dk,mast,sl,pet];b.userData.deck=2.85;Object.assign(b.userData,{mast,sl,pet,hc:new T.Color().setHSL(hue,.55,.82),k:0});return b}
+ b.add(who);if(window.DokdoCaptain)DokdoCaptain.dress(who,hue,T);/* 11/20 합치기 3단계: 얼굴·팔다리(captain.js), 배 색으로 늘 같은 얼굴 */const pet=new T.Group();b.add(pet);b.userData.who=who;b.userData.rig=[mast,sl,who];b.userData.parts=[hull,dk,mast,sl,pet];b.userData.deck=2.85;Object.assign(b.userData,{mast,sl,pet,hc:new T.Color().setHSL(hue,.55,.82),k:0,sc:2.6,fit:realSize});realSize(b);return b}
 const LIME=new T.Color(0xB6D80C);
 function deco(b,k){const u=b.userData;if(u.k===k)return;u.k=k;u.sl.material.color.copy(k&4?LIME:u.hc).multiplyScalar(u.pale||1);
  if(k&1&&!u.flag){u.flag=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,7.4,0,0,4.9,0,-3.8,6.2,0],3)),new T.MeshBasicMaterial({color:0xB6D80C,side:T.DoubleSide}));u.mast.add(u.flag)}
  if(k&2&&!u.hat){const m=new T.MeshStandardMaterial({color:0xe6c878,flatShading:true});u.hat=new T.Group();u.hat.position.y=6.05;const b1=new T.Mesh(new T.CylinderGeometry(3.1,3.2,.25,16),m),b2=new T.Mesh(new T.CylinderGeometry(1.65,1.95,1.2,14),m);b2.position.y=.6;u.hat.add(b1,b2);u.who.add(u.hat)}
- if(k&32&&!u.seal){const m=new T.MeshStandardMaterial({color:0x5f5044,roughness:.55,flatShading:true}),g=new T.Group(),a=new T.Mesh(new T.SphereGeometry(1.3,10,8),m);a.scale.set(1,.85,2.5);g.add(a);const h=new T.Mesh(new T.SphereGeometry(.95,10,8),m);h.position.set(0,1.15,2.5);g.add(h);const sn=new T.Mesh(new T.SphereGeometry(.42,8,6),new T.MeshStandardMaterial({color:0x8a7766}));sn.position.set(0,.98,3.3);g.add(sn);[-1,1].forEach(q=>{const f=new T.Mesh(new T.BoxGeometry(1.7,.16,.8),m);f.position.set(q*1.4,-.25,.9);f.rotation.z=q*-.5;g.add(f);const e=new T.Mesh(new T.SphereGeometry(.13,6,5),new T.MeshBasicMaterial({color:0x232528}));e.position.set(q*.42,1.38,3.27);g.add(e)});const tl=new T.Mesh(new T.BoxGeometry(1.5,.14,.7),m);tl.position.set(0,-.3,-3.2);g.add(tl);g.scale.setScalar(1.5);u.seal=g;u.pet.add(g)}
+ if(k&32&&!u.seal){const m=new T.MeshStandardMaterial({color:0x5f5044,roughness:.55,flatShading:true}),g=new T.Group(),a=new T.Mesh(new T.SphereGeometry(1.3,10,8),m);a.scale.set(1,.85,2.5);g.add(a);const h=new T.Mesh(new T.SphereGeometry(.95,10,8),m);h.position.set(0,1.15,2.5);g.add(h);const sn=new T.Mesh(new T.SphereGeometry(.42,8,6),new T.MeshStandardMaterial({color:0x8a7766}));sn.position.set(0,.98,3.3);g.add(sn);[-1,1].forEach(q=>{const f=new T.Mesh(new T.BoxGeometry(1.7,.16,.8),m);f.position.set(q*1.4,-.25,.9);f.rotation.z=q*-.5;g.add(f);const e=new T.Mesh(new T.SphereGeometry(.13,6,5),new T.MeshBasicMaterial({color:0x232528}));e.position.set(q*.42,1.38,3.27);g.add(e)});const tl=new T.Mesh(new T.BoxGeometry(1.5,.14,.7),m);tl.position.set(0,-.3,-3.2);g.add(tl);g.scale.setScalar(1);u.seal=g;u.pet.add(g)}
  if(u.flag)u.flag.visible=!!(k&1);if(u.hat)u.hat.visible=!!(k&2);if(u.seal)u.seal.visible=!!(k&32)}
 const swim=(b,n)=>{const q=b.userData.seal;if(q&&q.visible){q.position.set(8.5+Math.sin(n*.0011)*1.6,.3+(calm?0:Math.sin(n*.0031)*.45),2+Math.cos(n*.0008)*4);q.rotation.y=Math.sin(n*.0008)*-.45}};
 // 이름표
@@ -97,22 +104,22 @@ let lampM,beam,winMs=[],DK=null;const SPOT={};const setOn=(nm,ix,iy,R)=>{let[x,z
  // 연결 판은 섬 벼랑 밑(땅 높이 12를 넘는 곳)까지 뻗어 섬에 닿는다(11/20 교수님: 선착장이 섬에 닿게). 끝은 벼랑 속으로 조금 묻힌다.
  let lc=lr;while(lc<lr+160&&hAt(ax+ldx*lc,az+ldz*lc)<=12)lc+=3;
  const PL=100,PW=28,CL=Math.max(10,lc-PW/2+8),top=2.9,dep=7,y0=top-dep/2;
- part(PL,dep,PW,0,y0,0,CM);part(PL,.7,1.4,0,top+.35,-(PW/2-.7),CE);
- for(let x=-PL/2+7;x<=PL/2-7;x+=12){const o=new T.Mesh(new T.CylinderGeometry(.7,.85,1.3,8),BL);o.position.set(x,top+.65,-(PW/2-3));Q.add(o)}
+ part(PL,dep,PW,0,y0,0,CM);part(PL,.24,.6,0,top+.12,-(PW/2-.7),CE);
+ for(let x=-PL/2+7;x<=PL/2-7;x+=12){const o=new T.Mesh(new T.CylinderGeometry(.3,.24,.55,12),BL);o.position.set(x,top+.27,-(PW/2-3));Q.add(o)}
  part(18,dep,CL,0,y0,PW/2+CL/2-1,CM);part(34,dep,16,-PL/2+17,y0,PW/2+7,CM);
- for(let x=-PL/2+35;x<=PL/2-1;x+=5){if(Math.abs(x)<10)continue;part(.35,1.6,.35,x,top+.8,PW/2-.4,WH)}
- part(PL/2-11,.25,.25,(PL/2+10)/2,top+1.5,PW/2-.4,WH);part(PL/2-45,.25,.25,(-PL/2+35-10)/2,top+1.5,PW/2-.4,WH);
+ for(let x=-PL/2+35;x<=PL/2-1;x+=5){if(Math.abs(x)<10)continue;part(.12,1.1,.12,x,top+.55,PW/2-.4,WH)}
+ part(PL/2-11,.09,.09,(PL/2+10)/2,top+1.06,PW/2-.4,WH);part(PL/2-45,.09,.09,(-PL/2+35-10)/2,top+1.06,PW/2-.4,WH);
  const blk=(x0,x1,z0,z1)=>{for(let x=x0;x<=x1;x+=6)for(let z=z0;z<=z1;z+=6){const[wx,wz]=toWd(x,z);block.set(Math.round(wx/CELL)+','+Math.round(wz/CELL),1)}};
  blk(-PL/2,PL/2,-PW/2,PW/2);blk(-9,9,PW/2,PW/2+CL);blk(-PL/2,-PL/2+34,PW/2,PW/2+15);
  // 동도 정상 계단(11/20 교수님: 계단은 있지만 레벨이 되어야 오른다): 연결 판 끝에서 동도 우산봉 쪽으로 벼랑을 타고 오르는 나무 계단과 난간.
  // 걷다가 계단 밑에 닿으면 Lv20 전에는 막히고 알림, 열렸으면 동도 정상 캠핑 자리로 올라간다.
  {const[sx,sz]=toWd(0,PW/2+CL-4),gx=peakE[0]-sx,gz=peakE[2]-sz,gl=Math.hypot(gx,gz)||1,ux=gx/gl,uz=gz/gl,WD=new T.MeshStandardMaterial({color:0x9a6a44,flatShading:true}),RL=new T.MeshStandardMaterial({color:0x7a5236});
   const S=new T.Group();S.position.set(sx,0,sz);S.rotation.y=Math.atan2(ux,uz);s.add(S);
-  // 한 칸 1.6씩 오르고, 그 높이의 벼랑 표면이 나오는 자리에 디딤판을 놓아 비탈을 따라 이어지게 한다.
-  const pts=[];let d=2,y=top;for(let i=0;i<26;i++){y+=1.6;while(d<220&&hAt(sx+ux*d,sz+uz*d)<y-1.4)d+=.5;d+=1.2;pts.push([d,y])}
-  pts.forEach(([dd,yy],i)=>{const st2=new T.Mesh(new T.BoxGeometry(8,.9,3.2),WD);st2.position.set(0,yy-.45,dd);S.add(st2);
-   if(i%2===0)[-4.2,4.2].forEach(k=>{const po=new T.Mesh(new T.BoxGeometry(.35,2.4,.35),RL);po.position.set(k,yy+1.2,dd);S.add(po)})});
-  for(let i=1;i<pts.length;i++){const[d0,y0]=pts[i-1],[d1,y1]=pts[i],len=Math.hypot(d1-d0,y1-y0);[-4.2,4.2].forEach(k=>{const rl=new T.Mesh(new T.BoxGeometry(.25,.25,len),RL);rl.position.set(k,(y0+y1)/2+2.4,(d0+d1)/2);rl.rotation.x=-Math.atan2(y1-y0,d1-d0);S.add(rl)})}
+  // 한 칸 32cm씩 오르고, 그 높이의 벼랑 표면이 나오는 자리에 디딤판을 놓아 비탈을 따라 이어지게 한다(1/1 실제 크기: 폭 2.4m, 난간 1.1m).
+  const pts=[];let d=2,y=top;for(let i=0;i<130;i++){y+=.32;while(d<220&&hAt(sx+ux*d,sz+uz*d)<y-.5)d+=.25;d+=.3;pts.push([d,y])}
+  const im=(geo,mat,l)=>{const o=new T.InstancedMesh(geo,mat,l.length),q=new T.Object3D();l.forEach((p,i)=>{q.position.set(p[0],p[1],p[2]);q.rotation.set(p[3]||0,0,0);q.scale.set(1,1,p[4]||1);q.updateMatrix();o.setMatrixAt(i,q.matrix)});o.frustumCulled=false;S.add(o)};
+  im(new T.BoxGeometry(2.4,.34,.62),WD,pts.map(p=>[0,p[1]-.17,p[0]]));const po=[],rl=[];pts.forEach(([dd,yy],i)=>{if(i%5)return;[-1.25,1.25].forEach(k=>{po.push([k,yy+.55,dd]);const e=pts[i+5];if(e)rl.push([k,(yy+e[1])/2+1.1,(dd+e[0])/2,-Math.atan2(e[1]-yy,e[0]-dd),Math.hypot(e[0]-dd,e[1]-yy)])})});
+  im(new T.BoxGeometry(.09,1.1,.09),RL,po);im(new T.BoxGeometry(.07,.07,1),RL,rl);
   DK={ax,az,rq,PL,PW,CL,top,gate:[sx,sz],group:Q}}
  // 서도 주민숙소(11/20 교수님: 실제처럼 물가로 내리고 더 크게): 서도 동쪽 물가 콘크리트 마당 위의 4층 짙은 회색 벽돌 건물, 파란 지붕 두 단, 깃대 셋.
  // 지형 꼭대기 쪽 자리에서 동도 방향으로 물가(땅 높이 2 아래)가 나올 때까지 내려와 앉는다. 이름표·서도 데크(stay)도 이 자리를 따른다.
@@ -127,7 +134,7 @@ const stay={x:SPOT['주민숙소'][0]+dirW[0]*20,y:Math.max(4,SPOT['주민숙소
 {const d=new T.Mesh(new T.BoxGeometry(22,1.2,14),new T.MeshStandardMaterial({color:0xb98a5a,flatShading:true}));d.position.set(stay.x,stay.y-.6,stay.z);d.rotation.y=Math.atan2(dirW[0],dirW[1]);s.add(d)}
 const camp={x:peakE[0],y:peakE[1]+1,z:peakE[2],lx:peakW[0],lz:peakW[2]};let flame,fireL;
 // 동도 선착장: 접안시설 끝에 서서 서도를 바라본다(11/20부터 Lv1, 체험이 여기서 시작).
-const quay=(()=>{const[x,z]=toW(840,215);return{x,y:2.9,z,lx:peakW[0],lz:peakW[2]}})();
+const quay=(()=>{const[x,z]=toW(840,215);return{x,y:2.9,z,lx:peakW[0],lz:peakW[2],yaw:Math.atan2(x-peakW[0],z-peakW[2])-.62/* 선착장에서 처음 보는 쪽: 물 건너 서도와 주민숙소(1/1 교수님: '배에서 시작하는 것 같다'). 밝고 섬 모양이 다 들어온다 */}})();
 const SEAT={camp,stay,dock:quay},isSeat=m=>!!SEAT[m];
 // 동도 선착장에서는 걸어 다닐 수 있다(11/20 교수님: 동도에서는 조금 자유롭게). 접안 판·연결 판·날개 위만 걷고, 연결 판 끝은 동도 정상 계단 밑이다.
 const walk={on:false,x:0,z:0,tx:null,tz:null,r:0,said:0};
@@ -136,16 +143,16 @@ const PROPS=[];/* 선착장에 놓인 물건(극장 의자·기둥)이 차지한
 const onDock=(x,z)=>{if(!DK)return false;const[lx,lz]=dkLocal(x,z),{PL,PW,CL}=DK;if(PROPS.some(p=>Math.abs(lx-p[0])<p[2]&&Math.abs(lz-p[1])<p[3]))return false;return(Math.abs(lx)<=PL/2-1.5&&Math.abs(lz)<=PW/2-1.5)||(Math.abs(lx)<=7.5&&lz>=PW/2-3&&lz<=PW/2+CL-3)||(lx>=-PL/2+1.5&&lx<=-PL/2+32.5&&lz>=PW/2-3&&lz<=PW/2+13.5)};
 const atStairs=(x,z)=>{if(!DK)return false;const[lx,lz]=dkLocal(x,z);return Math.abs(lx)<=7.5&&lz>=DK.PW/2+DK.CL-9};
 {const G=new T.Group();G.position.set(camp.x,camp.y,camp.z);s.add(G);G.add(W3.mound(T,14.5,14.5,16,.75,1));
- const tent=new T.Mesh(new T.ConeGeometry(6.2,6.6,4),new T.MeshStandardMaterial({color:0xe9e2cf,flatShading:true}));tent.position.set(-7,3.3,-5);tent.rotation.y=.8;G.add(tent);
- [[.6],[-.6],[1.6]].forEach(([r])=>{const l=new T.Mesh(new T.CylinderGeometry(.28,.28,3.4,6),new T.MeshStandardMaterial({color:0x5a3b22}));l.rotation.z=Math.PI/2;l.rotation.y=r;l.position.y=.4;G.add(l)});
- flame=new T.Mesh(new T.ConeGeometry(1,2.6,8),new T.MeshBasicMaterial({color:0xffc05a}));flame.position.y=1.8;G.add(flame);fireL=new T.PointLight(0xffa850,60,40);fireL.position.y=3;G.add(fireL)}
+ const tent=new T.Mesh(new T.ConeGeometry(6.2,6.6,4),new T.MeshStandardMaterial({color:0xe9e2cf,flatShading:true}));tent.scale.setScalar(.4);tent.position.set(-5.5,1.32,-4);tent.rotation.y=.8;G.add(tent);
+ [[.6],[-.6],[1.6]].forEach(([r])=>{const l=new T.Mesh(new T.CylinderGeometry(.28,.28,3.4,6),new T.MeshStandardMaterial({color:0x5a3b22}));l.rotation.z=Math.PI/2;l.rotation.y=r;l.position.y=.18;l.scale.setScalar(.45);G.add(l)});
+ flame=new T.Mesh(new T.ConeGeometry(1,2.6,8),new T.MeshBasicMaterial({color:0xffc05a}));flame.position.y=.8;flame.scale.setScalar(.42);G.add(flame);fireL=new T.PointLight(0xffa850,60,40);fireL.position.y=3;G.add(fireL)}
 {const[x,z]=toW(195,250),sh=new T.Shape(),o=[[-18,-3],[-15,17],[-6,26],[7,24],[15,13],[18,-3],[9,-3],[8,7],[2,12],[-5,11],[-9,5],[-10,-3]];o.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));sh.closePath();const a=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:11,bevelEnabled:false}),new T.MeshStandardMaterial({color:0x6f6053,roughness:1,flatShading:true}));a.position.set(x,0,z);a.rotation.y=.5;s.add(a);block.set(Math.round(x/CELL)+','+Math.round(z/CELL),1);hgt.set(Math.round(x/CELL)+','+Math.round(z/CELL),24);SPOT['독립문바위']=[x,14,z]}
 const stone=(x,z,h,w)=>{const q=new T.IcosahedronGeometry(1,1),p=q.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),d=p.getZ(i),k=1+.22*Math.sin(a*5.1+d*3.7)+.14*Math.sin(b*6.3-a*2.9);p.setXYZ(i,a*k,b*k,d*k)}q.computeVertexNormals();const m=new T.Mesh(q,new T.MeshStandardMaterial({color:0x6f6053,roughness:1,flatShading:true}));m.scale.set(w,h,w*.8);m.position.set(x,0,z);s.add(m)};
 stone(BC[0],BC[1],13,20);SPOT['보찰바위']=[BC[0],12,BC[1]];{const[x,z]=toW(720,214);stone(x,z,8,8);SPOT['숫돌바위']=[x,5,z]}
 const lights=new T.Group(),pots=new T.Group();lights.visible=pots.visible=false;
 {lights.position.set(camp.x,camp.y,camp.z);s.add(lights);const bm=new T.MeshBasicMaterial({color:0xffe59a}),pm=new T.MeshStandardMaterial({color:0x5a3b22,flatShading:true});for(let i=0;i<=16;i++){const a=.5+i/16*4.4,R=12.5,sg=Math.sin(Math.PI*(i%4)/4)*1.5,b=new T.Mesh(new T.SphereGeometry(.26,7,5),bm);b.position.set(Math.sin(a)*R,6.4-sg,Math.cos(a)*R);lights.add(b);if(i%4===0){const q=new T.Mesh(new T.CylinderGeometry(.14,.18,6.6,6),pm);q.position.set(Math.sin(a)*R,3.3,Math.cos(a)*R);lights.add(q)}}
  pots.position.set(stay.x,stay.y,stay.z);pots.rotation.y=Math.atan2(dirW[0],dirW[1]);s.add(pots);const cl=new T.MeshStandardMaterial({color:0x9a6a48,flatShading:true}),lf=new T.MeshStandardMaterial({color:0x5f8f4e,flatShading:true}),fl=new T.MeshStandardMaterial({color:0xa58ae0,flatShading:true});[-8.6,-3.4,3.4,8.6].forEach(x=>{const q=new T.Group();q.position.set(x,0,5.4);const c=new T.Mesh(new T.CylinderGeometry(1,.75,1.5,9),cl);c.position.y=.75;q.add(c);const l=new T.Mesh(new T.IcosahedronGeometry(1.05,0),lf);l.position.y=2;q.add(l);for(let i=0;i<6;i++){const f=new T.Mesh(new T.IcosahedronGeometry(.36,0),fl);f.position.set(Math.sin(i*1.05)*.9,2.5+(i%2)*.35,Math.cos(i*1.05)*.9);q.add(f)}pots.add(q)})}
-const seatOf=(v,i)=>{if(v==='dock'){const dx=quay.lx-quay.x,dz=quay.lz-quay.z,l=Math.hypot(dx,dz)||1,o=((i%6)-2.5)*2.6;return{x:quay.x-dz/l*o,y:quay.y,z:quay.z+dx/l*o,r:0}}if(v==='camp'){const a=i*.9+Math.atan2(camp.x-camp.lx,camp.z-camp.lz)-1.2,R=6;return{x:camp.x+Math.sin(a)*R,y:camp.y,z:camp.z+Math.cos(a)*R,r:0}}const px=-dirW[1],pz=dirW[0],o=((i%6)-2.5)*3.4;return{x:stay.x+px*o,y:stay.y,z:stay.z+pz*o,r:0}};
+const seatOf=(v,i)=>{if(v==='dock'){const dx=quay.lx-quay.x,dz=quay.lz-quay.z,l=Math.hypot(dx,dz)||1,o=((i%6)-2.5)*1.3;return{x:quay.x-dz/l*o,y:quay.y,z:quay.z+dx/l*o,r:0}}if(v==='camp'){const a=i*.9+Math.atan2(camp.x-camp.lx,camp.z-camp.lz)-1.2,R=3.4;return{x:camp.x+Math.sin(a)*R,y:camp.y,z:camp.z+Math.cos(a)*R,r:0}}const px=-dirW[1],pz=dirW[0],o=((i%6)-2.5)*1.4;return{x:stay.x+px*o,y:stay.y,z:stay.z+pz*o,r:0}};
 const rocks=NAMES.map(([nm,im,info])=>{const e=document.createElement('div');e.className='tag';const d=document.createElement('div');d.className='rock';d.textContent=nm;e.append(d);tagBox.append(e);let pos;if(SPOT[nm])pos=SPOT[nm];else{const[x,z]=toW(im[0],im[1]);pos=[x,Math.max(10,hAt(x,z)),z]}return{e,pos,nm,info,lift:FAC[nm]||8}});
 // 나
 const load=(k)=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,x)=>{try{localStorage.setItem(k,x)}catch(e){}};
@@ -154,28 +161,32 @@ const nick=$('#nick');nick.value=load('nick')||('친구 '+(10+Math.floor(hue*89)
 const me={b:boat(hue),x:-40,z:1050,r:0,tx:null,tz:null,say:'',sayT:0,wave:0,tag:tag('me')};s.add(me.b);
 // 내 배의 모습(12/31): 탐험 게임이 남긴 배가 있으면 그 배, 뗏목 단계면 뗏목, 그 밖에는 돛단배. 게임 기록은 읽기만 한다.
 const GEAR='dokdo-expedition-v1',gear=()=>{try{const q=JSON.parse(load(GEAR)||'null');return q&&typeof q==='object'?q:{}}catch(e){return{}}};
-const myKind=()=>{const e=W3.KINDS.includes(gear().boat)?gear().boat:'',o={raft:1,small:2,mid:3,big:4},base=st.sh===3?'raft':'small';return e&&o[e]>o[base]?e:base};
+// 1/1: 등급이 오르면 배도 커진다(heal-econ.js GRADES). 이미 가진 배보다 작아지지는 않는다.
+const myKind=()=>EC.boatOf(LV().L,st.sh===3?'raft':'small',gear().boat);
 const dressUp=(b,kind,k)=>W3.dressBoat(T,b,kind).then(v=>{if(v){b.userData.k=-1;deco(b,k());dirty=true}}).catch(()=>{});
-const wear=()=>{dressUp(me.b,myKind(),()=>st.on);if(window.DokdoCaptain&&DokdoCaptain.suit)DokdoCaptain.suit(me.b.userData.who,gear().suit,T)};setInterval(wear,1500);setTimeout(wear,0);
+const wear=()=>{dressUp(me.b,myKind(),()=>st.on);if(window.DokdoCaptain&&DokdoCaptain.suit){DokdoCaptain.suit(me.b.userData.who,gear().suit,T);lookOn()}const gr=EC.grade(LV().L);if(!creator){if(gradeWas!=null&&gr.i>gradeWas){toast('등급이 올랐어요 · '+gr.name+' · '+gr.boatName);chime()}gradeWas=gr.i}};
+// 내 모습(꾸미기는 고르는 사람만): 저장된 st.lk를 정해진 값으로만 읽고, 아직 열리지 않은 티셔츠는 태극기 티셔츠로 둔다.
+let gradeWas=null,lookWas='';const myLook=()=>{const l=DokdoCaptain.tidyLook(st.lk);if(!creator&&!EC.topOpen(l.top,LV().L))l.top=0;return l},lookOn=()=>{const l=myLook(),k=JSON.stringify(l);if(k===lookWas)return;lookWas=k;DokdoCaptain.wear(me.b.userData.who,l,T);dirty=true};
+setInterval(wear,1500);setTimeout(wear,0);
 nick.addEventListener('input',()=>{save('nick',nick.value);dirty=true});
-let yaw=0,pitch=.2,dist=70,bowView=false,dirty=true;
-const ring=new T.Mesh(new T.RingGeometry(5,6.5,32),new T.MeshBasicMaterial({color:0xB6D80C,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.y=.6;ring.visible=false;s.add(ring);
+let yaw=0,pitch=.2,dist=28,bowView=false,dirty=true;
+const ring=new T.Mesh(new T.RingGeometry(5,6.5,32),new T.MeshBasicMaterial({color:0xB6D80C,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.y=.6;ring.scale.setScalar(.5);ring.visible=false;s.add(ring);
 // 자동 항해 길과 360도 둘러보기의 중심은 섬 땅의 무게중심(sail.js). 땅 칸은 위에서 다 만들어진 뒤라 여기서 모은다.
 const SAIL=window.DokdoSail,land=[];block.forEach((_,k)=>{const[a,b]=k.split(',').map(Number);land.push([a*CELL,b*CELL])});const ISLE=SAIL.center(land),ctr=[ISLE.x,ISLE.z];
 // 바다 쓰레기(3단계): 섬 둘레 바닷길 위에 떠 있다. 배가 가까이 가면 줍는다(경험치 5, 하루 50까지). 잘게 부서지면 미세플라스틱이 된다.
-const junk=(()=>{const ring=SAIL.orbit(hit,ctr[0],ctr[1],ctr[0],ctr[1]+1000,90),mb=new T.MeshStandardMaterial({color:0xdfe9ef,flatShading:true}),mo=new T.MeshStandardMaterial({color:0xe0703a,flatShading:true}),out=[];for(let i=0;i<8;i++){const g=new T.Group(),b=new T.Mesh(new T.CylinderGeometry(1.1,1.1,5,8),mb);b.rotation.z=Math.PI/2;g.add(b);const c=new T.Mesh(new T.BoxGeometry(2.6,1.2,2.6),mo);c.position.set(3.2,0,1.6);g.add(c);s.add(g);out.push({g,ring,x:0,z:0,back:0})}return out})();
+const junk=(()=>{const ring=SAIL.orbit(hit,ctr[0],ctr[1],ctr[0],ctr[1]+1000,90),mb=new T.MeshStandardMaterial({color:0xdfe9ef,flatShading:true}),mo=new T.MeshStandardMaterial({color:0xe0703a,flatShading:true}),out=[];for(let i=0;i<8;i++){const g=new T.Group(),b=new T.Mesh(new T.CylinderGeometry(1.1,1.1,5,8),mb);b.rotation.z=Math.PI/2;g.add(b);const c=new T.Mesh(new T.BoxGeometry(2.6,1.2,2.6),mo);c.position.set(3.2,0,1.6);g.add(c);g.scale.setScalar(.45);s.add(g);out.push({g,ring,x:0,z:0,back:0})}return out})();
 const placeJunk=j=>{const p=j.ring[Math.floor(Math.random()*j.ring.length)];j.x=p[0];j.z=p[1];j.g.position.set(j.x,.6,j.z);j.g.rotation.y=Math.random()*6.28;j.g.visible=true;j.back=0};junk.forEach(placeJunk);
 const plan={auto:false,route:[]};let dragT=-9999;const go=(x,z,keep)=>{if(!keep)plan.route=[];me.tx=x;me.tz=z;plan.best=Infinity;plan.idle=0};
 const dest=(p,d)=>{const a=Math.atan2(p[0]-me.x,p[2]-me.z);let x=p[0]-Math.sin(a)*d,z=p[2]-Math.cos(a)*d;go(x,z)};
 let mode=null,auto=false,dusk=0;const autoB=$('#auto'),VB={camp:$('#v-camp'),sea:$('#v-sea'),stay:$('#v-stay'),dock:$('#v-dock')};
-const setAuto=v=>{if(v&&st.nb===1&&!creator)return;/* 3호③ 배가 없으면 항해하지 않는다 */auto=v;plan.auto=v;autoB.setAttribute('aria-pressed',v);if(v){leave();plan.route=[];plan.wide=0;plan.stuck=0;SAIL.next(me,plan,hit,ctr);dist=Math.max(dist,90);pitch=.22}else{plan.route=[]}};
-function leave(){if(!mode)return;const m=mode;mode=null;$('#vr').hidden=true;VB[m].setAttribute('aria-pressed',false);me.b.userData.parts.forEach(o=>o.visible=true);if(m==='sea'||bowView){if(bowView)bowBtn.click()}dist=70;pitch=.2;yaw=me.r;dirty=true}
-function heal(m){if(m==='sea'&&st.nb===1&&!creator){/* 3호③ 배가 없으면 바다 대신 동도 선착장 */if(mode!=='dock')heal('dock');toast('뗏목을 만들면 바다로 나갈 수 있어요');return}walk.on=false;if(mode===m){leave();return}if(auto)setAuto(false);leave();me.tx=null;ring.visible=false;mode=m;VB[m].setAttribute('aria-pressed',true);dirty=true;mark();
+const setAuto=v=>{if(v&&st.nb===1&&!creator)return;/* 3호③ 배가 없으면 항해하지 않는다 */auto=v;plan.auto=v;autoB.setAttribute('aria-pressed',v);if(v){leave();plan.route=[];plan.wide=0;plan.stuck=0;SAIL.next(me,plan,hit,ctr);dist=Math.max(dist,36);pitch=.2}else{plan.route=[]}};
+function leave(){if(!mode)return;const m=mode;mode=null;$('#vr').hidden=true;VB[m].setAttribute('aria-pressed',false);me.b.userData.parts.forEach(o=>o.visible=true);if(m==='sea'||bowView){if(bowView)bowBtn.click()}dist=28;pitch=.2;yaw=me.r;dirty=true}
+function heal(m){if(m==='sea'&&st.nb===1&&!creator){/* 3호③ 배가 없으면 바다 대신 동도 선착장 */if(mode!=='dock')heal('dock');toast('뗏목을 만들면 바다로 나갈 수 있어요');return}walk.on=false;if(walk.step&&window.DokdoCaptain){walk.step=false;DokdoCaptain.stride(me.b.userData.who,0,0)}if(mode===m){leave();return}if(auto)setAuto(false);leave();me.tx=null;ring.visible=false;mode=m;VB[m].setAttribute('aria-pressed',true);dirty=true;mark();
  if(m==='sea'){if(me.z<640||Math.abs(me.x)>400){me.x=-60;me.z=900}me.r=0;setAuto(true);return}// 11/20: 바다로 나가면 어떤 길이든 자동 항해로 독도를 돈다(뱃머리 시점은 항해 메뉴에서)
- me.b.userData.parts.forEach(o=>o.visible=false);if(bowView)bowBtn.click();me.b.userData.parts.forEach(o=>o.visible=false);me.b.userData.rig.forEach(o=>{if(o===me.b.userData.who)o.visible=true});const t=SEAT[m];yaw=Math.atan2(t.x-t.lx,t.z-t.lz)+(m==='stay'?.28:m==='dock'?-.78:0);pitch=m==='camp'?.14:m==='dock'?.28:.16;dist=m==='camp'?27:m==='dock'?60:14.5;if(m==='dock'&&DK){const q=seatOf('dock',1);Object.assign(walk,{on:true,x:q.x,z:q.z,tx:null,r:Math.atan2(q.x-quay.lx,q.z-quay.lz)});if(!walk.tip){walk.tip=1;hint.textContent='선착장 바닥을 누르면 걸어가요 · 끌면 둘러보기 · 오른쪽 +/−로 가까이·멀리'}/* 알림(toast)과 겹치지 않게 처음 도움말 글로 안내 */}}// 선착장(11/20): 선장은 작게, 바다와 서도·바위가 보이게 비스듬히 멀리서
+ me.b.userData.parts.forEach(o=>o.visible=false);if(bowView)bowBtn.click();me.b.userData.parts.forEach(o=>o.visible=false);me.b.userData.rig.forEach(o=>{if(o===me.b.userData.who)o.visible=true});const t=SEAT[m];yaw=m==='dock'?quay.yaw:Math.atan2(t.x-t.lx,t.z-t.lz)+(m==='stay'?.28:0);pitch=m==='dock'?.05:.12;dist=m==='camp'?8.5:m==='dock'?8.5:6;if(m==='dock'&&DK){const q=seatOf('dock',1);Object.assign(walk,{on:true,x:q.x,z:q.z,tx:null,r:yaw+.3});if(!walk.tip){walk.tip=1;hint.textContent='선착장 바닥을 누르면 걸어가요 · 끌면 둘러보기 · 오른쪽 +/−로 가까이·멀리'}/* 알림(toast)과 겹치지 않게 처음 도움말 글로 안내 */}}// 선착장(11/20): 선장은 작게, 바다와 서도·바위가 보이게 비스듬히 멀리서
 const mark=()=>{$('#vr').hidden=!isSeat(mode)};autoB.onclick=()=>setAuto(!auto);VB.camp.onclick=()=>tryGo('camp');VB.sea.onclick=()=>heal('sea');VB.stay.onclick=()=>tryGo('stay');VB.dock.onclick=()=>tryGo('dock');
-$('#go-seo').onclick=()=>{leave();setAuto(false);dest(peakW,330);dist=Math.min(dist,60)};
-$('#go-dong').onclick=()=>{leave();setAuto(false);dest(peakE,300);dist=Math.min(dist,60)};
+$('#go-seo').onclick=()=>{leave();setAuto(false);dest(peakW,330);dist=Math.min(dist,28)};
+$('#go-dong').onclick=()=>{leave();setAuto(false);dest(peakE,300);dist=Math.min(dist,28)};
 // 360도 둘러보기: 내 배가 아니라 동도·서도를 가운데 두고 한 바퀴 돈다. 시작과 끝은 내 배 시점에서 부드럽게 이어진다. 도는 중에 다시 누르면 곧 끝낸다.
 let look=0,lookA=0,lookOut=0,lookOutA=0,lookOutW=0;const LOOK=calm?26000:18000,aim=new T.Vector3();
 const lookAt=n=>{const k=Math.min(1,(n-look)/LOOK);return{w:ss(0,.12,k)*(1-ss(.88,1,k)),a:lookA+ss(0,1,k)*Math.PI*2,k}};
@@ -244,7 +255,12 @@ const qToday=()=>{const d=Math.floor(Date.parse(today())/864e5);return[0,1,2].ma
 function dq(){if(st.qD!==today()){st.qD=today();st.qN=0}if(st.qN>=3){dBody.append(el('p','','오늘의 세 문제를 다 풀었습니다.'),el('p','mute','내일 새 문제가 나옵니다. 3분 쉬기나 바위 찾기로도 대황을 모을 수 있습니다.'));return}
  const Q=qToday()[st.qN];dBody.append(el('p','mute','문제 '+(st.qN+1)+' / 3 · 맞히면 대황 2개'),el('p','',Q[0]));
  const bs=Q[1].map((o,i)=>{const b=el('button','opt',o);b.onclick=()=>{bs.forEach(x=>x.disabled=true);b.classList.add(i===Q[2]?'right':'wrong');bs[Q[2]].classList.add('right');st.qN++;if(i===Q[2])gain(2,'정답');else keep();const nx=el('button','',st.qN>=3?'마치기':'다음 문제');nx.onclick=dview;dBody.append(el('p','',Q[3]),nx);nx.focus()};dBody.append(b);return b})}
-function di(){dBody.append(el('p','mute','오를 곳'));Object.keys(PASS).forEach(m=>{const p=PASS[m],r=el('div','item'),sp=el('span'),ok=opened(m);sp.append(el('b','',p[2]),el('small','',p[5]));const b=el('button','',ok?'가기':'Lv'+EC.placeLv(m));if(!ok)b.disabled=true;b.onclick=()=>{stopFish();deck.hidden=true;tryGo(m)};r.append(sp,b);dBody.append(r)});dBody.append(el('p','mute','꾸미기'));ITEMS.forEach(([bit,nm,pr,ds])=>{const r=el('div','item'),sp=el('span');sp.append(el('b','',nm),el('small','',ds));const own=st.own&bit,on=st.on&bit,b=el('button','',own?(on?'켜짐':'꺼짐'):'대황 '+pr);if(on)b.setAttribute('aria-pressed','true');if(!own&&st.c<pr)b.disabled=true;b.onclick=()=>{if(!own){st.c-=pr;st.own|=bit;st.on|=bit}else st.on^=bit;deco(me.b,st.on);dirty=true;keep();chime();dview()};r.append(sp,b);dBody.append(r)});dBody.append(el('p','mute','꾸민 것은 이 브라우저에만 저장됩니다.'))}
+// 내 모습 고르기: 머리 모양·머리 색·살결·티셔츠. 고르지 않아도 기본 캐릭터로 다 할 수 있다.
+const LKN={top:'티셔츠',cut:'머리 모양',hair:'머리 색',skin:'살결'},HN=['검정','밤색','연갈색','붉은색','남색'],SN=['아주 밝게','밝게','중간','조금 어둡게','어둡게'];
+function dlook(){if(!window.DokdoCaptain)return;const C=DokdoCaptain,l=myLook(),box=el('div','looks');Object.keys(LKN).forEach(k=>{const row=el('div','lk');row.setAttribute('role','group');row.setAttribute('aria-label',LKN[k]);row.append(el('b','',LKN[k]));C.LOOKS[k].forEach((v,i)=>{const col=typeof v==='number',ok=k!=='top'||creator||EC.topOpen(i,LV().L),nm=col?(k==='hair'?HN:SN)[i]:v,b=el('button',col?'sw':'',col?'':ok?v:v+' Lv'+EC.GRADES.find(g=>g.top===i).lv);if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',LKN[k]+' '+nm)}b.setAttribute('aria-pressed',l[k]===i);if(!ok)b.disabled=true;b.onclick=()=>{st.lk={...myLook(),[k]:i};lookOn();keep();chime();dview()};row.append(b)});box.append(row)});
+ const r=el('button','lk0','기본 모습으로');r.onclick=()=>{st.lk={...C.BASE};lookOn();keep();dview()};box.append(r);dBody.append(el('p','mute','내 모습 · 고르지 않아도 돼요'),box)}
+function dgrade(){const L=LV().L,g=EC.grade(L),box=el('ol','grades');EC.GRADES.forEach((q,i)=>{const li=el('li',i===g.i?'now':i<g.i?'done':'');li.append(el('b','','Lv'+q.lv+' '+q.name),el('small','',i===4?'동도 정상 캠핑':q.boatName+(i===2?' · 서도 주민숙소':'')+(i&&window.DokdoCaptain?' · '+DokdoCaptain.LOOKS.top[q.top]:'')));if(i===g.i)li.setAttribute('aria-current','step');box.append(li)});dBody.append(el('p','mute','내 등급 · 지금 Lv'+L+' '+g.name),box)}
+function di(){dlook();dgrade();dBody.append(el('p','mute','오를 곳'));Object.keys(PASS).forEach(m=>{const p=PASS[m],r=el('div','item'),sp=el('span'),ok=opened(m);sp.append(el('b','',p[2]),el('small','',p[5]));const b=el('button','',ok?'가기':'Lv'+EC.placeLv(m));if(!ok)b.disabled=true;b.onclick=()=>{stopFish();deck.hidden=true;tryGo(m)};r.append(sp,b);dBody.append(r)});dBody.append(el('p','mute','꾸미기'));ITEMS.forEach(([bit,nm,pr,ds])=>{const r=el('div','item'),sp=el('span');sp.append(el('b','',nm),el('small','',ds));const own=st.own&bit,on=st.on&bit,b=el('button','',own?(on?'켜짐':'꺼짐'):'대황 '+pr);if(on)b.setAttribute('aria-pressed','true');if(!own&&st.c<pr)b.disabled=true;b.onclick=()=>{if(!own){st.c-=pr;st.own|=bit;st.on|=bit}else st.on^=bit;deco(me.b,st.on);dirty=true;keep();chime();dview()};r.append(sp,b);dBody.append(r)});dBody.append(el('p','mute','꾸민 것은 이 브라우저에만 저장됩니다.'))}
 function dr(){const g=el('div','rocks');rocks.forEach(p=>{const ok=st.seen.includes(p.nm);g.append(el('div',ok?'':'no',(ok?'✓ ':'')+p.nm))});dBody.append(el('p','',st.seen.length+' / '+rocks.length+'곳을 만났습니다'),g,el('p','mute','가까이 가면 대황 1개를 받습니다. 항해 메뉴의 자동 항해로 한 바퀴 돌아 보세요.'))}
 let fishS=0,fishT=0,fight=null,fightF=null,fightTap=false,fightHook=100,fightLast=0,fixQ=null,upQ=null,pressed=false;['ln','lq'].forEach(k=>{if(!Number.isFinite(st[k])||st[k]<0)st[k]=0});
 // 낚시 손맛(11/20 교수님: 너무 쉽다 · 기존 낚시 놀이처럼 막대에서 공 멈추기 · 가끔 놓치게 · 복잡하지 않게).
@@ -314,7 +330,7 @@ function df(){if(fixQ){dfix();return}if(upQ){dup();return}const L=LV(),d=today()
   r.append(sp,box);dBody.append(r)});
  if(window.DokdoFunUI)DokdoFunUI.shelf(dBody,el);/* 3호④ 황당한 것 팔기 */
  if(here&&full&&have.length)dBody.append(el('p','mute','오늘 놀이 경험치를 다 채워서 요리는 내일 할 수 있습니다. 교환은 지금도 됩니다.'));if(here&&!fire)dBody.append(el('p','mute','꾸미기의 모닥불을 피우면 매운탕도 끓일 수 있습니다.'))}
-function dview(){dBody.textContent='';deck.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===dTab));if(dTab==='q')dq();else if(dTab==='i')di();else if(dTab==='f')df();else dr();/* 3호 낚시 띠 cast.js: 낚시 상태(0 쉼,1 기다림,2 입질,3 겨루기)를 알린다 */dispatchEvent(new CustomEvent('dokdo-heal-fish',{detail:{s:dTab==='f'?fishS:0,fix:dTab==='f'&&!!fixQ,big:dTab==='f'&&fishS===3&&fightF&&fightF.star>=EC.BIG_STAR?fightF.star:0}}))}
+function dview(){dBody.textContent='';deck.classList.toggle('dress',dTab==='i');deck.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.d===dTab));if(dTab==='q')dq();else if(dTab==='i')di();else if(dTab==='f')df();else dr();/* 3호 낚시 띠 cast.js: 낚시 상태(0 쉼,1 기다림,2 입질,3 겨루기)를 알린다 */dispatchEvent(new CustomEvent('dokdo-heal-fish',{detail:{s:dTab==='f'?fishS:0,fix:dTab==='f'&&!!fixQ,big:dTab==='f'&&fishS===3&&fightF&&fightF.star>=EC.BIG_STAR?fightF.star:0}}))}
 const stopFish=()=>{clearTimeout(fishT);fishS=0;fixQ=null;upQ=null};
 // 그물 시계: 다 차면 한 번 알리고, 판이 열려 있으면 단추 글자(남은 시간·남은 마리 수)를 맞춘다.
 const netLeft=()=>st.ntAt?Math.max(0,st.ntAt+((st.ntN|0)?EC.NET.READY:EC.NET.FIRST)*60000-Date.now()):-1;let netSaid=0;
@@ -350,7 +366,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);pts.set(e.pointerId,e);
  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist=Math.min(900,Math.max(zmin(),dist*pinch/d));pinch=d;moved=99;return}
  const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);dragT=performance.now();yaw-=dx*.009;pitch=Math.min(1.25,Math.max(bowView?-.3:-.5,pitch+dy*.004))});
-const zmin=()=>isSeat(mode)?10:26;const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),nd=new T.Vector2(),pp=new T.Vector3();
+const zmin=()=>isSeat(mode)?3.2:10;const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),nd=new T.Vector2(),pp=new T.Vector3();
 const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;/* 3호② 숨긴 동안 화면을 톡 치면 다시 나타난다 */if(scene&&moved<7&&e.type==='pointerup'){setScene(false);return}/* 3호 낚시 자리 cast.js: 낚시 띠가 떠 있는 동안 바다를 톡 치면 배를 보내지 않고 그 자리로 찌를 던진다 */if(moved<7&&e.type==='pointerup'&&window.DokdoCast&&DokdoCast.tap&&DokdoCast.tap(e.clientX,e.clientY))return;if(moved<7&&e.type==='pointerup'){nd.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(nd,cam);if(window.DokdoCinema&&DokdoCinema.tap(ray))return;/* 선착장 극장 화면 */if(!mode||mode==='sea'){if(ray.ray.intersectPlane(pl,pp)&&!hit(pp.x,pp.z)){if(auto){setAuto(false);resumeT=1;if(!resumeSaid){resumeSaid=1;toast('잠시 뒤 다시 저절로 돌아요')}}if(mode)leave();go(pp.x,pp.z);dispatchEvent(new CustomEvent('dokdo-heal-tap'))}}else if(mode==='dock'&&walk.on&&DK){const pd=new T.Plane(new T.Vector3(0,1,0),-DK.top);if(ray.ray.intersectPlane(pd,pp)&&(onDock(pp.x,pp.z)||atStairs(pp.x,pp.z))){walk.tx=pp.x;walk.tz=pp.z}}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(900,Math.max(zmin(),dist*(1+e.deltaY*.001)))},{passive:false});
@@ -459,7 +475,7 @@ Object.assign(window.DokdoHeal,{heal,hit,openDeck:k=>openDeck(k),actUI,chime,pad
 // ── 3호 ③ 끝 ──
 // ── 11/20 합치기 3단계: 태극기 게양·흔들기·외침판(wave.js)이 쓰는 창구. 새 기록 칸은 shout-core.js가 고쳐 읽고, 저장은 원래 keep()으로 한다. ──
 Object.assign(window.DokdoHeal,{
- three:()=>({T,scene:s,boat:me.b,quay}),mode:()=>mode,
+ three:()=>({T,scene:s,boat:me.b,quay}),lens,mode:()=>mode,
  pier:()=>DK&&{group:DK.group,top:DK.top,keepOut:l=>PROPS.push(...l)},rest3d:v=>{still=!!v},hush:v=>{hushed=!!v;if(mix)mix.gain.setTargetAtTime(volNow(),AC.currentTime,.1)},// 선착장 극장 cinema.js
  state:()=>st,keep,// st는 크리에이터 모드를 켜고 끌 때 바뀌므로 늘 지금 것을 돌려준다
  cheer:x=>{const n=performance.now();me.say=String(x).slice(0,30);me.sayT=n;if(!calm)me.wave=n;dirty=true},// 말풍선과 몸짓(소리 없이). 움직임 줄이기 설정이면 껑충 뛰지 않는다
@@ -488,7 +504,7 @@ addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')AC.resume()});do
 if(window.claude&&claude.use)Promise.all([claude.use('db'),claude.use('user')]).then(async([db,u])=>{if(!db||!u)return;const id=await u.id();if(!id)return;const ref=db.doc('data/users/'+id+'/wallet'),sn=await ref.get();wallet=ref;const v=sn.exists&&sn.data();let baseT=st.t;if(creator){try{baseT=JSON.parse(stBack).t}catch(e){}}if(v&&typeof v.t==='number'&&v.t>=baseT){if(creator){try{const b=JSON.parse(stBack);Object.assign(b,v);stBack=JSON.stringify(b)}catch(e){}return}Object.assign(st,v);EC.tidy(st);deco(me.b,st.on);dirty=true;save(WK,JSON.stringify(st));ui()}else if(st.t)keep()}).catch(()=>{}).finally(giveGift);
 // 함께 있는 사람들
 const others=new Map();let room=null,alone=true;
-function peerUp(list){const seen=new Set();let cnt=1;list.forEach(p=>{if(p.isMe)return;const q=p.presence||{};if(typeof q.x!=='number'||typeof q.z!=='number')return;cnt++;seen.add(p.peer);let o=others.get(p.peer);if(!o){const h=typeof q.h==='number'?q.h:.5;o={b:boat(h),x:q.x,z:q.z,r:q.r||0,tag:tag(''),wave:0};s.add(o.b);others.set(p.peer,o)}const v=['camp','stay','dock'].includes(q.v)?q.v:'';if(v!==o.v){o.x=+q.x||0;o.z=+q.z||0;o.r=+q.r||0}/* 바다와 선착장 사이는 미끄러지지 않고 바로 옮긴다 */o.v=v;o.gx=Math.max(-3000,Math.min(3000,q.x));o.gz=Math.max(-3000,Math.min(3000,q.z));o.gr=+q.r||0;o.tag.na.textContent=clean(String(q.n||'친구').slice(0,12))||'친구';o.id=p.peer;o.k=(q.k|0)&127;deco(o.b,o.k);dressUp(o.b,W3.KINDS[q.b|0]||'small',()=>o.k);const say=clean(String(q.say||'').slice(0,30));if(say!==o.say){o.say=say;o.tag.bu.textContent=say;o.tag.bu.hidden=!say;if(say){o.wave=performance.now();chime()}}});
+function peerUp(list){const seen=new Set();let cnt=1;list.forEach(p=>{if(p.isMe)return;const q=p.presence||{};if(typeof q.x!=='number'||typeof q.z!=='number')return;cnt++;seen.add(p.peer);let o=others.get(p.peer);if(!o){const h=typeof q.h==='number'?q.h:.5;o={b:boat(h),x:q.x,z:q.z,/* 남의 모습은 보내지 않으므로 배 색 번호로 머리만 다르게 */r:q.r||0,tag:tag(''),wave:0};s.add(o.b);if(window.DokdoCaptain)DokdoCaptain.wear(o.b.userData.who,DokdoCaptain.guess(h),T);others.set(p.peer,o)}const v=['camp','stay','dock'].includes(q.v)?q.v:'';if(v!==o.v){o.x=+q.x||0;o.z=+q.z||0;o.r=+q.r||0}/* 바다와 선착장 사이는 미끄러지지 않고 바로 옮긴다 */o.v=v;o.gx=Math.max(-3000,Math.min(3000,q.x));o.gz=Math.max(-3000,Math.min(3000,q.z));o.gr=+q.r||0;o.tag.na.textContent=clean(String(q.n||'친구').slice(0,12))||'친구';o.id=p.peer;o.k=(q.k|0)&127;deco(o.b,o.k);dressUp(o.b,W3.KINDS[q.b|0]||'small',()=>o.k);const say=clean(String(q.say||'').slice(0,30));if(say!==o.say){o.say=say;o.tag.bu.textContent=say;o.tag.bu.hidden=!say;if(say){o.wave=performance.now();chime()}}});
  others.forEach((o,k)=>{if(!seen.has(k)){s.remove(o.b);o.tag.e.remove();others.delete(k)}});
  $('#count').innerHTML='';const b=document.createElement('b');b.textContent=cnt;$('#count').append(b,'명이 함께 쉬는 중')}
 function solo(){$('#count').textContent='지금은 혼자 쉬는 중입니다'}
@@ -496,8 +512,8 @@ solo();
 // 함께 보기(room-ui.js)가 쓰는 창구: 방을 끼우고, 사람 목록을 건네고, 내 자리를 다시 보내게 한다.
 Object.assign(window.DokdoHeal,{meet:{room:x=>{room=x;alone=!x;dirty=!!x;if(x&&me.x===-40&&me.z===1050){me.x+=Math.round((hue-.5)*220);me.z+=Math.round(((hue*13)%1-.5)*90)}/* 모두 같은 자리에서 배를 띄우면 겹친다: 배 색에 따라 조금씩 벌린다 */if(!x){peerUp([]);solo()}},peers:l=>{l.length?peerUp(l):(peerUp([]),solo())},touch:()=>{dirty=true},
 // 선착장에 들어선 자리에 이미 누가 있으면 가까운 빈자리로 비켜 선다(한 반이 한꺼번에 와도 겹치지 않게).
-settle:list=>{if(mode!=='dock'||!walk.on||!DK)return;const at=list.filter(p=>p.presence.v==='dock').map(p=>p.presence),free=(x,z)=>at.every(q=>Math.hypot(q.x-x,q.z-z)>4.4);if(free(walk.x,walk.z))return;const x0=walk.x,z0=walk.z;
- for(let ring=1;ring<14;ring++)for(let i=0;i<ring*6;i++){const a=i/(ring*6)*Math.PI*2,x=x0+Math.sin(a)*ring*2.3,z=z0+Math.cos(a)*ring*2.3;if(onDock(x,z)&&free(x,z)){walk.x=x;walk.z=z;walk.tx=null;dirty=true;return}}}}});
+settle:list=>{if(mode!=='dock'||!walk.on||!DK)return;const at=list.filter(p=>p.presence.v==='dock').map(p=>p.presence),free=(x,z)=>at.every(q=>Math.hypot(q.x-x,q.z-z)>1.3);if(free(walk.x,walk.z))return;const x0=walk.x,z0=walk.z;
+ for(let ring=1;ring<14;ring++)for(let i=0;i<ring*6;i++){const a=i/(ring*6)*Math.PI*2,x=x0+Math.sin(a)*ring*.9,z=z0+Math.cos(a)*ring*.9;if(onDock(x,z)&&free(x,z)){walk.x=x;walk.z=z;walk.tx=null;dirty=true;return}}}}});
 // 휴대폰이 느려지지 않게 가까운 열네 사람만 그린다. 몇 명인지는 모두 센다.
 setInterval(()=>{if(!others.size)return;const w=mode==='dock'&&walk.on?walk:me,l=[...others.values()].sort((a,b)=>Math.hypot(a.x-w.x,a.z-w.z)-Math.hypot(b.x-w.x,b.z-w.z));l.forEach((o,i)=>{o.b.visible=i<14;o.tag.e.hidden=i>=(o.v==='dock'?3:14)})/* 선착장은 좁아서 가까운 세 사람만 이름을 보인다 */},700);
 if(window.claude&&claude.use)claude.use('room').then(x=>{if(!x)return;room=x;alone=false;room.onPeers(c=>peerUp(c.peers),()=>solo());peerUp(room.peers());dirty=true}).catch(()=>{});
@@ -512,7 +528,7 @@ const joy=window.DokdoJoystick&&DokdoJoystick.touchy()?DokdoJoystick.create(body
 function stickNow(seated){if(!joy)return null;const show=enterE.hidden&&!scene&&!rest&&!look&&deck.hidden&&menuRow.hidden&&!body.classList.contains('casting')&&(!seated||(mode==='dock'&&walk.on));if(joy.el.hidden===show){joy.el.hidden=!show;joy.release()}if(!joy.on)return null;lastIn=Date.now();return joy}
 function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame(tick);return}// 2D 그림을 보는 동안 3D는 그리지 않는다(배터리). 같이 있는 사람에게 내 배 위치를 보내는 push도 이때는 쉰다(그림만 보는 중이라 3D에 내 배가 없음).
  const dt=Math.min(.05,(n-last)/1000);last=n;seaU.t.value=calm?0:n/1000;
- const seated=isSeat(mode),stick=scn?null:stickNow(seated);let mv=0,tr=0;if(!seated&&!scn){if(keys.w||keys.arrowup)mv=1;if(keys.s||keys.arrowdown)mv=-.6;if(keys.a||keys.arrowleft)tr=1;if(keys.d||keys.arrowright)tr=-1}
+ land2(me.b,isSeat(mode));const seated=isSeat(mode),stick=scn?null:stickNow(seated);let mv=0,tr=0;if(!seated&&!scn){if(keys.w||keys.arrowup)mv=1;if(keys.s||keys.arrowdown)mv=-.6;if(keys.a||keys.arrowleft)tr=1;if(keys.d||keys.arrowright)tr=-1}
  if(mv||tr){if(auto)setAuto(false);me.tx=null;me.r+=tr*dt*1.1}
  else if(stick&&!seated){if(auto)setAuto(false);me.tx=null;const yy=bowView?me.r+yaw:yaw,df=SAIL.wrap(yy+Math.atan2(-stick.x,-stick.y)-me.r);me.r+=df*Math.min(1,dt*2.4);mv=Math.hypot(stick.x,stick.y)*Math.max(.25,Math.cos(df))}// 화면에서 미는 쪽으로 뱃머리를 돌린다
  else if(!seated)mv=SAIL.steer(me,plan,dt,hit,ctr);
@@ -520,18 +536,18 @@ function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame
  ring.visible=me.tx!=null&&!auto;if(ring.visible){ring.position.x=me.tx;ring.position.z=me.tz}
  if(me.say&&n-me.sayT>=8000){me.say='';dirty=true}
  if(seated&&mode==='dock'&&walk.on){let fx=0,fz=0;let kf=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),ks=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(!kf&&!ks&&stick){kf=-stick.y;ks=stick.x}
-  if(kf||ks){walk.tx=null;fx=-Math.sin(yaw)*kf+Math.cos(yaw)*ks;fz=-Math.cos(yaw)*kf-Math.sin(yaw)*ks}else if(walk.tx!=null){const dx=walk.tx-walk.x,dz=walk.tz-walk.z,d=Math.hypot(dx,dz);if(d<.8)walk.tx=null;else{fx=dx;fz=dz}}
-  const l=Math.hypot(fx,fz);let moving=false;if(l){fx/=l;fz/=l;const sp=10*dt,nx=walk.x+fx*sp,nz=walk.z+fz*sp;
+  if(kf||ks){walk.tx=null;fx=-Math.sin(yaw)*kf+Math.cos(yaw)*ks;fz=-Math.cos(yaw)*kf-Math.sin(yaw)*ks}else if(walk.tx!=null){const dx=walk.tx-walk.x,dz=walk.tz-walk.z,d=Math.hypot(dx,dz);if(d<.3)walk.tx=null;else{fx=dx;fz=dz}}
+  const l=Math.hypot(fx,fz);let moving=false;if(l){fx/=l;fz/=l;const sp=RUN*dt,nx=walk.x+fx*sp,nz=walk.z+fz*sp;
    if(atStairs(nx,nz)){walk.tx=null;if(opened('camp'))tryGo('camp');else if(n-walk.said>4000){walk.said=n;toast('동도 정상 계단은 Lv'+EC.placeLv('camp')+'부터 오를 수 있습니다 · 지금 Lv'+LV().L)}}
    else{for(const t of [0,.45,-.45,.9,-.9,1.3,-1.3]){const c=Math.cos(t),n3=Math.sin(t),gx=fx*c-fz*n3,gz=fx*n3+fz*c,mx=walk.x+gx*sp,mz=walk.z+gz*sp;if(onDock(mx,mz)||atStairs(mx,mz)){walk.x=mx;walk.z=mz;fx=gx;fz=gz;moving=true;break}}if(!moving)walk.tx=null}
    if(moving){walk.r=Math.atan2(fx,fz);dirty=true}}
-  if(mode==='dock')me.b.position.set(walk.x,DK.top-me.b.userData.deck+(moving?Math.abs(Math.sin(n*.014))*.45:0),walk.z),me.b.rotation.set(0,walk.r,0)}
- else if(seated){const t=SEAT[mode],q=seatOf(mode,1);me.b.position.set(q.x,q.y-me.b.userData.deck,q.z);me.b.rotation.set(0,Math.atan2(q.x-t.lx,q.z-t.lz),0)}else bob(me.b,me.x,me.z,me.r,n);
+  if(mode==='dock')me.b.position.set(walk.x,DK.top-deckY(me.b)+(moving&&!calm?Math.abs(Math.sin(n*.014))*.05:0),walk.z),me.b.rotation.set(0,walk.r,0);if(window.DokdoCaptain&&(moving||walk.step)){walk.step=moving;DokdoCaptain.stride(me.b.userData.who,moving&&!calm?1:0,n)}}
+ else if(seated){const t=SEAT[mode],q=seatOf(mode,1);me.b.position.set(q.x,q.y-deckY(me.b),q.z);me.b.rotation.set(0,Math.atan2(q.x-t.lx,q.z-t.lz),0)}else bob(me.b,me.x,me.z,me.r,n);
  swim(me.b,n);if(rest)resting(n);
- me.b.userData.who.position.y=me.b.userData.deck+(n-me.wave<1800?Math.abs(Math.sin(n*.012))*1.3:0);
+ me.b.userData.who.position.y=me.b.userData.deck+(n-me.wave<1800?Math.abs(Math.sin(n*.012))*.65:0);
  const showSay=me.say;me.tag.bu.hidden=!showSay;if(showSay&&me.tag.bu.textContent!==showSay)me.tag.bu.textContent=showSay;me.tag.na.textContent=clean(nick.value.trim())||'친구';
- put(me.tag.e,me.b.position.x,me.b.position.y+(seated?13:25),/* 3단계: 바다에서는 돛대 태극기 위로 */me.b.position.z);if(bowView||(seated&&!showSay))me.tag.e.style.visibility='hidden';
- others.forEach(o=>{if(o.gx!=null){o.x+=(o.gx-o.x)*.07;o.z+=(o.gz-o.z)*.07;o.r+=(o.gr-o.r)*.07}if(o.v){const h=[...String(o.id)].reduce((a,c)=>a+c.charCodeAt(0),0),q=seatOf(SEAT[o.v]?o.v:'stay',2+h%6),t=SEAT[o.v]||stay;o.b.userData.parts.forEach(x=>x.visible=false);if(o.v==='dock'&&DK&&onDock(o.x,o.z)){o.b.position.set(o.x,quay.y-o.b.userData.deck,o.z);o.b.rotation.set(0,o.r,0)}else{o.b.position.set(q.x,q.y-o.b.userData.deck,q.z);o.b.rotation.set(0,Math.atan2(q.x-t.lx,q.z-t.lz),0)}}else{o.b.userData.parts.forEach(x=>x.visible=true);bob(o.b,o.x,o.z,o.r,n)}swim(o.b,n);o.b.userData.who.position.y=o.b.userData.deck+(n-o.wave<1800?Math.abs(Math.sin(n*.012))*1.3:0);put(o.tag.e,o.b.position.x,o.b.position.y+12,o.b.position.z)});
+ put(me.tag.e,me.b.position.x,me.b.position.y+(seated?deckY(me.b)+1.9:25*me.b.scale.x),/* 3단계: 바다에서는 돛대 태극기 위로 */me.b.position.z);if(bowView||(seated&&!showSay))me.tag.e.style.visibility='hidden';
+ others.forEach(o=>{land2(o.b,!!o.v);if(o.gx!=null){o.x+=(o.gx-o.x)*.07;o.z+=(o.gz-o.z)*.07;o.r+=(o.gr-o.r)*.07}if(o.v){const h=[...String(o.id)].reduce((a,c)=>a+c.charCodeAt(0),0),q=seatOf(SEAT[o.v]?o.v:'stay',2+h%6),t=SEAT[o.v]||stay;o.b.userData.parts.forEach(x=>x.visible=false);if(o.v==='dock'&&DK&&onDock(o.x,o.z)){o.b.position.set(o.x,quay.y-deckY(o.b),o.z);o.b.rotation.set(0,o.r,0)}else{o.b.position.set(q.x,q.y-deckY(o.b),q.z);o.b.rotation.set(0,Math.atan2(q.x-t.lx,q.z-t.lz),0)}}else{o.b.userData.parts.forEach(x=>x.visible=true);bob(o.b,o.x,o.z,o.r,n)}swim(o.b,n);o.b.userData.who.position.y=o.b.userData.deck+(n-o.wave<1800?Math.abs(Math.sin(n*.012))*.65:0);put(o.tag.e,o.b.position.x,o.b.position.y+(o.v?deckY(o.b)+1.9:12*o.b.scale.x),o.b.position.z)});
  gulls.forEach((w,i)=>{const u=w.userData,a=u.a+n*.00022*(i%2?1:-1);w.position.set(u.c[0]+Math.cos(a)*u.r,u.c[1]+u.h*.3+Math.sin(n*.001+i)*6,u.c[2]+Math.sin(a)*u.r);w.rotation.y=-a;w.scale.y=1});
  if(scene&&!calm&&!look&&n-dragT>4000)yaw+=dt*.025;
  if(!look&&!bowView&&mv>0&&n-dragT>3500&&!(stick&&stick.y>-.3)/* 옆이나 뒤로 밀 때는 보는 쪽을 돌리지 않는다(빙빙 돌지 않게) */){const dy=((me.r-yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;yaw+=dy*Math.min(1,dt*.7)}
@@ -541,8 +557,8 @@ function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame
  if(buoy.visible)buoy.position.y=W3.waveAt(buoy.position.x,buoy.position.z,n/1000,sky.g);
  junk.forEach((j,i)=>{if(!j.g.visible){if(n>j.back)placeJunk(j);return}j.g.position.y=.5+W3.waveAt(j.x,j.z,n/1000,sky.g);if(!seated&&Math.hypot(j.x-me.x,j.z-me.z)<40){j.g.visible=false;j.back=n+45000;const before=LV().L,g=EC.pickup(st,today());keep();toast(g?'바다 쓰레기를 주웠습니다 · 경험치 +'+g:'바다 쓰레기를 주웠습니다 · 오늘 줍기 경험치는 다 채웠습니다');grew(before)}});
  places.forEach(p=>{const d=Math.hypot(p.pos[0]-me.x,p.pos[2]-me.z);put(p.e,p.pos[0],p.pos[1]+14,p.pos[2],d<1900?1:.0)});
- if(bowView){cam.position.set(me.x+Math.sin(me.r)*6,8.2,me.z+Math.cos(me.r)*6);const yy=me.r+yaw;aim.set(me.x-Math.sin(yy)*100,8.5+Math.sin(-pitch+.2)*60,me.z-Math.cos(yy)*100)}
- else{const yy=yaw,base=seated?me.b.position.y:0,tx=seated?me.b.position.x:me.x,tz=seated?me.b.position.z:me.z,h=Math.max(base+2.2,Math.sin(pitch)*dist+6+base),rd=Math.cos(pitch)*dist;cam.position.set(tx+Math.sin(yy)*rd,h,tz+Math.cos(yy)*rd);aim.set(tx,base+10+Math.max(0,.04-pitch)*dist*2.4,tz)}// 11/20 교수님: 하늘도 볼 수 있게(고개를 들면 겨냥점이 올라간다)
+ if(bowView){const k=me.b.scale.x,ey=Math.max(8.2*k,deckY(me.b)+1.6);cam.position.set(me.x+Math.sin(me.r)*6*k,ey,me.z+Math.cos(me.r)*6*k);const yy=me.r+yaw;aim.set(me.x-Math.sin(yy)*100,ey+.3+Math.sin(-pitch+.2)*60,me.z-Math.cos(yy)*100)}
+ else{const yy=yaw,base=seated?me.b.position.y+deckY(me.b):0,L=lens(),tx=seated?me.b.position.x:me.x,tz=seated?me.b.position.z:me.z,h=Math.max(base+L.low,Math.sin(pitch)*dist+L.up+base),rd=Math.cos(pitch)*dist;cam.position.set(tx+Math.sin(yy)*rd,h,tz+Math.cos(yy)*rd);aim.set(tx,base+L.aim-(dTab==='i'&&!deck.hidden?dist*.14:0)/* 꾸미기를 여는 동안 캐릭터가 판 위에 보이게 */+Math.max(0,.04-pitch)*dist*2.4,tz)}// 11/20 교수님: 하늘도 볼 수 있게(고개를 들면 겨냥점이 올라간다)
  if(look){let w,a;if(lookOut){const q=(n-lookOut)/1600;w=lookOutW*(1-ss(0,1,q));a=lookOutA;if(q>=1){look=lookOut=0;dragT=n}}else{const q=lookAt(n);w=q.w;a=q.a;if(q.k>=1){look=0;dragT=n}}
   if(w>0){const R=Math.max(ISLE.ext*1.35+110,ISLE.ext*.75/(Math.tan(23*Math.PI/180)*cam.aspect)),H=R*.27+20;cam.position.lerp(v.set(ISLE.x+Math.sin(a)*R,H,ISLE.z+Math.cos(a)*R),w);aim.lerp(v.set(ISLE.x,45,ISLE.z),w)}}
  if(scn)sunCam(n);
@@ -555,7 +571,7 @@ function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame
  const cl=Math.max(.05,1-.62*sky.n-.3*sky.g);cm.color.setRGB(cl,cl,cl*(1+.03*sky.n));extra.visible=sky.g>.3;stars.material.opacity=sky.n*(1-sky.g);
  lampM.emissiveIntensity=.8+sky.n*5;beam.rotation.y=n*.00045;beam.children.forEach(c=>c.material.opacity=.08*sky.n);winMs.forEach(m=>{m.color.setHex(sky.n>.4?0xffe59a:0x6d8aa0)});
  rain.visible=sky.r>.05;if(rain.visible){rain.position.set(cam.position.x,0,cam.position.z);const p=rainG.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*150;if(y<0)y+=200;p.setY(i,y)}p.needsUpdate=true}
- flame.scale.y=1+.25*Math.sin(n*.021)+.15*Math.sin(n*.037);fireL.intensity=(50+18*Math.sin(n*.029))*(1+1.6*sky.n);
+ flame.scale.y=.42+.1*Math.sin(n*.021)+.06*Math.sin(n*.037);fireL.intensity=(50+18*Math.sin(n*.029))*(1+1.6*sky.n);
  {let k=st.on;others.forEach(o=>k|=o.k||0);lights.visible=!!(k&16);pots.visible=!!(k&8);fireOn=flame.visible=fireL.visible=!!(k&64)}
  sound(mv,seated,nearShore());
  push(n);if(!still)r.render(s,cam);requestAnimationFrame(tick)}

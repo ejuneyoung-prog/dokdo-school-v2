@@ -105,8 +105,25 @@ test('captain faces are random per seed but stable for the same seed', () => {
   a.ok(keys.size > 30, 'seeds give many different faces');
   for (const k of ['eyes', 'nose', 'mouth']) a.equal(new Set([...Array(200)].map((_, i) => P.face(i / 200)[k])).size, 3, k + ': every variant shows up');
   const src = read('camp/captain.js');
-  a.doesNotMatch(src, /fillText|TextGeometry/, 'no text on faces');
+  a.equal(src.split('fillText').length - 1, 1, 'the only drawn text is 독도 on the back of the T-shirt, never on faces'); a.match(src, /fillText\('독도',/); a.doesNotMatch(src, /TextGeometry/);
   a.match(read('camp/healing.js'), /if\(window\.DokdoCaptain\)DokdoCaptain\.dress\(who,hue,T\);/, 'one small hook in healing.js');
+});
+
+test('basic captain: a flag T-shirt first, dress-up is optional and read safely', () => {
+  const P = require('../camp/captain.js');
+  a.equal(P.LOOKS.top[P.BASE.top], '태극기 티셔츠');
+  a.deepEqual(P.tidyLook(null), P.BASE); a.deepEqual(P.tidyLook({ top: 99, hair: '2', cut: -1, skin: 1.5, x: 1 }), P.BASE);
+  a.deepEqual(P.tidyLook({ top: 2, hair: 3, cut: 1, skin: 4 }), { top: 2, hair: 3, cut: 1, skin: 4 });
+  a.deepEqual(P.guess(.37), P.guess(.37)); a.equal(P.guess(.37).top, 0);
+  a.ok(new Set([...Array(40)].map((_, i) => JSON.stringify(P.guess(i / 40)))).size > 12, 'visitors do not all look alike');
+  a.match(read('camp/captain.js'), /root\.DokdoTaegeukgi/, 'the chest flag is the national-rule drawing');
+  const page = read('camp/index.html'); a.ok(page.indexOf('./flag.js') < page.indexOf('./captain.js'), 'flag drawing loads before the captain');
+});
+
+test('real sizes: a 1.4 m child, boats back to their own metres, everyone enters on the pier', () => {
+  const h = read('camp/healing.js');
+  a.match(h, /const MAN=1\.4\/7\.3/); a.match(h, /b\.scale\.setScalar\(k\);u\.who\.scale\.setScalar\(MAN\/k\)/);
+  a.match(read('camp/direct.js'), /H\.enter\('dock'\)/);
 });
 
 test('camp flag.js is the national-rule geometry copied from together/flag.js, and camp does not load together/', () => {

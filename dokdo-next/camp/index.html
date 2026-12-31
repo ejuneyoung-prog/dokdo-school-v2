@@ -85,6 +85,11 @@ button[aria-pressed=true],#send{background:var(--lime);color:var(--ink)}
 .item button:disabled{opacity:.55;cursor:default}
 .item button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
 .item b{font-weight:500}
+.looks{display:grid;gap:10px;background:var(--ink);border-radius:10px;padding:12px}
+.lk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lk b{flex:0 0 100%;font-weight:500}#deck.dress{max-height:52dvh;top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);overflow:hidden;grid-template-rows:auto auto minmax(0,1fr)}#deck.dress #d-body{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.lk button,.lk0{background:var(--panel);min-height:44px;padding:0 12px;font-size:15px}.lk button[aria-pressed=true]{background:var(--lime);color:var(--ink)}.lk button:disabled{opacity:.55;cursor:default}
+.lk .sw{width:44px;padding:0;border-radius:50%;border:2px solid var(--panel)}.lk .sw[aria-pressed=true]{outline:3px solid var(--lime);outline-offset:2px}.lk0{justify-self:start}
+.grades{list-style:none;margin:0;padding:0;display:grid;gap:6px}.grades li{display:grid;gap:1px;background:var(--ink);border-radius:10px;padding:9px 12px;border-left:5px solid transparent;opacity:.72}.grades li.done{border-color:var(--mute)}.grades li.now{border-color:var(--lime);opacity:1}.grades b{font-weight:500}.grades small{color:var(--mute);font-size:14px}
 .lvl{display:flex;align-items:baseline;gap:10px}.lvl b{font:400 24px var(--num);color:var(--lime);letter-spacing:.03em}.lvl span{color:var(--mute);font-size:14px}.lvbar{height:8px;border-radius:9px;background:var(--ink);overflow:hidden}.lvbar i{display:block;height:100%;background:var(--lime);border-radius:9px}.cast,.trapb{min-height:52px;font-size:17px}
 .fbar{position:relative;height:28px;margin:6px 0 4px;border-radius:14px;background:var(--ink);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .fzone{position:absolute;top:0;bottom:0;background:var(--lime);opacity:.9}
@@ -264,7 +269,7 @@ body.scenery #zoom,body.v2d #zoom{display:none!important}
 <script src="./trap.js"></script>
 <script src="./heal-econ.js"></script>
 <script src="./sail.js"></script>
-<script src="./captain.js"></script>
+<script src="./flag.js"></script><script src="./captain.js"></script>
 <script src="./land.js"></script><script src="./heaven.js"></script><script src="./world3d.js"></script>
 <script src="./shore.js"></script><script src="../assets/joystick.js"></script><script src="./healing.js"></script>
 <script src="./shore-ui.js"></script><script src="./guide.js"></script>
@@ -272,7 +277,6 @@ body.scenery #zoom,body.v2d #zoom{display:none!important}
 <script src="./fun.js"></script><script src="./fun-ui.js"></script>
 <script src="../assets/haptic.js"></script>
 <script src="../assets/privacy-gate.js"></script>
-<script src="./flag.js"></script>
 <script src="./shout-core.js"></script>
 <script src="./wave.js"></script><script src="./hide.js"></script>
 <script src="./cast.js"></script>

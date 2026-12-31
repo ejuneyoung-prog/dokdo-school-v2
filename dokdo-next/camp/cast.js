@@ -34,17 +34,17 @@ function make(){if(F||!H.three)return;const X=H.three(),T=X.T;if(!T)return;
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));const line=new T.Line(geo,new T.LineBasicMaterial({color:0xFFFFFF,transparent:true,opacity:.7}));line.frustumCulled=false;
  g.visible=line.visible=false;X.scene.add(g,line);F={g,mark,line,geo,who:X.boat.userData.who,v:new T.Vector3()}}
 // 찌 자리: 지금 화면에 보이는 바다 가운데 선장에게서 너무 멀지 않은 곳. 못 찾으면 선장 둘레에서 바다 쪽을 찾는다.
-function spot(px,pz){const cam=H.cam&&H.cam(),T=H.three().T,lim=H.seated&&H.seated()?150:34;
+function spot(px,pz){const cam=H.cam&&H.cam(),T=H.three().T,lim=H.seated&&H.seated()?70:34;
  if(cam){const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),v=new T.Vector3(),n=new T.Vector2();
   const free=Math.min(1,Math.max(.3,deck.getBoundingClientRect().top/innerHeight));// 띠 위쪽, 가려지지 않은 화면에서 찾는다
   for(const fy of[.66,.54,.78,.42,.9])for(const a of[.72,.28,.6,.4,.5,.85,.15]){const b=free*fy;n.set(a*2-1,-b*2+1);ray.setFromCamera(n,cam);
    if(ray.ray.intersectPlane(pl,v)){const d=Math.hypot(v.x-px,v.z-pz);if(d>7&&d<lim&&!H.hit(v.x,v.z))return[v.x,v.z]}}}
  const c=H.map?H.map().ctr:[px-1,pz],base=Math.atan2(pz-c[1],px-c[0]);
  for(const r of[12,15,9,18,24,32,44])for(const d of[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,3.1]){const x=px+Math.cos(base+d)*r,z=pz+Math.sin(base+d)*r;if(!H.hit(x,z))return[x,z]}return null}
-function hand(){F.who.getWorldPosition(F.v);return[F.v.x,F.v.y+4.2,F.v.z]}
+function hand(){F.who.getWorldPosition(F.v);return[F.v.x,F.v.y+.85,F.v.z]}
 function bob(was){make();if(!F)return;const on=s>0&&H.fishing&&H.fishing();
  if(!on){F.g.visible=F.line.visible=F.mark.visible=false;to=null;return}
- if(!to||was===0||aim){const h=hand(),p=aim||spot(h[0],h[2]);aim=null;if(!p){F.g.visible=F.line.visible=false;return}from=h;off=[p[0]-h[0],p[1]-h[2]];to=p;castAt=performance.now();F.g.scale.setScalar(Math.max(1,Math.min(7,Math.hypot(off[0],off[1])/16)));shoulder()}// 멀리 뜬 찌는 크게 그려 휴대폰에서도 보이게
+ if(!to||was===0||aim){const h=hand(),p=aim||spot(h[0],h[2]);aim=null;if(!p){F.g.visible=F.line.visible=false;return}from=h;off=[p[0]-h[0],p[1]-h[2]];to=p;castAt=performance.now();F.g.scale.setScalar(Math.max(.45,Math.min(4,Math.hypot(off[0],off[1])/22)));shoulder()}// 멀리 뜬 찌는 크게 그려 휴대폰에서도 보이게
  F.g.visible=F.line.visible=true;F.mark.visible=s===2;if(!raf)raf=requestAnimationFrame(frame)}
 function frame(n){raf=0;if(!F||!F.g.visible||!to)return;const calm=H.calm&&H.calm(),h=hand(),k=calm?1:Math.min(1,(n-castAt)/650);
  to=[h[0]+off[0],h[2]+off[1]];// 배가 움직이면 찌도 따라온다
@@ -70,12 +70,12 @@ function glide(to,done){if(!H.view)return;const a=H.view(),t0=performance.now(),
  cancelAnimationFrame(vraf);const step=n=>{const k=calm?1:Math.min(1,(n-t0)/700),e=k*k*(3-2*k);H.view({yaw:a.yaw+dy*e,pitch:a.pitch+(to.pitch-a.pitch)*e,dist:a.dist+(to.dist-a.dist)*e});if(k<1)vraf=requestAnimationFrame(step);else if(done)done()};vraf=requestAnimationFrame(step)}
 // 각도 후보 가운데 찌가 화면 안, 띠 위쪽에 보이는 첫 후보를 고른다(healing.js의 카메라 식과 같은 계산).
 function shoulder(){if(!H.view||!to||!F)return;const h=hand();if(!shot)shot={v:home||H.view(),m:H.mode?H.mode():null};// 돌아가는 중에 다시 던지면 돌아가려던 각도를 기억한다
- const X=H.three(),T=X.T,c=H.cam&&H.cam(),seat=H.seated&&H.seated(),b=H.boat?H.boat():{x:h[0],z:h[2]},base=seat?X.quay.y:0,d=Math.hypot(to[0]-h[0],to[1]-h[2]);
- const half=c?Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect):.3,back=Math.atan2(h[0]-to[0],h[2]-to[1]),d0=Math.max(seat?30:36,Math.min(60,d*.6+16));
+ const X=H.three(),T=X.T,c=H.cam&&H.cam(),seat=H.seated&&H.seated(),b=H.boat?H.boat():{x:h[0],z:h[2]},base=seat?X.quay.y:0,L=H.lens(),d=Math.hypot(to[0]-h[0],to[1]-h[2]);
+ const half=c?Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect):.3,back=Math.atan2(h[0]-to[0],h[2]-to[1]),d0=Math.max(seat?7:13,Math.min(40,d*.4+5));
  const top=Math.min(.9,Math.max(.3,(deck.getBoundingClientRect().top-64)/innerHeight));let best={yaw:back+Math.min(.4,half*.5),pitch:.2,dist:d0};
  if(c){const k=c.clone(),v=new T.Vector3(),aim=new T.Vector3();
   find:for(const dist of[d0,d0*1.4,d0*1.9])for(const pitch of[.2,.12,.3,.06,.42,.55,.72,.9])for(const sd of[.5,-.5,.25,-.25,0]){const yaw=back+sd*Math.min(.8,half),rd=Math.cos(pitch)*dist;
-   k.position.set(b.x+Math.sin(yaw)*rd,Math.max(base+2.2,Math.sin(pitch)*dist+6+base),b.z+Math.cos(yaw)*rd);aim.set(b.x,base+10+Math.max(0,.04-pitch)*dist*2.4,b.z);k.lookAt(aim);k.updateMatrixWorld();
+   k.position.set(b.x+Math.sin(yaw)*rd,Math.max(base+L.low,Math.sin(pitch)*dist+L.up+base),b.z+Math.cos(yaw)*rd);aim.set(b.x,base+L.aim+Math.max(0,.04-pitch)*dist*2.4,b.z);k.lookAt(aim);k.updateMatrixWorld();
    v.set(to[0],0,to[1]).project(k);const sx=(v.x+1)/2,sy=(1-v.y)/2;if(v.z<1&&sx>.1&&sx<.9&&sy>.16&&sy<top){best={yaw,pitch,dist};break find}}}
  glide(best)}
 function unshoulder(){if(!shot)return;const b=shot;shot=null;if(H.mode&&H.mode()!==b.m)return;home=b.v;glide(b.v,()=>{home=null})}

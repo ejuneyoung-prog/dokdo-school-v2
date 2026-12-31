@@ -86,7 +86,7 @@ function parse(buf){const n=new DataView(buf).getUint32(0,true),o=JSON.parse(new
 function geometry(T,e){const p=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++)p[i*3+k]=e.lo[k]+(e.pos[i*4+k]+32768)/65535*e.size[k];
  const c=new Float32Array(e.n*3);for(let i=0;i<e.n;i++)for(let k=0;k<3;k++){const v=e.col[i*4+k]/255;c[i*3+k]=v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,3));g.setIndex(new T.BufferAttribute(e.idx,1));g.computeVertexNormals();return g}
-function load(T,name,base){if(!cache[name])cache[name]=fetch((base||'./')+name).then(r=>{if(!r.ok)throw new Error(name+' '+r.status);return r.arrayBuffer()}).then(b=>{const m=parse(b),o={};for(const k in m)o[k]={geo:geometry(T,m[k]),deck:m[k].deck,mast:m[k].mast,lamps:m[k].lamps||[]};return o}).catch(e=>{delete cache[name];throw e});return cache[name]}
+function load(T,name,base){if(!cache[name])cache[name]=fetch((base||'./')+name).then(r=>{if(!r.ok)throw new Error(name+' '+r.status);return r.arrayBuffer()}).then(b=>{const m=parse(b),o={};for(const k in m)o[k]={geo:geometry(T,m[k]),deck:m[k].deck,scale:m[k].scale,mast:m[k].mast,lamps:m[k].lamps||[]};return o}).catch(e=>{delete cache[name];throw e});return cache[name]}
 const KINDS=['small','raft','mid','big'],FILE={raft:'world.bin',small:'world.bin',mid:'fleet.bin',big:'fleet.bin'};
 let MT=null;const mats=T=>MT||(MT={hull:timber(T),lamp:new T.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:0})});
 /** 배 한 척의 모습을 바꾼다. b: healing.js boat()가 만든 무리. 돛 색(꾸미기 '라임 돛')과 돛대 깃발은 그대로 이어진다. */
@@ -97,7 +97,7 @@ function dressBoat(T,b,kind){const u=b.userData;if(!KINDS.includes(kind))kind='s
   mast.geometry=new T.BufferGeometry();mast.position.set(0,h.mast[1]-7.5,h.mast[0]);
   const old=sl.material.color.clone();sl.geometry=s.geo;sl.material=cloth(T);sl.material.color.copy(old);u.pale=1.55;
   if(u.lampG)b.remove(u.lampG);const g=new T.Group(),q=new T.SphereGeometry(.62,10,8);h.lamps.forEach(p=>{const o=new T.Mesh(q,E.lamp);o.position.set(p[0],p[1],p[2]);g.add(o)});u.lampG=g;g.visible=hull.visible;b.add(g);if(!u.lampIn){u.lampIn=1;u.parts.push({get visible(){return u.lampG.visible},set visible(v){u.lampG.visible=v}})}
-  u.deck=h.deck[0];u.who.position.z=h.deck[1];return true})}
+  u.deck=h.deck[0];u.whoZ=h.deck[1];if(!u.land)u.who.position.z=u.whoZ;u.sc=h.scale;if(u.fit)u.fit(b);return true})}
 // 느린 휴대폰: 한 장면 그리는 데 오래 걸리면 화면의 촘촘함을 두 번까지 낮춘다. 다시 올리지는 않는다(오락가락하지 않게).
 function pace(r,ratio){let last=0,sum=0,n=0,at=0,q=ratio;const step=[1.5,1.1];const f=t=>{const d=t-last;last=t;if(at>=step.length||q<=1.1)return;if(d<700){sum+=d;n++}if(n>=70){if(sum/n>34){while(at<step.length&&step[at]>=q)at++;if(at<step.length){q=step[at++];r.setPixelRatio(q)}}sum=n=0}requestAnimationFrame(f)};setTimeout(()=>requestAnimationFrame(t=>{last=t;requestAnimationFrame(f)}),4000)}
 const night=n=>{if(MT)MT.lamp.opacity=Math.max(0,n-.15)*.95};

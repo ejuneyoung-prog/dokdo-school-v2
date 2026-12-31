@@ -13,7 +13,7 @@ const mmss=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+String(t%
 const X=H.three(),T=X.T,buoy=new T.Group();
 {const f=new T.Mesh(new T.SphereGeometry(1.3,12,10),new T.MeshStandardMaterial({color:0xff7a1a}));f.position.y=.6;buoy.add(f);const po=new T.Mesh(new T.CylinderGeometry(.1,.1,3.4,6),new T.MeshStandardMaterial({color:0xeeeeee}));po.position.y=2.2;buoy.add(po);const fl=new T.Mesh(new T.BoxGeometry(1.5,.9,.08),new T.MeshStandardMaterial({color:0xb6d80c}));fl.position.set(.75,3.5,0);buoy.add(fl)}
 {const d=H.dock();let at=null;for(let r=8;r<=200&&!at;r+=4)for(let k=0;k<36;k++){const a=k/36*Math.PI*2,x=d[0]+Math.sin(a)*r,z=d[1]+Math.cos(a)*r;if(!H.hit(x,z)){at=[x,z];break}}if(at)buoy.position.set(at[0],0,at[1])}
-buoy.visible=false;X.scene.add(buoy);
+buoy.visible=false;buoy.scale.setScalar(.4);X.scene.add(buoy);
 // 통나무 뗏목 모습은 healing.js(myKind)와 world3d.js가 맡는다(12/31).
 // 아래 판의 한 줄 안내: 통발이 얼마나 찼는지, 뗏목까지 무엇이 남았는지.
 const note=document.createElement('p');note.id='shore-note';note.setAttribute('role','status');note.hidden=true;const quick=$('#quick');if(quick)quick.before(note);

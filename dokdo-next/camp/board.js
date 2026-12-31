@@ -60,7 +60,7 @@ const BASE=[['fish',t=>t.left?'낚시 '+t.left+'번 남음':'낚시 오늘 다 �
 const WAVE=[BASE[0],['wave',t=>'흔들기 '+t.w.waves+'/'+t.w.cap,t=>t.w.waves>=t.w.cap],
  ['xp',t=>'놀이 '+t.xG+'/'+t.capG+'·줍기 '+t.xC+'/'+t.capC,t=>t.xG>=t.capG&&t.xC>=t.capC],BASE[3]];
 let items=[],keys='',days=null;
-function numbers(){const t=H.today(),L=H.level(),x='Lv '+L.L+' · 대황 '+t.coins;if(lv.dataset.t!==x){lv.dataset.t=x;lv.textContent='';lv.append(mk('b','','Lv '+L.L),' · 대황 ',mk('b','',String(t.coins)))}
+function numbers(){const t=H.today(),L=H.level(),x='Lv '+L.L+' · 대황 '+t.coins;if(lv.dataset.t!==x){lv.dataset.t=x;lv.textContent='';lv.append(mk('b','','Lv '+L.L+(window.DokdoHealEcon?' '+DokdoHealEcon.grade(L.L).name:'')),' · 대황 ',mk('b','',String(t.coins)))}
  const WV=window.DokdoWave&&DokdoWave.today?DokdoWave.today():null;if(WV)t.w=WV;const R=WV?WAVE:BASE,k=R.map(r=>r[0]).join();
  if(k!==keys){keys=k;list.textContent='';items=R.map(([key])=>{const li=mk('li');li.dataset.k=key;list.append(li);return li})}
  R.forEach(([key,txt,done],i)=>{const li=items[i],s=txt(t);if(li.dataset.t!==s){li.dataset.t=s;li.textContent=s}li.classList.toggle('done',!!done(t))});
