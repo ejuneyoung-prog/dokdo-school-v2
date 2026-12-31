@@ -74,7 +74,7 @@ function shoulder(){if(!H.view||!to||!F)return;const h=hand();if(!shot)shot={v:h
  const half=c?Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect):.3,back=Math.atan2(h[0]-to[0],h[2]-to[1]),d0=Math.max(seat?30:36,Math.min(60,d*.6+16));
  const top=Math.min(.9,Math.max(.3,(deck.getBoundingClientRect().top-64)/innerHeight));let best={yaw:back+Math.min(.4,half*.5),pitch:.2,dist:d0};
  if(c){const k=c.clone(),v=new T.Vector3(),aim=new T.Vector3();
-  find:for(const dist of[d0,d0*1.4,d0*1.9])for(const pitch of[.2,.12,.3,.06,.42,.55])for(const sd of[.5,-.5,.25,-.25,0]){const yaw=back+sd*Math.min(.8,half),rd=Math.cos(pitch)*dist;
+  find:for(const dist of[d0,d0*1.4,d0*1.9])for(const pitch of[.2,.12,.3,.06,.42,.55,.72,.9])for(const sd of[.5,-.5,.25,-.25,0]){const yaw=back+sd*Math.min(.8,half),rd=Math.cos(pitch)*dist;
    k.position.set(b.x+Math.sin(yaw)*rd,Math.max(base+2.2,Math.sin(pitch)*dist+6+base),b.z+Math.cos(yaw)*rd);aim.set(b.x,base+10+Math.max(0,.04-pitch)*dist*2.4,b.z);k.lookAt(aim);k.updateMatrixWorld();
    v.set(to[0],0,to[1]).project(k);const sx=(v.x+1)/2,sy=(1-v.y)/2;if(v.z<1&&sx>.1&&sx<.9&&sy>.16&&sy<top){best={yaw,pitch,dist};break find}}}
  glide(best)}

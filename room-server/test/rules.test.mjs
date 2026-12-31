@@ -22,3 +22,8 @@ test('우리 주소에서 온 연결만 받는다',()=>{
  assert.ok(goodOrigin('http://127.0.0.1:80',true));
 });
 test('앱과 서버의 인사 수, 주소 모양이 같다',()=>{assert.equal(app.SAY.length-1,PHRASES);const c=newCode();assert.equal(app.wanted('?with='+c),c);assert.equal(app.wanted('?with=<b>'),'')});
+
+test('배 종류(b)는 정해진 1~3만 전하고, 없거나 엉뚱하면 뺀다', () => {
+  const t = b => tidy(JSON.stringify({ x: 1, z: 2, b }));
+  assert.equal(t(3).b, 3); for (const b of [0, 4, -1, 1.5, '2', null, undefined]) assert.ok(!('b' in t(b)), String(b));
+});

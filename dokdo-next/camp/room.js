@@ -11,7 +11,7 @@ const seed=id=>[...String(id)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const alias=id=>{const s=seed(id);return MOODS[s%MOODS.length]+' '+NAMES[Math.floor(s/MOODS.length)%NAMES.length]};
 const number=say=>Math.max(0,SAY.indexOf(String(say||'')));
 /** 화면이 준 상태에서 보낼 것만 고른다. 이름(n)과 정해지지 않은 문장은 여기서 빠진다. */
-const pack=o=>({x:o.x,z:o.z,r:o.r,h:o.h,k:o.k,v:o.v||'',s:number(o.say)});
+const pack=o=>({x:o.x,z:o.z,r:o.r,h:o.h,k:o.k,...(o.b?{b:o.b}:{}),v:o.v||'',s:number(o.say)});
 /** 받은 것을 화면이 쓰는 모양으로 바꾼다. */
 const peer=(id,p)=>({peer:id,isMe:false,presence:{...p,n:alias(id),say:SAY[p.s]||''}});
 const wanted=search=>{const c=new URLSearchParams(search||'').get('with')||'';return CODE.test(c)?c:''};
