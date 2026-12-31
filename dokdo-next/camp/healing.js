@@ -44,7 +44,7 @@ for(let k=0;k<P.count;k++){const y=P.getY(k),x=P.getX(k),z=P.getZ(k),up=N.getY(k
 g.setAttribute('color',new T.BufferAttribute(col,3));
 const BC=[peakW[0]-318,peakW[2]+235];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=(Math.round(BC[0]/CELL)+a)+','+(Math.round(BC[1]/CELL)+b);block.set(q,1);hgt.set(q,12)}
 {const mk=()=>{const q=document.createElement('canvas');q.width=q.height=800;return q},m0=mk(),fc=mk(),y=m0.getContext('2d'),x=fc.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,800,800);y.fillStyle='#fff';block.forEach((_,k)=>{const[a,b]=k.split(',').map(Number);y.fillRect((a*CELL/2400+.5)*800-3,(b*CELL/2400+.5)*800-3,6,6)});x.filter='blur(5px)';x.drawImage(m0,0,0);const ft=new T.CanvasTexture(fc);ft.flipY=false;seaU.f.value=ft}
-s.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));
+{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true});s.add(new T.Mesh(g,m));if(window.DokdoLand)DokdoLand(T,r,g,m)}
 const hit=(x,z)=>{const a=Math.round(x/CELL),b=Math.round(z/CELL);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(block.has((a+i)+','+(b+j)))return true;return false};
 const hAt=(x,z)=>hgt.get(Math.round(x/CELL)+','+Math.round(z/CELL))||0;
 // 갈매기
