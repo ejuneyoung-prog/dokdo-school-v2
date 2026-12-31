@@ -125,7 +125,7 @@ test('red team: jump and early release mark saved gameplay dirty before the next
 });
 test('playground cards show each game\'s own saved record, and nothing when there is none',()=>{
   const none=G.playGrowth(()=>null);
-  a.deepEqual(none,{rhythm:null,fishing:null,gangchi:null,tycoon:null,jari:null,night:null,expedition:null});
+  a.deepEqual(none,{rhythm:null,fishing:null,gangchi:null,tycoon:null,jari:null,night:null,expedition:null,survival:null});
   // 방금 연 타이쿤(지은 것도 주운 것도 없음)은 기록으로 치지 않는다.
   a.equal(G.playGrowth(k=>k==='dokdo.paw.island.1'?{lv:[0,0,1,0,0,0,1],bag:[0,0,0,0,0],quiz:0,best:0}:null).tycoon,null);
   const saved={
@@ -134,6 +134,7 @@ test('playground cards show each game\'s own saved record, and nothing when ther
     'dk-jaridom-v1':{best:82,sea:3,wins:0},
     'dk-night-v1':{ends:['dawn','shut','dawn'],pieces:['an','gangchi']},
     'dokdo-expedition-v1':{v:1,stage:3,trips:9,best:7},
+    'dokdo-survival-v1':{v:1,plays:4,wins:1,best:7,stars:2},
     'dokdo106.v1':{best:12300,cards:['lighthouse','gull','gull'],counts:{bestStage:4}},
     'dokdo.paw.island.1':{lv:[1,2,3,0,0,0,1],bag:[10,10,10,2,2],quiz:2,best:754},
   };
@@ -145,6 +146,7 @@ test('playground cards show each game\'s own saved record, and nothing when ther
   a.deepEqual(g.jari,{text:'나의 기록 · 최고 82마리 · 바다 3/5',value:82,max:300});
   a.deepEqual(g.night,{text:'나의 기록 · 결말 2/5 · 기억 조각 2/8',value:4,max:13});
   a.deepEqual(g.expedition,{text:'나의 기록 · 2단계 완료 · 탐험 9번 · 가장 멀리 7걸음',value:2,max:3});
+  a.deepEqual(g.survival,{text:'나의 기록 · 가장 오래 7밤 · 구조 1번 · 별 2/3',value:7,max:7});
   // 극한 기록이 없으면 쉬움·보통의 최고 점수를 보여 준다.
   a.equal(G.playGrowth(k=>k==='dk-rhythm-best-v2'?{letsmove:{easy:{score:640,acc:60}}}:null).rhythm.text,'나의 기록 · 9개 중 1개 달성 · 최고 640점');
   // 손댄 저장값은 숫자 범위 안으로 자르고, 글자를 그대로 화면에 내지 않는다.

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="dokdo-mode" content="live">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#232528">
+<meta name="robots" content="noindex">
+<meta name="description" content="독도에서 살아남기: 뗏목에서 일곱 밤을 버티고 무전기를 고쳐 구조선을 부르는 상상 놀이. 기록은 이 기기에만 저장합니다.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>독도에서 살아남기 · 독도 코리아 스쿨</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/games.css">
+<link rel="stylesheet" href="./assets/wayfinder.css">
+<link rel="stylesheet" href="./assets/survival.css">
+<script defer src="./assets/tap-guard.js"></script>
+<script defer src="./assets/survival.js"></script>
+</head>
+<body class="play-page surv-page">
+<a class="skip" href="#start">놀이로 바로가기</a>
+<nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 코리아 어드벤처로 돌아가기"><span>← 어드벤처</span></a><span class="way-here">지금 · 살아남기</span></nav>
+<main id="main" class="v-stage">
+ <canvas id="scene" role="img" aria-label="독도 앞바다에 떠 있는 통나무 뗏목"></canvas>
+ <p class="v-sr" id="live" aria-live="polite"></p>
+
+ <section class="v-panel" id="title" aria-labelledby="t-name">
+  <p class="v-eyebrow">SEVEN NIGHTS ON A RAFT</p>
+  <h1 id="t-name">독도에서 살아남기</h1>
+  <p class="v-lead">뗏목 하나로 일곱 밤을 버텨요. 낮에 고른 것이 밤에 나를 지켜요.</p>
+  <p class="v-now" id="t-now" hidden></p>
+  <button type="button" class="v-btn lime" id="start">뗏목에 오르기</button>
+  <ul class="v-tips">
+   <li><i aria-hidden="true">🌊</i><span><b>하나만 건지기</b> 셋 가운데 하나만 골라요. 나머지는 떠내려가요</span></li>
+   <li><i aria-hidden="true">🌧️</i><span><b>예보 보고 준비하기</b> 비에는 지붕, 바람에는 닻줄</span></li>
+   <li><i aria-hidden="true">📡</i><span><b>무전기 고치기</b> 부품 6개와 나무 1개로 고치고 일곱째 밤을 넘기면 구조선이 와요</span></li>
+  </ul>
+  <p class="v-note">지어낸 이야기예요. 진짜 바닷가에서 떠내려온 것이나 줄에 걸린 새를 보면 만지지 말고 어른에게 알려요.</p>
+  <div class="v-row"><button type="button" class="v-chip" id="sound" aria-pressed="true">소리 · 켜짐</button></div>
+  <details class="v-more"><summary>사실과 상상, 자료 출처</summary>
+   <p><b>사실</b> · 본부 교신에 나오는 문제와 풀이는 독도 코리아 스쿨 문항이에요. 풀이마다 출처를 함께 보여 줘요.</p>
+   <p><b>상상</b> · 표류, 날씨 예보, 보급 부표, 구조선은 놀이를 위해 지어냈어요. 섬과 뗏목 그림도 상상으로 만든 모형이에요. 실제로 잰 지형이 아니에요.</p>
+   <p>독도는 천연보호구역이라 섬의 돌, 풀, 동물은 가져가지 않아요. 놀이에서도 바다에 떠내려온 것만 건져요. <a href="https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=16%2C03360000%2C37&amp;pageNo=1_1_2_0" target="_blank" rel="noopener noreferrer">대한민국 국가유산청 · 독도 천연보호구역</a></p>
+   <p>기록은 이 기기에만 저장하고 어디로도 보내지 않아요.</p>
+  </details>
+ </section>
+
+ <section class="v-panel" id="pick" hidden aria-labelledby="p-title">
+  <p class="v-eyebrow">BEFORE YOU GO</p>
+  <h2 id="p-title" tabindex="-1">무엇을 가지고 떠날까요?</h2>
+  <p class="v-lead">하나만 고를 수 있어요. 오래 버틸수록 더 열려요.</p>
+  <div class="v-list" id="p-list"></div>
+  <button type="button" class="v-plain" id="p-home">첫 화면</button>
+ </section>
+
+ <section class="v-play" id="play" hidden aria-label="뗏목 위">
+  <div class="v-hud">
+   <div class="v-top"><b class="v-day" id="h-day"></b><div class="v-hp" id="h-hp" role="img"></div><button type="button" class="v-x" id="leave" aria-label="잠깐 나가기. 도전은 그대로 저장돼요">✕</button></div>
+   <div class="v-bag" id="h-bag"></div>
+   <p class="v-sky" id="h-sky"></p>
+  </div>
+  <div class="v-box" id="panel"><p class="v-act" id="h-act"></p><div class="v-story" id="story" tabindex="-1"></div><div class="v-choices" id="choices"></div></div>
+ </section>
+
+ <section class="v-panel" id="ask" hidden aria-labelledby="a-q">
+  <p class="v-eyebrow">📻 본부 교신</p>
+  <p class="v-lead">“여기는 본부! 문제를 맞히면 보급 부표를 띄울게요.”</p>
+  <h2 id="a-q" tabindex="-1"></h2>
+  <div class="v-list" id="a-list"></div>
+  <div class="v-after" id="a-after" hidden><div role="status"><b id="a-mark"></b><p id="a-why"></p></div><small id="a-src"></small><div class="v-four" id="a-next"></div></div>
+ </section>
+
+ <section class="v-panel" id="end" hidden aria-labelledby="e-title">
+  <p class="v-eyebrow">SURVIVAL LOG</p>
+  <h2 id="e-title" tabindex="-1"></h2>
+  <p class="v-stars" id="e-stars" role="img"></p>
+  <p class="v-lead" id="e-text"></p>
+  <ul class="v-goals" id="e-goals"></ul>
+  <p class="v-now" id="e-next"></p>
+  <p class="v-note" id="e-more" hidden>다음 이야기는 준비하고 있어요. 그동안 별 셋에 도전해 보세요.</p>
+  <button type="button" class="v-btn lime" id="again">다시 도전하기</button>
+  <button type="button" class="v-plain" id="e-home">첫 화면</button>
+ </section>
+
+ <dialog class="v-sheet" id="sheet" aria-labelledby="s-title"><div class="v-sheethead"><h2 id="s-title">만들기 · 행동 1</h2><button type="button" class="v-btn" id="s-close">닫기</button></div><div class="v-list" id="s-list"></div></dialog>
+</main>
+<noscript><p class="error">이 놀이를 하려면 JavaScript를 켜 주세요. <a href="./games.html">독도 코리아 어드벤처로 돌아가기</a></p></noscript>
+</body></html>
