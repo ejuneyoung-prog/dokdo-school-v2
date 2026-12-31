@@ -10,18 +10,18 @@ function play(who,seed,perk='none',quiz=.6){
   if(g.phase==='day'){
    if(g.quiz&&(who!=='random'||R()<.5)){const w=who==='random'?pick(['food','water','wood','rope']):b.water<=b.food?'water':'food';E.radioCall(s,R()<(who==='random'?.35:quiz),w);}
    const crafts=Object.keys(E.CRAFT).filter(k=>E.canMake(g,k));
-   if(who==='random'){const o=[0,1,2].map(j=>()=>E.grab(s,j)).concat(crafts.map(k=>()=>E.make(s,k)),[()=>E.rest(s)]);pick(o)();continue;}
+   if(who==='random'){const o=g.drift.map((_,j)=>()=>E.grab(s,j)).concat(crafts.map(k=>()=>E.make(s,k)),[()=>E.rest(s)]);pick(o)();continue;}
    const want={};
    if(crafts.includes('radio')){E.make(s,'radio');continue;}
-   if(who==='plan'){const sure=g.tip?g.threat:g.sky[0][0],by=E.THREATS[sure].by;if(by&&!g.made[by]){if(crafts.includes(by)){E.make(s,by);continue;}for(const k in E.CRAFT[by].cost)want[k]=Math.max(0,E.CRAFT[by].cost[k]-b[k]);}if(crafts.includes('barrel')&&g.day<=5&&b.wood>=3){E.make(s,'barrel');continue;}}
+   if(who==='plan'){const sure=g.tip?g.threat:g.sky[0][0],by=E.THREATS[sure].by;if(by&&!g.made[by]){if(crafts.includes(by)){E.make(s,by);continue;}for(const k in E.CRAFT[by].cost)want[k]=Math.max(0,E.CRAFT[by].cost[k]-b[k]);}if(crafts.includes('barrel')&&g.day<=3&&b.wood>=2){E.make(s,'barrel');continue;}}
    if(g.hp<=(who==='plan'?4:3)&&b.food>=2&&b.water>=2){E.rest(s);continue;}
-   const val=id=>{const d=E.DRIFT[id],v=k=>k==='food'||k==='water'?(b[k]<2?3:b[k]<4?1.6:.5):k==='part'?(g.made.radio?0:3.2):want[k]?2.2:.6;let x=0;for(const k in d.gain)x+=v(k)*d.gain[k];if(d.bird)x+=who==='plan'&&!g.birds?3:1;if(d.blur)x+=1.5;return x-(d.risk||0)/100*(g.day>=5?2:1)*(g.hp<=3?4:1.2);};
-   E.grab(s,[0,1,2].reduce((m,j)=>val(g.drift[j])>val(g.drift[m])?j:m,0));continue;}
+   const val=id=>{const d=E.DRIFT[id],v=k=>k==='food'||k==='water'?(b[k]<1?3:b[k]<3?1.6:.5):k==='part'?(g.made.radio?0:3.2):want[k]?2.2:.6;let x=0;for(const k in d.gain)x+=v(k)*d.gain[k];if(d.bird)x+=who==='plan'&&!g.birds?3:1;if(d.blur)x+=1.5;return x-(d.risk||0)/100*(g.day>=5?2:1)*(g.hp<=3?4:1.2);};
+   E.grab(s,g.drift.map((_,j)=>j).reduce((m,j)=>val(g.drift[j])>val(g.drift[m])?j:m,0));continue;}
   if(g.phase==='dusk'){E.sleep(s);continue;}
   if(g.step==='dawn'){E.dawn(s);continue;}
-  const o=['a','b','c'].filter(c=>E.canNight(g,c));
+  const o=['a','b'].filter(c=>E.canNight(g,c));
   if(who==='random')E.night(s,pick(o));
-  else if(g.step==='threat')E.night(s,E.guard(g)?'a':o.includes('b')&&(who==='steady'||g.hp<=8)?'b':g.hp<=4&&o.includes('c')?'c':'a');
+  else if(g.step==='threat')E.night(s,E.guard(g)?'a':o.includes('b')&&(who==='steady'||g.hp<=8)?'b':'a');
   else E.night(s,g.scene==='light'?'b':o.includes('a')?'a':'b');
  }
  return{won:g.end==='saved',day:g.day,stars:E.starsOf(g)};
