@@ -113,7 +113,7 @@ let lampM,beam,winMs=[],DK=null;const SPOT={};const setOn=(nm,ix,iy,R)=>{let[x,z
   pts.forEach(([dd,yy],i)=>{const st2=new T.Mesh(new T.BoxGeometry(8,.9,3.2),WD);st2.position.set(0,yy-.45,dd);S.add(st2);
    if(i%2===0)[-4.2,4.2].forEach(k=>{const po=new T.Mesh(new T.BoxGeometry(.35,2.4,.35),RL);po.position.set(k,yy+1.2,dd);S.add(po)})});
   for(let i=1;i<pts.length;i++){const[d0,y0]=pts[i-1],[d1,y1]=pts[i],len=Math.hypot(d1-d0,y1-y0);[-4.2,4.2].forEach(k=>{const rl=new T.Mesh(new T.BoxGeometry(.25,.25,len),RL);rl.position.set(k,(y0+y1)/2+2.4,(d0+d1)/2);rl.rotation.x=-Math.atan2(y1-y0,d1-d0);S.add(rl)})}
-  DK={ax,az,rq,PL,PW,CL,top,gate:[sx,sz]}}
+  DK={ax,az,rq,PL,PW,CL,top,gate:[sx,sz],group:Q}}
  // 서도 주민숙소(11/20 교수님: 실제처럼 물가로 내리고 더 크게): 서도 동쪽 물가 콘크리트 마당 위의 4층 짙은 회색 벽돌 건물, 파란 지붕 두 단, 깃대 셋.
  // 지형 꼭대기 쪽 자리에서 동도 방향으로 물가(땅 높이 2 아래)가 나올 때까지 내려와 앉는다. 이름표·서도 데크(stay)도 이 자리를 따른다.
  const H=setOn('주민숙소',985,430,0);{const[h0x,,h0z]=SPOT['주민숙소'],vx=peakE[0]-h0x,vz=peakE[2]-h0z,vl=Math.hypot(vx,vz)||1;let k=0;while(k<240&&hAt(h0x+vx/vl*k,h0z+vz/vl*k)>2)k+=2;
@@ -132,7 +132,8 @@ const SEAT={camp,stay,dock:quay},isSeat=m=>!!SEAT[m];
 // 동도 선착장에서는 걸어 다닐 수 있다(11/20 교수님: 동도에서는 조금 자유롭게). 접안 판·연결 판·날개 위만 걷고, 연결 판 끝은 동도 정상 계단 밑이다.
 const walk={on:false,x:0,z:0,tx:null,tz:null,r:0,said:0};
 const dkLocal=(x,z)=>{const dx=x-DK.ax,dz=z-DK.az,c=Math.cos(DK.rq),n2=Math.sin(DK.rq);return[dx*c-dz*n2,dx*n2+dz*c]};
-const onDock=(x,z)=>{if(!DK)return false;const[lx,lz]=dkLocal(x,z),{PL,PW,CL}=DK;return(Math.abs(lx)<=PL/2-1.5&&Math.abs(lz)<=PW/2-1.5)||(Math.abs(lx)<=7.5&&lz>=PW/2-3&&lz<=PW/2+CL-3)||(lx>=-PL/2+1.5&&lx<=-PL/2+32.5&&lz>=PW/2-3&&lz<=PW/2+13.5)};
+const PROPS=[];/* 선착장에 놓인 물건(극장 의자·기둥)이 차지한 자리: 가운데 x·z, 반너비 x·z */
+const onDock=(x,z)=>{if(!DK)return false;const[lx,lz]=dkLocal(x,z),{PL,PW,CL}=DK;if(PROPS.some(p=>Math.abs(lx-p[0])<p[2]&&Math.abs(lz-p[1])<p[3]))return false;return(Math.abs(lx)<=PL/2-1.5&&Math.abs(lz)<=PW/2-1.5)||(Math.abs(lx)<=7.5&&lz>=PW/2-3&&lz<=PW/2+CL-3)||(lx>=-PL/2+1.5&&lx<=-PL/2+32.5&&lz>=PW/2-3&&lz<=PW/2+13.5)};
 const atStairs=(x,z)=>{if(!DK)return false;const[lx,lz]=dkLocal(x,z);return Math.abs(lx)<=7.5&&lz>=DK.PW/2+DK.CL-9};
 {const G=new T.Group();G.position.set(camp.x,camp.y,camp.z);s.add(G);G.add(W3.mound(T,14.5,14.5,16,.75,1));
  const tent=new T.Mesh(new T.ConeGeometry(6.2,6.6,4),new T.MeshStandardMaterial({color:0xe9e2cf,flatShading:true}));tent.position.set(-7,3.3,-5);tent.rotation.y=.8;G.add(tent);
@@ -350,7 +351,7 @@ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pt
  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist=Math.min(900,Math.max(zmin(),dist*pinch/d));pinch=d;moved=99;return}
  const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);dragT=performance.now();yaw-=dx*.009;pitch=Math.min(1.25,Math.max(bowView?-.3:-.5,pitch+dy*.004))});
 const zmin=()=>isSeat(mode)?10:26;const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),nd=new T.Vector2(),pp=new T.Vector3();
-const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;/* 3호② 숨긴 동안 화면을 톡 치면 다시 나타난다 */if(scene&&moved<7&&e.type==='pointerup'){setScene(false);return}/* 3호 낚시 자리 cast.js: 낚시 띠가 떠 있는 동안 바다를 톡 치면 배를 보내지 않고 그 자리로 찌를 던진다 */if(moved<7&&e.type==='pointerup'&&window.DokdoCast&&DokdoCast.tap&&DokdoCast.tap(e.clientX,e.clientY))return;if(moved<7&&e.type==='pointerup'){nd.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(nd,cam);if(!mode||mode==='sea'){if(ray.ray.intersectPlane(pl,pp)&&!hit(pp.x,pp.z)){if(auto){setAuto(false);resumeT=1;if(!resumeSaid){resumeSaid=1;toast('잠시 뒤 다시 저절로 돌아요')}}if(mode)leave();go(pp.x,pp.z);dispatchEvent(new CustomEvent('dokdo-heal-tap'))}}else if(mode==='dock'&&walk.on&&DK){const pd=new T.Plane(new T.Vector3(0,1,0),-DK.top);if(ray.ray.intersectPlane(pd,pp)&&(onDock(pp.x,pp.z)||atStairs(pp.x,pp.z))){walk.tx=pp.x;walk.tz=pp.z}}}};
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;/* 3호② 숨긴 동안 화면을 톡 치면 다시 나타난다 */if(scene&&moved<7&&e.type==='pointerup'){setScene(false);return}/* 3호 낚시 자리 cast.js: 낚시 띠가 떠 있는 동안 바다를 톡 치면 배를 보내지 않고 그 자리로 찌를 던진다 */if(moved<7&&e.type==='pointerup'&&window.DokdoCast&&DokdoCast.tap&&DokdoCast.tap(e.clientX,e.clientY))return;if(moved<7&&e.type==='pointerup'){nd.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(nd,cam);if(window.DokdoCinema&&DokdoCinema.tap(ray))return;/* 선착장 극장 화면 */if(!mode||mode==='sea'){if(ray.ray.intersectPlane(pl,pp)&&!hit(pp.x,pp.z)){if(auto){setAuto(false);resumeT=1;if(!resumeSaid){resumeSaid=1;toast('잠시 뒤 다시 저절로 돌아요')}}if(mode)leave();go(pp.x,pp.z);dispatchEvent(new CustomEvent('dokdo-heal-tap'))}}else if(mode==='dock'&&walk.on&&DK){const pd=new T.Plane(new T.Vector3(0,1,0),-DK.top);if(ray.ray.intersectPlane(pd,pp)&&(onDock(pp.x,pp.z)||atStairs(pp.x,pp.z))){walk.tx=pp.x;walk.tz=pp.z}}}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(900,Math.max(zmin(),dist*(1+e.deltaY*.001)))},{passive:false});
 const keys={};addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1});
@@ -375,7 +376,7 @@ if(!window.claude){const WKEY='dokdo-heal-weather',WTTL=18e5,wcode=c=>c===0?'cle
  wget();setInterval(wget,WTTL)}
 if(window.claude&&claude.use)claude.use('db').then(db=>{if(!db)return;db.doc('sea/now').onSnapshot(sn=>{const v=sn&&sn.data&&sn.data();if(v&&typeof v.cond==='string'){const old=Date.now()-Date.parse(v.at||'')>432e5;WX.cond=old?'':v.cond;WX.temp=old?null:v.temp;clock()}},()=>{})}).catch(()=>{});
 // 소리
-let fireOn=false,AC=null,mix=null,bed=null,snd={},on=true,silent=null;const VOL=.8,REC={},WV=.65,RV=.6;let level=Math.min(100,Math.max(0,parseFloat(load('vol'))));if(!(level>=0))level=45;const volNow=()=>on?VOL*Math.pow(level/45,1.6):0;
+let fireOn=false,AC=null,mix=null,bed=null,snd={},on=true,silent=null;const VOL=.8,REC={},WV=.65,RV=.6;let level=Math.min(100,Math.max(0,parseFloat(load('vol'))));if(!(level>=0))level=45;let hushed=false;const volNow=()=>on&&!hushed?VOL*Math.pow(level/45,1.6):0;
 const wavQuiet=()=>{const N=4000,b=new Uint8Array(44+N).fill(128),v=new DataView(b.buffer);[...'RIFF'].forEach((c,i)=>b[i]=c.charCodeAt(0));v.setUint32(4,36+N,true);[...'WAVEfmt '].forEach((c,i)=>b[8+i]=c.charCodeAt(0));v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);[...'data'].forEach((c,i)=>b[36+i]=c.charCodeAt(0));v.setUint32(40,N,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))};
 function startAudio(){if(!silent){try{if(navigator.audioSession)navigator.audioSession.type='playback';silent=new Audio(wavQuiet());silent.loop=true;silent.setAttribute('playsinline','');silent.play().catch(()=>{})}catch(e){}}if(AC){AC.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();AC.resume();AC.onstatechange=sndLabel;setTimeout(sndLabel,1500);mix=AC.createGain();mix.gain.value=0;mix.gain.setTargetAtTime(volNow(),AC.currentTime,2.2);const lim=AC.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=6;lim.attack.value=.005;lim.release.value=.25;mix.connect(lim);lim.connect(AC.destination);
  const L=AC.sampleRate*5,B=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const d=B.getChannelData(c);for(let i=0;i<L;i++)d[i]=Math.random()*2-1}
@@ -459,6 +460,7 @@ Object.assign(window.DokdoHeal,{heal,hit,openDeck:k=>openDeck(k),actUI,chime,pad
 // ── 11/20 합치기 3단계: 태극기 게양·흔들기·외침판(wave.js)이 쓰는 창구. 새 기록 칸은 shout-core.js가 고쳐 읽고, 저장은 원래 keep()으로 한다. ──
 Object.assign(window.DokdoHeal,{
  three:()=>({T,scene:s,boat:me.b,quay}),mode:()=>mode,
+ pier:()=>DK&&{group:DK.group,top:DK.top,keepOut:l=>PROPS.push(...l)},rest3d:v=>{still=!!v},hush:v=>{hushed=!!v;if(mix)mix.gain.setTargetAtTime(volNow(),AC.currentTime,.1)},// 선착장 극장 cinema.js
  state:()=>st,keep,// st는 크리에이터 모드를 켜고 끌 때 바뀌므로 늘 지금 것을 돌려준다
  cheer:x=>{const n=performance.now();me.say=String(x).slice(0,30);me.sayT=n;if(!calm)me.wave=n;dirty=true},// 말풍선과 몸짓(소리 없이). 움직임 줄이기 설정이면 껑충 뛰지 않는다
  bow:()=>bowView,calm:()=>calm,
@@ -500,7 +502,7 @@ settle:list=>{if(mode!=='dock'||!walk.on||!DK)return;const at=list.filter(p=>p.p
 setInterval(()=>{if(!others.size)return;const w=mode==='dock'&&walk.on?walk:me,l=[...others.values()].sort((a,b)=>Math.hypot(a.x-w.x,a.z-w.z)-Math.hypot(b.x-w.x,b.z-w.z));l.forEach((o,i)=>{o.b.visible=i<14;o.tag.e.hidden=i>=(o.v==='dock'?3:14)})/* 선착장은 좁아서 가까운 세 사람만 이름을 보인다 */},700);
 if(window.claude&&claude.use)claude.use('room').then(x=>{if(!x)return;room=x;alone=false;room.onPeers(c=>peerUp(c.peers),()=>solo());peerUp(room.peers());dirty=true}).catch(()=>{});
 
-let moonT=0;const MN={v:null,up:0};let sent=0;function push(n){if(!room||!dirty||n-sent<220)return;sent=n;dirty=false;const say=me.say&&n-me.sayT<8000?me.say:'';const W=mode==='dock'&&walk.on?walk:me;/* 선착장에서는 걷는 자리를 보낸다 */room.presence({x:+W.x.toFixed(1),z:+W.z.toFixed(1),r:+W.r.toFixed(2),h:+hue.toFixed(3),n:clean(nick.value.trim())||'친구',say,k:st.on,b:W3.KINDS.indexOf(me.b.userData.kind||'small'),v:isSeat(mode)?mode:''}).catch(()=>{})}
+let still=false;/* 극장을 여는 동안 3D를 그리지 않는다 */let moonT=0;const MN={v:null,up:0};let sent=0;function push(n){if(!room||!dirty||n-sent<220)return;sent=n;dirty=false;const say=me.say&&n-me.sayT<8000?me.say:'';const W=mode==='dock'&&walk.on?walk:me;/* 선착장에서는 걷는 자리를 보낸다 */room.presence({x:+W.x.toFixed(1),z:+W.z.toFixed(1),r:+W.r.toFixed(2),h:+hue.toFixed(3),n:clean(nick.value.trim())||'친구',say,k:st.on,b:W3.KINDS.indexOf(me.b.userData.kind||'small'),v:isSeat(mode)?mode:''}).catch(()=>{})}
 // 움직임
 function fit(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pad()}addEventListener('resize',fit);fit();
 const bob=(b,x,z,rot,n)=>{if(calm){b.position.set(x,0,z);b.rotation.set(0,rot,0);return}const q=W3.tilt(x,z,rot,n/1000,sky.g);b.position.set(x,q.y,z);b.rotation.order='YXZ';b.rotation.set(q.pitch*.8,rot,q.roll*.8)};
@@ -556,7 +558,7 @@ function tick(n){if(body.classList.contains('v2d')){last=n;requestAnimationFrame
  flame.scale.y=1+.25*Math.sin(n*.021)+.15*Math.sin(n*.037);fireL.intensity=(50+18*Math.sin(n*.029))*(1+1.6*sky.n);
  {let k=st.on;others.forEach(o=>k|=o.k||0);lights.visible=!!(k&16);pots.visible=!!(k&8);fireOn=flame.visible=fireL.visible=!!(k&64)}
  sound(mv,seated,nearShore());
- push(n);r.render(s,cam);requestAnimationFrame(tick)}
+ push(n);if(!still)r.render(s,cam);requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 })();
 try{const u=new URL(location.href);if(u.searchParams.has('nick')){u.searchParams.delete('nick');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
