@@ -25,7 +25,7 @@ for name in ['index.html','demo.html','question-review.html','games.html','fishi
     for ref in p.refs:
         if ref.startswith('./'):check(name+' local asset '+ref,(ROOT/ref).is_file())
     csp=next((a.get('content','') for a in p.meta if a.get('http-equiv')=='Content-Security-Policy'),'')
-    connect_allowlist={"'self'","'none'",'https://api.open-meteo.com','https://script.google.com','https://script.googleusercontent.com','https://*.googleusercontent.com','https://www.google-analytics.com','https://*.google-analytics.com','https://www.googletagmanager.com','https://*.analytics.google.com'}
+    connect_allowlist={"'self'","'none'",'https://api.open-meteo.com','https://marine-api.open-meteo.com','https://script.google.com','https://script.googleusercontent.com','https://*.googleusercontent.com','https://www.google-analytics.com','https://*.google-analytics.com','https://www.googletagmanager.com','https://*.analytics.google.com'}
     connect_directive=next((d for d in csp.split(';') if d.strip().startswith('connect-src')),'')
     connect_tokens=connect_directive.strip().split()[1:]
     if name in ('index.html','games.html'):connect_allowlist.add('https://cqlvhrodebmhxbrhlmzu.supabase.co')  # 계정 기록 저장

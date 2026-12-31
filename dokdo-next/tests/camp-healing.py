@@ -17,6 +17,7 @@ server = Roomy(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}'
 engine = sys.argv[1] if len(sys.argv) > 1 else 'chromium'
+part = sys.argv[2] if len(sys.argv) > 2 else ''
 three = os.environ.get('THREE_MIN_JS')
 NICK = '독코 #1'
 CDN = '**/npm/three@0.160.0/build/three.min.js'
@@ -201,7 +202,7 @@ def walk(context, label):
     assert heal_state(page)['gift'] == 1 and heal_state(page)['c'] == 100, 'welcome gift 100 대황 once'
     assert page.locator('#meet').count() == 0, 'old visitor room is gone'
     assert '사람에게도 보입니다' not in page.content(), 'solo mode does not promise shared decorations'
-    # 위쪽은 ⌂ 홈과 소리 단추 둘만. 게이지·소리 크기·시각·날씨·인원·안내는 메뉴 안으로.
+    # 위쪽 줄은 ⌂ 홈과 소리 단추 둘만(날씨 탭은 그 아래 따로, 12/31). 게이지·소리 크기·시각·인원·안내는 메뉴 안으로.
     assert page.evaluate("[...document.querySelectorAll('#top a,#top button,#top input')].filter(e=>e.offsetParent).map(e=>e.id||e.className)") == ['back', 'snd']
     for sel in ['#goal', '#sub', '.vol']:
         assert page.locator('#m-top ' + sel).count() == 1, sel
@@ -1476,32 +1477,24 @@ try:
     with sync_playwright() as pw:
         browser = getattr(pw, engine).launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] if engine == 'chromium' else [])
         seal(browser)
-        for label, options in [('pc', {'viewport': {'width': 1280, 'height': 800}}), ('phone', {**pw.devices['iPhone 13'], 'default_browser_type': None})]:
-            options = {k: v for k, v in options.items() if k != 'default_browser_type'}
-            context = browser.new_context(**options)
+        def look(label, options):
+            context = browser.new_context(**{k: v for k, v in options.items() if k != 'default_browser_type'})
             use_three(context)
             weather(context, 0)
             walk(context, label)
             card(context, label)
             context.close()
-        picture(browser, {'viewport': {'width': 1280, 'height': 800}})
-        picture(browser, {k: v for k, v in pw.devices['iPhone 13'].items() if k != 'default_browser_type'})
-        rain(browser)
-        fun(browser)
-        sizes(browser)
-        board(browser)
-        shore(browser)
-        flagday(browser)
-        faces(browser)
-        shout_fit(browser)
-        direct(browser)
-        cast(browser)
-        net(browser)
-        hide(browser)
-        member(browser)
-        blocked(browser)
+        pc, phone = {'viewport': {'width': 1280, 'height': 800}}, {k: v for k, v in pw.devices['iPhone 13'].items() if k != 'default_browser_type'}
+        # 서로 기대지 않는 묶음 셋. 두 번째 인자(1~3)를 주면 그 묶음만 돌아, 나란히 돌릴 수 있다. 주지 않으면 전부.
+        parts = [
+            [lambda: look('pc', pc), lambda: look('phone', phone), lambda: picture(browser, pc), lambda: picture(browser, phone), lambda: rain(browser)],
+            [lambda: fun(browser), lambda: sizes(browser), lambda: board(browser), lambda: shore(browser), lambda: flagday(browser)],
+            [lambda: faces(browser), lambda: shout_fit(browser), lambda: direct(browser), lambda: cast(browser), lambda: net(browser), lambda: hide(browser), lambda: member(browser), lambda: blocked(browser)],
+        ]
+        for step in (parts[int(part) - 1] if part else sum(parts, [])):
+            step()
         browser.close()
-    assert len(sealed) >= 8 and not strays, (len(sealed), strays)
+    assert len(sealed) >= (3 if part else 8) and not strays, (len(sealed), strays)
     print('ok nothing left this machine for the operating servers')
 finally:
     server.shutdown()
