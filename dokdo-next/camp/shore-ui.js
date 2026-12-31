@@ -14,15 +14,10 @@ const X=H.three(),T=X.T,buoy=new T.Group();
 {const f=new T.Mesh(new T.SphereGeometry(1.3,12,10),new T.MeshStandardMaterial({color:0xff7a1a}));f.position.y=.6;buoy.add(f);const po=new T.Mesh(new T.CylinderGeometry(.1,.1,3.4,6),new T.MeshStandardMaterial({color:0xeeeeee}));po.position.y=2.2;buoy.add(po);const fl=new T.Mesh(new T.BoxGeometry(1.5,.9,.08),new T.MeshStandardMaterial({color:0xb6d80c}));fl.position.set(.75,3.5,0);buoy.add(fl)}
 {const d=H.dock();let at=null;for(let r=8;r<=200&&!at;r+=4)for(let k=0;k<36;k++){const a=k/36*Math.PI*2,x=d[0]+Math.sin(a)*r,z=d[1]+Math.cos(a)*r;if(!H.hit(x,z)){at=[x,z];break}}if(at)buoy.position.set(at[0],0,at[1])}
 buoy.visible=false;X.scene.add(buoy);
-// 통나무 뗏목 모습(사다리 3단계): 선체와 갑판 대신 통나무 다섯 개와 가로대 둘. 돛대·돛·선장은 그대로.
-let rafted=false;
-function raftLook(){if(rafted||st().sh!==S.RAFT.stage)return;rafted=true;const u=X.boat.userData,log=new T.MeshStandardMaterial({color:0x8a5a36,flatShading:true}),g=new T.Group();
- for(let i=-2;i<=2;i++){const m=new T.Mesh(new T.CylinderGeometry(.82,.82,15+(i%2?0:1.2),8),log);m.rotation.x=Math.PI/2;m.position.set(i*1.62,2.03,.6);g.add(m)}
- for(const z of[-4.6,5.4]){const m=new T.Mesh(new T.CylinderGeometry(.34,.34,9,6),log);m.rotation.z=Math.PI/2;m.position.set(0,2.95,z);g.add(m)}
- u.parts[0].scale.setScalar(.0001);u.parts[1].scale.setScalar(.0001);g.visible=u.parts[2].visible;X.boat.add(g);u.parts.push(g)}
+// 통나무 뗏목 모습은 healing.js(myKind)와 world3d.js가 맡는다(12/31).
 // 아래 판의 한 줄 안내: 통발이 얼마나 찼는지, 뗏목까지 무엇이 남았는지.
 const note=document.createElement('p');note.id='shore-note';note.setAttribute('role','status');note.hidden=true;const quick=$('#quick');if(quick)quick.before(note);
-function paint(){const on=nb();body.classList.toggle('noboat',on);raftLook();
+function paint(){const on=nb();body.classList.toggle('noboat',on);
  if(!on){if(!note.hidden){note.hidden=true;H.pad()}buoy.visible=false;return}
  const s=st(),q=S.look(s,now(),TC),lv=L(),R=S.RAFT;buoy.visible=q.set;
  const trap=!q.set?'통발을 내려놓으면 새우와 문어가 들어와요':q.full?'통발 '+q.n+'/'+S.CAP+(q.escaped?' · '+q.escaped+'마리가 빠져나갔어요':' · 꽉 찼어요'):'통발 '+q.n+'/'+S.CAP+' · 다음 '+mmss(q.next);

@@ -21,7 +21,7 @@ export function tidy(text){
  const x=num(q.x,-3000,3000),z=num(q.z,-3000,3000);
  if(x===null||z===null)return null;
  return{x:Math.round(x*10)/10,z:Math.round(z*10)/10,r:Math.round((num(q.r,-1000,1000)??0)*100)/100,h:Math.round((num(q.h,0,1)??.5)*1000)/1000,
-  k:Number.isInteger(q.k)?q.k&127:0,v:VIEWS.includes(q.v)?q.v:'',s:Number.isInteger(q.s)&&q.s>0&&q.s<=PHRASES?q.s:0};
+  k:Number.isInteger(q.k)?q.k&127:0,...(Number.isInteger(q.b)&&q.b>0&&q.b<4?{b:q.b}:{}),v:VIEWS.includes(q.v)?q.v:'',s:Number.isInteger(q.s)&&q.s>0&&q.s<=PHRASES?q.s:0};
 }
 
 /** 들어갈 바다를 고른다. 친구 주소가 먼저이고, 아니면 자리가 남은 가장 북적이는 바다. */

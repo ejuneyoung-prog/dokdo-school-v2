@@ -1,0 +1,25 @@
+/* 날씨 탭과 일출·일몰 보기(12/31). 탭은 '홈' 바로 아래 왼쪽. */
+#wx{position:fixed;z-index:4;top:calc(60px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border-radius:999px;background:rgba(35,37,40,.86);color:#FFFFFF;font-size:15px;white-space:nowrap}
+#wx i,#wx-card i{font-style:normal}#wx u{text-decoration:none;color:#B6D80C;font-size:14px}
+#wx:focus-visible,#wx-card button:focus-visible,#sun-bar button:focus-visible{outline:2px solid #B6D80C;outline-offset:2px}
+#wx-card{position:fixed;z-index:6;contain:paint;top:calc(10px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));width:min(380px,calc(100vw - 24px));box-sizing:border-box;max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:14px;border-radius:16px;background:#232528;color:#FFFFFF;display:grid;gap:12px}
+#wx-card[hidden],#sun-bar[hidden]{display:none}
+.wx-head{display:flex;align-items:center;justify-content:space-between}.wx-head h2{margin:0;font-size:19px}.wx-head button{min-height:44px;padding:4px 14px}
+.wx-now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wx-cell{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:12px;background:#2E3135;text-align:center}.wx-cell i{font-size:26px;line-height:1.2}.wx-cell span,.wx-cell small{font-size:14px;color:#C9CDD1;word-break:keep-all}.wx-cell b{font-size:16px;word-break:keep-all}
+.wx-sun{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wx-sun button{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;justify-items:start;padding:10px 12px;border-radius:12px;background:#B6D80C;color:#232528;text-align:left;min-height:60px}.wx-sun i{grid-row:1/3;font-size:28px}.wx-sun b{font-size:16px}.wx-sun small{font-size:14px}
+.wx-more{min-height:44px;background:#2E3135;color:#FFFFFF;border-radius:12px;font-size:15px}
+.wx-full{display:grid;gap:12px}.wx-full[hidden]{display:none}
+.wx-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.wx-rows p{margin:0;display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#C9CDD1}.wx-rows b{color:#FFFFFF}
+.wx-hours{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;padding-bottom:4px}.wx-hours[hidden]{display:none}.wx-hours div{flex:0 0 66px;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:10px;background:#2E3135;font-size:14px}.wx-hours i{font-size:22px}.wx-hours span,.wx-hours small{color:#C9CDD1;font-size:14px;white-space:nowrap}
+.wx-moon{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px;border-radius:12px;background:#2E3135}.wx-moon>i{font-size:44px;line-height:1}.wx-moon div{display:grid;gap:3px}.wx-moon span{font-size:14px;color:#C9CDD1;word-break:keep-all}
+.wx-src{margin:0;font-size:14px;line-height:1.5;color:#A7ABB0;word-break:keep-all}.wx-src a{color:#FFFFFF}
+/* 일출·일몰을 보는 동안에는 하늘과 바다만 둔다. */
+#sun-bar{position:fixed;z-index:7;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:min(420px,calc(100vw - 32px))}
+#sun-bar p{flex:1 0 100%;margin:0 0 2px;text-align:center;font-size:17px;color:#FFFFFF;text-shadow:0 1px 4px rgba(0,0,0,.75);word-break:keep-all}
+#sun-bar button{min-height:46px;padding:6px 20px;border-radius:999px;background:rgba(35,37,40,.86);color:#FFFFFF}#sun-bar button[hidden]{display:none}#sun-bar .lime{background:#B6D80C;color:#232528}
+body.skyshow #dock,body.skyshow #top,body.skyshow #zoom,body.skyshow #tags,body.skyshow #tags *,body.skyshow #wx,body.skyshow #hint,body.skyshow #toast,body.skyshow #info,body.skyshow #hide-ui,body.skyshow #hide-tip,body.skyshow .joystick,body.skyshow #guide,body.skyshow #deck,body.skyshow #cast,body.skyshow #room-chip,body.skyshow #room{visibility:hidden!important;pointer-events:none!important}
+body.scenery #wx,body.resting #wx,body.v2d #wx,body.casting #wx,body.scenery #wx-card,body.resting #wx-card,body.v2d #wx-card,body.casting #wx-card{display:none!important}
+@media (max-height:500px){#wx{top:calc(10px + env(safe-area-inset-top,0px));left:calc(max(16px,env(safe-area-inset-left,0px)) + 92px)}#wx-card{top:calc(8px + env(safe-area-inset-top,0px));max-height:calc(100dvh - 16px)}}
+/* 함께 보기 표시(room.css)가 있으면 휴대폰에서는 날씨 탭을 그림과 기온만으로 줄여 나란히 둔다. 긴 소식은 한 줄 아래로. */
+@media (max-width:520px){body #together{left:auto;right:max(16px,env(safe-area-inset-right,0px));transform:none}body #together.news{top:calc(112px + env(safe-area-inset-top,0px))}body:has(#together:not([hidden])) #wx .wx-name{display:none}}
