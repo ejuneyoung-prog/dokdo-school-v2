@@ -141,6 +141,8 @@ const walk={on:false,x:0,z:0,tx:null,tz:null,r:0,said:0};
 const dkLocal=(x,z)=>{const dx=x-DK.ax,dz=z-DK.az,c=Math.cos(DK.rq),n2=Math.sin(DK.rq);return[dx*c-dz*n2,dx*n2+dz*c]};
 const PROPS=[];/* 선착장에 놓인 물건(극장 의자·기둥)이 차지한 자리: 가운데 x·z, 반너비 x·z */
 const onDock=(x,z)=>{if(!DK)return false;const[lx,lz]=dkLocal(x,z),{PL,PW,CL}=DK;if(PROPS.some(p=>Math.abs(lx-p[0])<p[2]&&Math.abs(lz-p[1])<p[3]))return false;return(Math.abs(lx)<=PL/2-1.5&&Math.abs(lz)<=PW/2-1.5)||(Math.abs(lx)<=7.5&&lz>=PW/2-3&&lz<=PW/2+CL-3)||(lx>=-PL/2+1.5&&lx<=-PL/2+32.5&&lz>=PW/2-3&&lz<=PW/2+13.5)};
+// 찌를 던질 수 있는 물인지(cast.js). 배가 다니는 길(hit)은 땅에서 두 칸을 더 비키지만, 땅에 서서 던질 때는 선착장 판과 땅이 아니면 된다.
+const wet=(x,z)=>{if(!isSeat(mode))return!hit(x,z);if(hAt(x,z)>0)return false;if(!DK)return true;const[lx,lz]=dkLocal(x,z),{PL,PW,CL}=DK;return!((Math.abs(lx)<PL/2+1&&Math.abs(lz)<PW/2+1)||(Math.abs(lx)<10&&lz>0&&lz<PW/2+CL)||(lx>-PL/2-1&&lx<-PL/2+35&&lz>0&&lz<PW/2+16))};
 const atStairs=(x,z)=>{if(!DK)return false;const[lx,lz]=dkLocal(x,z);return Math.abs(lx)<=7.5&&lz>=DK.PW/2+DK.CL-9};
 {const G=new T.Group();G.position.set(camp.x,camp.y,camp.z);s.add(G);G.add(W3.mound(T,14.5,14.5,16,.75,1));
  const tent=new T.Mesh(new T.ConeGeometry(6.2,6.6,4),new T.MeshStandardMaterial({color:0xe9e2cf,flatShading:true}));tent.scale.setScalar(.4);tent.position.set(-5.5,1.32,-4);tent.rotation.y=.8;G.add(tent);
@@ -471,7 +473,7 @@ Object.assign(window.DokdoHeal,{
  today:()=>{const d=today(),left=EC.catchesLeft(st,d);return{coins:st.c,left,xG:st.xG,capG:EC.CAP.game,xC:st.xC,capC:EC.CAP.clean,look:st.rD===d?st.rN:0,capL:10}}});
 // ── 합치기 2단계 끝 ──
 // ── 3호 ③ 동도 시작·해안 통발·첫 뗏목(shore-ui.js)이 쓰는 창구 ──
-Object.assign(window.DokdoHeal,{heal,hit,openDeck:k=>openDeck(k),actUI,chime,pad:()=>pad()});
+Object.assign(window.DokdoHeal,{heal,hit,wet,openDeck:k=>openDeck(k),actUI,chime,pad:()=>pad()});
 // ── 3호 ③ 끝 ──
 // ── 11/20 합치기 3단계: 태극기 게양·흔들기·외침판(wave.js)이 쓰는 창구. 새 기록 칸은 shout-core.js가 고쳐 읽고, 저장은 원래 keep()으로 한다. ──
 Object.assign(window.DokdoHeal,{

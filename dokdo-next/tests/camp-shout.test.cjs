@@ -124,6 +124,7 @@ test('real sizes: a 1.4 m child, boats back to their own metres, everyone enters
   const h = read('camp/healing.js');
   a.match(h, /const MAN=1\.4\/7\.3/); a.match(h, /b\.scale\.setScalar\(k\);u\.who\.scale\.setScalar\(MAN\/k\)/);
   a.match(read('camp/direct.js'), /H\.enter\('dock'\)/);
+  const c = read('camp/cast.js'); a.doesNotMatch(c, /H\.hit\(/, 'casting uses the open-water rule, not the wide berth boats keep'); a.match(h, /heal,hit,wet,/);
 });
 
 test('camp flag.js is the national-rule geometry copied from together/flag.js, and camp does not load together/', () => {

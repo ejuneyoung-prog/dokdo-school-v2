@@ -23,7 +23,7 @@ addEventListener('dokdo-heal-fish',e=>{const was=s,wasFix=fixing;s=e.detail.s|0;
  if(fixing)slim=false;else if(wasFix)slim=true;// 줄 고치기 문제(12/21)는 넓은 판에서 풀고, 끝나면 다시 띠로 돌아온다
  if(!H.fishing||!H.fishing())slim=false;paint();bob(was)});
 new MutationObserver(()=>{if(deck.hidden){s=0;slim=false;fixing=false;paint();bob(0)}}).observe(deck,{attributes:true,attributeFilter:['hidden']});
-window.DokdoCast={state:()=>({s,slim,shoulder:!!shot}),float:()=>F?{on:F.g.visible,x:F.g.position.x,y:F.g.position.y,z:F.g.position.z,mark:F.mark.visible,land:!!H.hit(F.g.position.x,F.g.position.z)}:null};
+window.DokdoCast={state:()=>({s,slim,shoulder:!!shot}),float:()=>F?{on:F.g.visible,x:F.g.position.x,y:F.g.position.y,z:F.g.position.z,mark:F.mark.visible,land:!H.wet(F.g.position.x,F.g.position.z)}:null};
 // ── 찌(3D) ──
 let F=null,raf=0,castAt=0,from=null,to=null,off=null,aim=null;
 function make(){if(F||!H.three)return;const X=H.three(),T=X.T;if(!T)return;
@@ -34,13 +34,15 @@ function make(){if(F||!H.three)return;const X=H.three(),T=X.T;if(!T)return;
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));const line=new T.Line(geo,new T.LineBasicMaterial({color:0xFFFFFF,transparent:true,opacity:.7}));line.frustumCulled=false;
  g.visible=line.visible=false;X.scene.add(g,line);F={g,mark,line,geo,who:X.boat.userData.who,v:new T.Vector3()}}
 // 찌 자리: 지금 화면에 보이는 바다 가운데 선장에게서 너무 멀지 않은 곳. 못 찾으면 선장 둘레에서 바다 쪽을 찾는다.
-function spot(px,pz){const cam=H.cam&&H.cam(),T=H.three().T,lim=H.seated&&H.seated()?70:34;
+function spot(px,pz){const cam=H.cam&&H.cam(),T=H.three().T,seat=H.seated&&H.seated(),lim=34;
+ // 땅에서: 보고 있는 쪽 바다로, 선착장 끝에 가려지지 않을 만큼 멀리 던진다.
+ if(seat){const y=H.view().yaw;for(const r of[46,52,40,58,64,34,28,22])for(const d of[0,.3,-.3,.6,-.6,1,-1,1.5,-1.5,2.1,-2.1,2.7,-2.7,3.1]){const x=px-Math.sin(y+d)*r,z=pz-Math.cos(y+d)*r;if(H.wet(x,z))return[x,z]}return null}
  if(cam){const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),v=new T.Vector3(),n=new T.Vector2();
   const free=Math.min(1,Math.max(.3,deck.getBoundingClientRect().top/innerHeight));// 띠 위쪽, 가려지지 않은 화면에서 찾는다
   for(const fy of[.66,.54,.78,.42,.9])for(const a of[.72,.28,.6,.4,.5,.85,.15]){const b=free*fy;n.set(a*2-1,-b*2+1);ray.setFromCamera(n,cam);
-   if(ray.ray.intersectPlane(pl,v)){const d=Math.hypot(v.x-px,v.z-pz);if(d>7&&d<lim&&!H.hit(v.x,v.z))return[v.x,v.z]}}}
+   if(ray.ray.intersectPlane(pl,v)){const d=Math.hypot(v.x-px,v.z-pz);if(d>7&&d<lim&&H.wet(v.x,v.z))return[v.x,v.z]}}}
  const c=H.map?H.map().ctr:[px-1,pz],base=Math.atan2(pz-c[1],px-c[0]);
- for(const r of[12,15,9,18,24,32,44])for(const d of[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,3.1]){const x=px+Math.cos(base+d)*r,z=pz+Math.sin(base+d)*r;if(!H.hit(x,z))return[x,z]}return null}
+ for(const r of[12,15,9,18,24,32,44])for(const d of[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,3.1]){const x=px+Math.cos(base+d)*r,z=pz+Math.sin(base+d)*r;if(H.wet(x,z))return[x,z]}return null}
 function hand(){F.who.getWorldPosition(F.v);return[F.v.x,F.v.y+.85,F.v.z]}
 function bob(was){make();if(!F)return;const on=s>0&&H.fishing&&H.fishing();
  if(!on){F.g.visible=F.line.visible=F.mark.visible=false;to=null;return}
@@ -56,10 +58,10 @@ function frame(n){raf=0;if(!F||!F.g.visible||!to)return;const calm=H.calm&&H.cal
  raf=requestAnimationFrame(frame)}
 // ── 던질 자리 고르기와 낚시 시점(12/10 교수님: "포인트를 잡고", "1인칭이 된다든지") ──
 // 띠가 떠 있는 동안 바다를 톡 치면 그 자리로 던진다(기다리는 중이면 찌를 옮긴다). healing.js가 톡 친 자리를 물어본다. true면 배를 보내지 않는다.
-const LIM=()=>H.seated&&H.seated()?150:60;
+const LIM=()=>H.seated&&H.seated()?80:60;
 function tap(cx,cy){if(!slim||deck.hidden)return false;if(s>=2)return true;make();if(!F||!H.cam)return true;
  const T=H.three().T,ray=new T.Raycaster(),v=new T.Vector3();ray.setFromCamera(new T.Vector2(cx/innerWidth*2-1,-cy/innerHeight*2+1),H.cam());
- if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),v)||H.hit(v.x,v.z))return true;
+ if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),v)||!H.wet(v.x,v.z))return true;
  const h=hand(),d=Math.hypot(v.x-h[0],v.z-h[2]);if(d<5)return true;if(d>LIM()){H.toast('조금 더 가까운 바다를 눌러 주세요');return true}
  aim=[v.x,v.z];if(s===1){bob(1);return true}
  const c=body.querySelector('.cast');if(c&&!c.disabled)c.click();else aim=null;return true}
@@ -71,7 +73,7 @@ function glide(to,done){if(!H.view)return;const a=H.view(),t0=performance.now(),
 // 각도 후보 가운데 찌가 화면 안, 띠 위쪽에 보이는 첫 후보를 고른다(healing.js의 카메라 식과 같은 계산).
 function shoulder(){if(!H.view||!to||!F)return;const h=hand();if(!shot)shot={v:home||H.view(),m:H.mode?H.mode():null};// 돌아가는 중에 다시 던지면 돌아가려던 각도를 기억한다
  const X=H.three(),T=X.T,c=H.cam&&H.cam(),seat=H.seated&&H.seated(),b=H.boat?H.boat():{x:h[0],z:h[2]},base=seat?X.quay.y:0,L=H.lens(),d=Math.hypot(to[0]-h[0],to[1]-h[2]);
- const half=c?Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect):.3,back=Math.atan2(h[0]-to[0],h[2]-to[1]),d0=Math.max(seat?7:13,Math.min(40,d*.4+5));
+ const half=c?Math.atan(Math.tan(c.fov*Math.PI/360)*c.aspect):.3,back=Math.atan2(h[0]-to[0],h[2]-to[1]),d0=seat?Math.max(7,Math.min(24,d*.25+2)):Math.max(13,Math.min(40,d*.4+5));
  const top=Math.min(.9,Math.max(.3,(deck.getBoundingClientRect().top-64)/innerHeight));let best={yaw:back+Math.min(.4,half*.5),pitch:.2,dist:d0};
  if(c){const k=c.clone(),v=new T.Vector3(),aim=new T.Vector3();
   find:for(const dist of[d0,d0*1.4,d0*1.9])for(const pitch of[.2,.12,.3,.06,.42,.55,.72,.9])for(const sd of[.5,-.5,.25,-.25,0]){const yaw=back+sd*Math.min(.8,half),rd=Math.cos(pitch)*dist;

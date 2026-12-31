@@ -1285,7 +1285,7 @@ def blocked(browser):
 # 찌에서 (dx,dz)만큼 떨어진 자리가 화면 어디인지, 그 자리가 땅인지, 그 화면 자리에 무엇이 있는지.
 AIM = """(()=>{const f=DokdoCast.float(),X=DokdoHeal.three(),v=new X.T.Vector3(f.x+(%d),0,f.z+(%d)),x=v.x,z=v.z;v.project(DokdoHeal.cam());
  const sx=(v.x+1)/2*innerWidth,sy=(1-v.y)/2*innerHeight,e=document.elementFromPoint(sx,sy);
- return{x,z,sx,sy,in:v.z<1&&sx>8&&sx<innerWidth-8&&sy>8&&sy<innerHeight-8,tag:e?e.tagName:'',land:!!DokdoHeal.hit(x,z)}})()"""
+ return{x,z,sx,sy,in:v.z<1&&sx>8&&sx<innerWidth-8&&sy>8&&sy<innerHeight-8,tag:e?e.tagName:'',land:!DokdoHeal.wet(x,z)}})()"""
 
 def cast(browser):
     """12/10 낚시 띠와 찌: 던지면 큰 판이 아래 띠로 접혀 바다가 보이고, 찌가 바다에 뜬다. 입질에 !가 뜨고, 겨루기 막대도 띠 안에 있다. 기록은 그대로."""
