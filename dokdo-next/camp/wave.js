@@ -30,10 +30,10 @@ const mast=X.boat.userData.mast;
 const staff=new T.Mesh(new T.CylinderGeometry(.12,.14,4.2,6),white);staff.position.y=9.5;mast.add(staff);// 돛대(높이 15) 꼭대기 위로
 const mastFlag=flagMesh(3.9);mast.add(mastFlag);const MAST={lo:8.1,hi:10.2};mastFlag.position.set(.1,MAST.hi,0);
 // ── 선착장 깃대: 선착장 화면에서 선장의 오른쪽 가까이 조금 뒤. 말풍선과 겹치지 않게 낮게, 화면 밖으로 잘리지 않게 가까이 ──
-// 선착장 카메라 방향은 healing.js heal('dock')와 같은 값(서도를 보는 방향 - 0.78). 선장 자리는 seatOf('dock',1)와 같은 값.
-const Q=X.quay,qdx=Q.lx-Q.x,qdz=Q.lz-Q.z,ql=Math.hypot(qdx,qdz)||1,yawD=Math.atan2(Q.x-Q.lx,Q.z-Q.lz)-.78;
-const seatX=Q.x+qdz/ql*3.9,seatZ=Q.z-qdx/ql*3.9,leftX=-Math.cos(yawD),leftZ=Math.sin(yawD),fwdX=-Math.sin(yawD),fwdZ=-Math.cos(yawD);
-const pole=new T.Group();pole.position.set(seatX-leftX*4.5+fwdX*3,Q.y,seatZ-leftZ*4.5+fwdZ*3);pole.rotation.y=yawD;X.scene.add(pole);
+// 선착장 카메라 방향은 healing.js quay.yaw(섬을 보는 쪽). 선장 자리는 seatOf('dock',1)와 같은 값.
+const Q=X.quay,qdx=Q.lx-Q.x,qdz=Q.lz-Q.z,ql=Math.hypot(qdx,qdz)||1,yawD=Q.yaw;
+const seatX=Q.x+qdz/ql*1.95,seatZ=Q.z-qdx/ql*1.95,leftX=-Math.cos(yawD),leftZ=Math.sin(yawD),fwdX=-Math.sin(yawD),fwdZ=-Math.cos(yawD);
+const pole=new T.Group();pole.position.set(seatX+leftX*2.9+fwdX*8,Q.y,seatZ+leftZ*2.9+fwdZ*8);pole.rotation.y=yawD;pole.scale.setScalar(.42);/* 높이 5.2m */X.scene.add(pole);
 {const p=new T.Mesh(new T.CylinderGeometry(.22,.3,12.4,8),white);p.position.y=6.2;pole.add(p);const k=new T.Mesh(new T.SphereGeometry(.42,8,6),white);k.position.y=12.6;pole.add(k)}
 const poleFlag=flagMesh(4.5);pole.add(poleFlag);const POLE={lo:2.4,hi:10.9};poleFlag.position.set(.25,POLE.hi,0);
 // ── 선장의 손깃발: 오른팔(captain.js)이 쥔다. 팔을 들면 머리 위로 올라간다 ──

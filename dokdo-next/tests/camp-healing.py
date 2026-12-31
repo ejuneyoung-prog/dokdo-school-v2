@@ -698,7 +698,8 @@ def board(browser):
         assert texts == {'fish': '낚시 7번 남음', 'wave': '흔들기 0/20', 'xp': '놀이 40/100·줍기 15/50', 'look': '바라보기 대황 4/10'}, texts
         assert page.locator('#board li').count() == 4, 'four short lines (통발은 나중)'
         lv = page.evaluate("DokdoHeal.level().L")
-        expect(page.locator('#board .b-lv')).to_have_text(f'Lv {lv} · 대황 123')
+        grade = page.evaluate('l => DokdoHealEcon.grade(l).name', int(lv))
+        expect(page.locator('#board .b-lv')).to_have_text(f'Lv {lv} {grade} · 대황 123')
         assert page.evaluate("document.querySelector('#g-text').textContent").startswith(f'Lv{lv} ·')
         # 지도: 지형 칸으로 그린 땅이 있고, 선착장 표시가 지도 안에 있다.
         drawn = page.evaluate("""(()=>{const c=document.querySelector('#board canvas'),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0,soft=0;for(let i=3;i<x.length;i+=4){if(x[i])n++;if(x[i]>0&&x[i]<255)soft++}return {n,soft,all:c.width*c.height}})()""")
@@ -1284,7 +1285,7 @@ def blocked(browser):
 # 찌에서 (dx,dz)만큼 떨어진 자리가 화면 어디인지, 그 자리가 땅인지, 그 화면 자리에 무엇이 있는지.
 AIM = """(()=>{const f=DokdoCast.float(),X=DokdoHeal.three(),v=new X.T.Vector3(f.x+(%d),0,f.z+(%d)),x=v.x,z=v.z;v.project(DokdoHeal.cam());
  const sx=(v.x+1)/2*innerWidth,sy=(1-v.y)/2*innerHeight,e=document.elementFromPoint(sx,sy);
- return{x,z,sx,sy,in:v.z<1&&sx>8&&sx<innerWidth-8&&sy>8&&sy<innerHeight-8,tag:e?e.tagName:'',land:!!DokdoHeal.hit(x,z)}})()"""
+ return{x,z,sx,sy,in:v.z<1&&sx>8&&sx<innerWidth-8&&sy>8&&sy<innerHeight-8,tag:e?e.tagName:'',land:!DokdoHeal.wet(x,z)}})()"""
 
 def cast(browser):
     """12/10 낚시 띠와 찌: 던지면 큰 판이 아래 띠로 접혀 바다가 보이고, 찌가 바다에 뜬다. 입질에 !가 뜨고, 겨루기 막대도 띠 안에 있다. 기록은 그대로."""
@@ -1305,6 +1306,8 @@ def cast(browser):
         expect(page.locator('#deck .tabs')).to_be_visible()
         expect(page.locator('#cast-row')).to_be_hidden()
         assert page.evaluate("DokdoCast.float()") in (None, {'on': False, 'x': 0, 'y': 0, 'z': 0, 'mark': False, 'land': False})
+        # 입질은 7~13초 사이에 온다. 느린 컴퓨터에서 자리를 옮기는 동안 먼저 물지 않게, 이 검사에서는 늘 13초에 물게 한다.
+        page.evaluate("(()=>{const t=window.setTimeout.bind(window);window.setTimeout=(f,d,...a)=>t(f,d>=7000&&d<=13000?13000:d,...a)})()")
         page.locator('#d-body .cast').click()
         # 띠: 화면 아래에 붙고, 탭·레벨·교환소 글은 보이지 않는다. 띠 위로 바다(캔버스)가 보인다.
         expect(page.locator('#deck')).to_have_class(re.compile(r'\bfishing\b'))
