@@ -32,14 +32,14 @@ const NATURE=[
 const KINDS=['find','big','rest','quiet','nest','hit'];
 const CHOICES={
  1:{key:'first',title:'물에 젖은 가방, 무엇부터 챙길까요?',a:['water','물부터','힘이 늘 2칸 더 많아요.'],b:['food','먹을 것부터','탐험마다 한 번, 도시락을 먹고 힘을 3칸 채워요.']},
- 2:{key:'style',title:'뗏목에 짐을 어떻게 실을까요?',a:['load','짐을 많이','찾을 때마다 하나 더 얻어요. 그 대신 위험을 만나면 힘이 1칸 더 빠져요.'],b:['light','가볍게','떠나서 두 걸음까지는 지치지 않아요.']}
+ 2:{key:'style',title:'뗏목에 짐을 어떻게 실을까요?',a:['load','짐을 많이','찾을 때마다 하나 더 얻어요. 그 대신 위험을 만나면 힘이 1칸 더 빠져요.'],b:['light','가볍게','떠나서 두 걸음까지는 걸어도 힘이 빠지지 않아요. 위험을 만나면 빠져요.']}
 };
 const TOOLS={
- staff:{name:'나무 지팡이',icon:'🦯',cost:{wood:3,rope:1},text:'위험을 만나도 힘이 1칸 덜 빠져요'},
- line:{name:'안전줄',icon:'🪢',cost:{rope:3},text:'지쳐도 모은 것의 4분의 1만 잃어요'},
+ staff:{name:'나무 지팡이',icon:'🦯',cost:{wood:3,rope:1},text:'큰 위험을 만나면 힘이 1칸 덜 빠져요. 그래도 1칸은 빠져요'},
+ line:{name:'안전줄',icon:'🪢',cost:{rope:3},text:'지쳐도 모은 것을 4분의 1쯤만 잃어요'},
  flag:{name:'깃대',icon:'🚩',cost:{wood:3,rope:2},text:'갈림길마다 길이 하나 더 보여요'}
 };
-// 바위섬. look은 화면에서 고를 때 주는 설명이고, fact·src는 찾은 뒤에 보여 준다.
+// 바위. look은 화면에서 고를 때 주는 설명이고, fact·src는 찾은 뒤에 보여 준다.
 const ROCKS=[
  {id:'sutdol',name:'숫돌바위',need:7,look:'기둥이 옆으로 누운 듯, 가로줄이 겹겹이 난 바위예요.',fact:'숫돌바위는 동도 선착장 부근에 있어요. 바위의 성질이 칼을 가는 숫돌과 비슷해서 붙은 이름이에요. 가로로 누운 주상절리가 특징이에요.',src:'sutdol'},
  {id:'chotdae',name:'촛대바위',need:9,look:'촛대처럼 길쭉하게 솟은 바위예요.',fact:"촛대처럼 길쭉하게 솟은 바위예요. '권총바위'라고도 불러요.",src:'encykorea'},
@@ -51,7 +51,7 @@ const EVENTS=[
  {id:'net',on:[1,2,3],text:'버려진 그물이 바위에 걸려 있어요. 바닷새가 다칠 수 있어요.',a:'그물을 걷어 낸다',b:'그냥 지나간다'},
  {id:'fog',on:[1,2,3],text:'안개가 확 짙어졌어요. 바로 앞도 보이지 않아요.',a:'걷힐 때까지 기다린다',b:'그대로 나아간다'},
  {id:'log',on:[1,2],text:'커다란 통나무가 물결에 떠밀려 와요.',a:'힘껏 끌어당긴다',b:'작은 나무만 줍는다'},
- {id:'box',on:[1,2,3],text:'뚜껑 닫힌 나무 상자가 떠밀려 와 있어요.',a:'열어 본다',b:'옆에 앉아 쉰다'}
+ {id:'basket',on:[1,2,3],text:'빈 바구니가 뒤집힌 채 떠밀려 와 있어요.',a:'들춰 본다',b:'옆에 앉아 쉰다'}
 ];
 
 /* ───────── 기록 ───────── */
@@ -90,7 +90,7 @@ function loot(r,n){
  for(const k in got)r.got[k]+=got[k];return got;
 }
 const hurt=(s,n)=>{const d=Math.max(1,n+(s.style==='load'&&s.run.stage>=2?1:0)-(s.tools.includes('staff')?1:0));s.run.hp-=d;return d;};
-/* 한 걸음 뒤 다음 차례를 정한다: 지침 → 바위섬 → 만남 → 갈림길 → 안개 끝 */
+/* 한 걸음 뒤 다음 차례를 정한다: 지침 → 바위 → 만남 → 갈림길 → 안개 끝 */
 function settle(s){
  const r=s.run;r.hp=Math.max(0,Math.min(maxHp(s),r.hp));
  if(r.hp<=0){r.phase=r.quiz?'fallen':'quiz';return;}
@@ -119,10 +119,10 @@ function meet(s,c){
  const r=s.run;if(!r||r.phase!=='event'||(c!=='a'&&c!=='b'))return null;
  const before=r.hp;let got={},k='good',text='';
  if(r.event==='net'){if(c==='a'){r.hp--;r.got.rope+=4;got={rope:4};text='그물을 걷어 냈어요. 쓸 만한 밧줄이 나왔고, 바닷새도 안전해졌어요.';}else{k='quiet';text='그물을 두고 지나왔어요. 자꾸 뒤가 돌아봐져요.';}}
- else if(r.event==='fog'){if(c==='a'){r.hp--;r.peek=1;text='안개가 조금 걷혔어요. 다음 갈림길이 어떤 길인지 보여요.';}else if(rnd(r)<.5){k='quiet';text='더듬더듬 걸었어요. 다행히 아무 일도 없었어요.';}else{k='hit';hurt(s,2);text='앞을 못 보고 바위에 부딪혔어요.';}}
+ else if(r.event==='fog'){if(c==='a'){r.hp--;r.peek=1;text='안개가 조금 걷혔어요. 다음 갈림길이 어떤 길인지 보여요.';}else if(rnd(r)<.5){k='quiet';text='더듬더듬 나아갔어요. 다행히 아무 일도 없었어요.';}else{k='hit';hurt(s,2);text='앞을 못 보고 바위에 부딪혔어요.';}}
  else if(r.event==='log'){if(c==='a'){if(rnd(r)<.6){r.got.wood+=5;got={wood:5};text='끌어당겼어요! 큼직한 나무가 생겼어요.';}else{k='hit';hurt(s,2);text='물결이 통나무를 채 갔어요. 힘만 빠졌어요.';}}else{r.got.wood+=1;got={wood:1};text='작은 나무 하나를 주웠어요.';}}
- else if(c==='a'){const x=rnd(r);if(x<.5){got=r.stage===3?{clue:3}:r.stage===2?{cloth:2,buoy:1}:{buoy:2,rope:1};for(const q in got)r.got[q]+=got[q];text='상자 안에 쓸 만한 것이 들어 있어요!';}else if(x<.75){k='quiet';text='텅 비어 있어요.';}else{k='hit';hurt(s,2);text='뚜껑이 튕겨 뒤로 넘어졌어요.';}}
- else{r.hp+=2;k='rest';text='상자 옆에서 숨을 골랐어요.';}
+ else if(c==='a'){const x=rnd(r);if(x<.5){got=r.stage===3?{clue:3}:r.stage===2?{cloth:2,buoy:1}:{buoy:2,rope:1};for(const q in got)r.got[q]+=got[q];text='바구니 밑에 쓸 만한 것이 있어요!';}else if(x<.75){k='quiet';text='아무것도 없어요.';}else{k='hit';hurt(s,2);text='바구니가 무거워 뒤로 넘어졌어요.';}}
+ else{r.hp+=2;k='rest';text='바구니 옆에서 숨을 골랐어요.';}
  r.hp=Math.min(maxHp(s),r.hp);r.last={k,got,hp:Math.max(0,r.hp)-before,text};settle(s);return r.last;
 }
 /* 안개 속 그림자 셋 가운데 찾는 바위를 고른다. 틀리면 힘이 빠지고, 한 걸음 더 간 뒤 다시 고를 수 있다. */
@@ -177,7 +177,7 @@ function pickQuestion(data,asked,R){
 const TALK={
  1:{find:['떠밀려 온 것을 찾았어요!','바위 사이에 쓸 만한 것이 끼어 있었어요.'],big:['와, 한가득 쌓여 있어요! 양손이 무거워요.'],rest:['바람이 없는 자리예요. 앉아서 푹 쉬었어요.'],quiet:['아무것도 없어요. 안개뿐이에요.','헛걸음이었어요. 파도만 철썩여요.'],nest:['알을 품은 괭이갈매기가 있어요. 놀라지 않게 멀리 돌아갔어요.'],hit:['젖은 바위에서 미끄러졌어요!','큰 물결이 덮쳤어요!']},
  2:{find:['물에 뜬 것을 건져 올렸어요!','노 끝에 뭔가 걸렸어요. 쓸 만해요!'],big:['와, 떠밀려 온 것이 한데 모여 있어요!'],rest:['물결이 잔잔해요. 노를 놓고 쉬었어요.'],quiet:['아무것도 없어요. 안개뿐이에요.','한참 저었는데 빈 바다예요.'],nest:['바닷새들이 물 위에서 쉬고 있어요. 멀리 돌아갔어요.'],hit:['뗏목이 숨은 바위에 쿵 부딪혔어요!','옆에서 큰 물결이 들이쳤어요!']},
- 3:{find:['물결이 갈라지는 자리를 찾았어요!','안개 틈으로 바위 그림자가 스쳤어요!'],big:['안개가 확 걷혔어요! 뱃길이 멀리까지 보여요.'],rest:['잔잔한 물이에요. 노를 놓고 쉬었어요.'],quiet:['왔던 자리 같아요. 안개뿐이에요.','아무것도 보이지 않아요.'],nest:['바닷새들이 물 위에서 쉬고 있어요. 멀리 돌아갔어요.'],hit:['소용돌이에 뗏목이 휙 돌았어요!','안개 속에서 바위에 쿵 부딪혔어요!']}
+ 3:{find:['노 끝에 뭔가 걸렸어요!','안개 틈으로 바위 그림자가 스쳤어요!'],big:['안개가 확 걷혔어요! 뱃길이 멀리까지 보여요.'],rest:['잔잔한 물이에요. 노를 놓고 쉬었어요.'],quiet:['왔던 자리 같아요. 안개뿐이에요.','아무것도 보이지 않아요.'],nest:['바닷새들이 물 위에서 쉬고 있어요. 멀리 돌아갔어요.'],hit:['소용돌이에 뗏목이 휙 돌았어요!','안개 속에서 바위에 쿵 부딪혔어요!']}
 };
 const ROCK_SVG={
  sutdol:'<path d="M12 86 18 46 34 30 70 24 98 36 108 86z" fill="#7d8890"/><path d="M19 46h84M17 56h89M15 66h92M14 76h94M32 34h66" stroke="#3f474e" stroke-width="3.5" fill="none"/><path d="M40 46v10M66 56v10M50 66v10M82 46v10M30 76v9M76 76v9" stroke="#3f474e" stroke-width="2.5"/>',
@@ -283,8 +283,8 @@ function boot(){
  function bar(k,have,need){const d=el('div','x-bar'+(have>=need?' full':'')),p=document.createElement('progress');p.max=need;p.value=Math.min(have,need);p.setAttribute('aria-hidden','true');d.append(el('span','',ITEMS[k][1]+' '+ITEMS[k][0]),p,el('b','',Math.min(have,9999)+' / '+need));return d;}
  function camp(){
   const over=s.stage>LAST_STAGE,st=STAGES[s.stage],need=needs(s),t=s.stage===3?target(s):null;
-  $('c-step').textContent=over?'1~3단계 완료':s.stage+'단계 · 모두 10단계';$('c-name').textContent=over?'바위섬 세 곳을 모두 찾았어요':st.name;
-  $('c-goal').textContent=over?'다음 이야기 「'+LADDER[3][0]+'」는 준비하고 있어요. 그동안 안개 속 물길을 더 멀리 가 보세요. 가장 멀리 간 기록 '+s.best+'걸음.':s.stage===1?'떠밀려 온 것을 모아 뗏목을 만들어요. 부표는 네 걸음째부터 나와요.':s.stage===2?'물에 뜬 것을 건져 구명조끼를 만들어요. 돛천은 네 걸음째부터 나와요.':t.name+'를 찾아요. '+t.look+' 단서를 다 모으면 안개 속에 그림자가 나타나요.';
+  $('c-step').textContent=over?'1~3단계 완료':s.stage+'단계 · 모두 10단계';$('c-name').textContent=over?'바위 세 곳을 모두 찾았어요':st.name;
+  $('c-goal').textContent=over?'다음 이야기 「'+LADDER[3][0]+'」는 준비하고 있어요. 그동안 안개 속 물길을 다시 다녀와도 좋아요. 가장 멀리 간 기록은 '+s.best+'걸음이에요.':s.stage===1?'떠밀려 온 것을 모아 뗏목을 만들어요. 부표는 네 걸음째부터 나와요.':s.stage===2?'물에 뜬 것을 건져 구명조끼를 만들어요. 돛천은 네 걸음째부터 나와요.':t.name+'를 찾아요. '+t.look+' 단서를 다 모으면 안개 속에 그림자가 나타나요.';
   const b=$('c-bars');b.replaceChildren(...Object.keys(need).map(k=>bar(k,s.bag[k],need[k])));
   $('c-rocks').hidden=s.stage<3;$('c-rocks').replaceChildren(...ROCKS.map(r=>el('li',s.rocks.includes(r.id)?'on':'',s.rocks.includes(r.id)?'✓ '+r.name:'？')));
   const ready=canBuild(s);$('c-build').hidden=!ready;$('c-build').textContent=ready?st.build:'';$('c-go').className=ready?'x-btn':'x-btn lime';$('c-go').textContent='탐험 떠나기';
@@ -306,8 +306,8 @@ function boot(){
    const row=el('div','x-row');if(r.food&&r.hp<maxHp(s))row.append(btn('x-btn eat','🍙 도시락 · 힘 +3',()=>{if(eat(s)){keep();SFX.rest();scene('도시락을 먹었어요. 힘이 났어요.','good');}}));
    if(r.step)row.append(btn('x-btn back','모은 것 들고 돌아가기',finish));if(row.children.length)box.append(row);
   }else if(r.phase==='event'){const e=EVENTS.find(x=>x.id===r.event);lines.push(el('p','x-ask',e.text));for(const k of['a','b'])box.append(btn('x-btn pick',e[k],()=>{if(busy)return;const o=meet(s,k);if(!o)return;keep();after(o,o.text);}));}
-  else if(r.phase==='rock'){const t=target(s);lines.push(el('p','x-ask','안개 속에 그림자 셋이 보여요. '+t.name+'는 어느 것일까요?'),el('p','x-hint',t.look));const b=$('rocks');b.hidden=false;r.rocks.forEach((id,i)=>{const x=btn('x-rock','',()=>{if(busy)return;const o=spot(s,id);if(!o)return;keep();if(o.k==='rock'){const R=ROCKS.find(q=>q.id===id);after(o,R.name+'를 찾았어요!',R);}else after(o,'다른 바위였어요. 뱃머리를 돌리느라 힘이 빠졌어요. 한 걸음 더 가면 다시 볼 수 있어요.');});x.innerHTML='<svg viewBox="0 0 120 92" aria-hidden="true">'+ROCK_SVG[id]+'<path d="M0 86h120v6H0z" fill="#4f7f8d"/></svg>';x.setAttribute('aria-label',(i+1)+'번 그림자. '+(id===DECOY.id?'문처럼 뚫린 바위예요.':ROCKS.find(q=>q.id===id).look));x.dataset.rock=id;b.append(x);});}
-  else if(r.phase==='edge'){lines.push(el('p','x-ask',r.won?'바위섬 세 곳을 모두 찾았어요. 이제 돌아가요!':'더 갈 곳이 없어요. 여기가 안개의 끝이에요!'));box.append(btn('x-btn lime','모은 것 들고 돌아가기',finish));}
+  else if(r.phase==='rock'){const t=target(s);lines.push(el('p','x-ask','안개 속에 그림자 셋이 보여요. '+t.name+'는 어느 것일까요?'),el('p','x-hint',t.look));const b=$('rocks');b.hidden=false;r.rocks.forEach((id,i)=>{const x=btn('x-rock','',()=>{if(busy)return;const o=spot(s,id);if(!o)return;keep();if(o.k==='rock'){const R=ROCKS.find(q=>q.id===id);after(o,R.name+'를 찾았어요!',R);}else after(o,'다른 바위였어요. 뱃머리를 돌리느라 힘이 빠졌어요. 다음 걸음이나 다음 탐험에서 다시 찾아봐요.');});x.innerHTML='<svg viewBox="0 0 120 92" aria-hidden="true">'+ROCK_SVG[id]+'<path d="M0 86h120v6H0z" fill="#4f7f8d"/></svg>';x.setAttribute('aria-label',(i+1)+'번 그림자. '+(id===DECOY.id?'문처럼 뚫린 바위예요.':ROCKS.find(q=>q.id===id).look));x.dataset.rock=id;b.append(x);});}
+  else if(r.phase==='edge'){lines.push(el('p','x-ask',r.won?'바위 세 곳을 모두 찾았어요. 이제 돌아가요!':'더 갈 곳이 없어요. 여기가 안개의 끝이에요!'));box.append(btn('x-btn lime','모은 것 들고 돌아가기',finish));}
   $('story').replaceChildren(...lines);$('story').scrollTop=0;say(lines.map(x=>x.textContent).join(' '));mark(320);
  }
  function after(o,text,rock){ // 결과를 보여 주고 다음 차례로
@@ -322,7 +322,7 @@ function boot(){
  }
  function finish(){
   const o=home(s);if(!o)return;keep();pop=[];$('r-title').textContent=o.won?'안개 속 물길을 해냈어요!':o.fell?'지쳐서 돌아왔어요':'무사히 돌아왔어요';
-  const got=itemText(o.kept),lost=itemText(o.lost);$('r-text').textContent=(o.step?o.step+'걸음까지 다녀왔어요. ':'')+(o.fell?'지치기 전에 돌아서면 모두 가져올 수 있어요.':o.won?'숫돌바위, 촛대바위, 삼형제굴바위를 모두 찾았어요.':'다음에는 수첩을 보고 더 멀리 가 볼까요?');
+  const got=itemText(o.kept),lost=itemText(o.lost);$('r-text').textContent=(o.step?o.step+'걸음까지 다녀왔어요. ':'')+(o.fell?'지치기 전에 돌아서면 모두 가져올 수 있어요.':o.won?'숫돌바위, 촛대바위, 삼형제굴바위를 모두 찾았어요.':o.step>=DEPTH?'안개의 끝이었어요. 다음에는 다른 길로 가 볼까요?':'다음에는 수첩을 보고 더 멀리 가 볼까요?');
   $('r-got').textContent=got?'가져온 것 · '+got:'가져온 것이 없어요';$('r-lost').hidden=!lost;$('r-lost').textContent=lost?'잃어버린 것 · '+lost:'';
   const need=needs(s);$('r-bars').replaceChildren(...Object.keys(need).map(k=>bar(k,s.bag[k],need[k])));if(o.won)SFX.big();show('result','r-title');
  }
@@ -341,13 +341,13 @@ function boot(){
   for(const st of[now].concat([1,2,3].filter(x=>x!==now&&x<=s.stage&&s.notes[x]))){
    b.append(el('h3','',STAGES[st].name+(st===now?' · 지금':'')));const ul=el('ul','x-notes');for(const[id,text,icon]of STAGES[st].signs){const m=(s.notes[st]||{})[id],n=visits(st,id),li=el('li',s.run&&s.run.stage===st&&s.run.phase==='fork'&&s.run.opts.includes(id)?'here':'');li.append(el('i','',icon),el('b','',text));
     if(!n)li.append(el('small','','아직 안 가 봤어요'));else{const good=m.find+m.big+m.rest,meh=m.quiet+m.nest,g=el('span','x-mix');for(const[k,v]of[['g',good],['m',meh],['h',m.hit]])if(v){const z=el('u',k);z.style.flexGrow=v;g.append(z);}li.append(g,el('small','',[['주움',m.find],['많이 주움',m.big],['쉼',m.rest],['헛걸음',meh],['위험',m.hit]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' · ')));}ul.append(li);}b.append(ul);}
-  if(s.rocks.length){b.append(el('h3','','찾은 바위섬'));for(const r of ROCKS.filter(x=>s.rocks.includes(x.id))){const p=el('p','x-rockfact');p.append(el('b','',r.name),' '+r.fact+' ');const m=el('small','','출처 · ');m.append(link(r.src));p.append(m);b.append(p);}}
+  if(s.rocks.length){b.append(el('h3','','찾은 바위'));for(const r of ROCKS.filter(x=>s.rocks.includes(x.id))){const p=el('p','x-rockfact');p.append(el('b','',r.name),' '+r.fact+' ');const m=el('small','','출처 · ');m.append(link(r.src));p.append(m);b.append(p);}}
   book.showModal();book.scrollTop=0;
  }
  $('close-book').onclick=()=>book.close();book.addEventListener('click',e=>{if(e.target===book)book.close();});for(const id of['h-book','c-book'])$(id).onclick=openBook;
  $('start').onclick=()=>{wake();bank();if(!begun)keep();forward();};
  $('c-go').onclick=()=>{wake();bank();if(!depart(s,newSeed()))return;keep();walk=1;pop=[];show('play');scene();};
- $('c-build').onclick=()=>{const st=s.stage;if(!build(s))return;keep();SFX.big();$('m-title').textContent=st===1?'뗏목이 떴어요!':'구명조끼를 입었어요!';$('m-text').textContent=st===1?'통나무를 밧줄로 묶고 부표를 달았어요. 이제 바닷가를 떠나 섬 앞바다로 나가요. 여기서는 낌새가 모두 새로워요.':'부표와 돛천을 엮어 만들었어요. 이제 안개 속 물길로 들어가 바위섬 세 곳을 찾아요.';show('made','m-title');};
+ $('c-build').onclick=()=>{const st=s.stage;if(!build(s))return;keep();SFX.big();$('m-title').textContent=st===1?'뗏목이 떴어요!':'구명조끼를 입었어요!';$('m-text').textContent=st===1?'통나무를 밧줄로 묶고 부표를 달았어요. 이제 바닷가를 떠나 섬 앞바다로 나가요. 여기서는 낌새가 모두 새로워요.':'부표와 돛천을 엮어 만들었어요. 이제 안개 속 물길로 들어가 바위 세 곳을 찾아요.';show('made','m-title');};
  $('m-next').onclick=forward;$('r-next').onclick=forward;$('leave').onclick=()=>{busy=false;walk=1;title();};$('c-home').onclick=title;
  $('sound').onclick=()=>{s.sound=!s.sound;if(begun)keep();sounds();if(s.sound){wake();SFX.find();}};
  $('reset').onclick=()=>{if(!sure){sure=true;$('reset').textContent='정말 지울까요? 모은 것과 수첩이 모두 사라져요. 한 번 더 누르면 지워요';mark(700);return;}const sound=s.sound;s=fresh(newSeed());s.sound=sound;begun=false;try{localStorage.removeItem(KEY);}catch(e){}title();};
