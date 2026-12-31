@@ -1305,6 +1305,8 @@ def cast(browser):
         expect(page.locator('#deck .tabs')).to_be_visible()
         expect(page.locator('#cast-row')).to_be_hidden()
         assert page.evaluate("DokdoCast.float()") in (None, {'on': False, 'x': 0, 'y': 0, 'z': 0, 'mark': False, 'land': False})
+        # 입질은 7~13초 사이에 온다. 느린 컴퓨터에서 자리를 옮기는 동안 먼저 물지 않게, 이 검사에서는 늘 13초에 물게 한다.
+        page.evaluate("(()=>{const t=window.setTimeout.bind(window);window.setTimeout=(f,d,...a)=>t(f,d>=7000&&d<=13000?13000:d,...a)})()")
         page.locator('#d-body .cast').click()
         # 띠: 화면 아래에 붙고, 탭·레벨·교환소 글은 보이지 않는다. 띠 위로 바다(캔버스)가 보인다.
         expect(page.locator('#deck')).to_have_class(re.compile(r'\bfishing\b'))
