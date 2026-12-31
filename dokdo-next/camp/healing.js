@@ -40,9 +40,9 @@ for(let k=0;k<P.count;k++){const y=P.getY(k),x=P.getX(k),z=P.getZ(k),up=N.getY(k
 g.setAttribute('color',new T.BufferAttribute(col,3));
 const BC=[peakW[0]-318,peakW[2]+235];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=(Math.round(BC[0]/CELL)+a)+','+(Math.round(BC[1]/CELL)+b);block.set(q,1);hgt.set(q,12)}
 {const mk=()=>{const q=document.createElement('canvas');q.width=q.height=800;return q},m0=mk(),fc=mk(),y=m0.getContext('2d'),x=fc.getContext('2d');y.fillStyle='#000';y.fillRect(0,0,800,800);y.fillStyle='#fff';block.forEach((_,k)=>{const[a,b]=k.split(',').map(Number);y.fillRect((a*CELL/2400+.5)*800-3,(b*CELL/2400+.5)*800-3,6,6)});x.filter='blur(5px)';x.drawImage(m0,0,0);const ft=new T.CanvasTexture(fc);ft.flipY=false;seaU.f.value=ft}
-const isle=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));s.add(isle);
-// 블렌더로 구운 섬을 받으면 바꿔 끼운다. 받지 못하면 위의 옛 모습 그대로 쓴다.
-let worldOK=0;W3.load(T,'world.bin').then(m=>{const o=new T.Mesh(m.island.geo,W3.rock(T));s.add(o);s.remove(isle);g.dispose();worldOK=1}).catch(()=>{});
+const isleM=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),isle=new T.Mesh(g,isleM);s.add(isle);
+// 블렌더로 지은 섬(world.bin)을 받으면 바꿔 끼운다. 받지 못하면 예전 모양에 구운 바위 질감(land.js, PR 125)을 입힌다. 그것도 안 되면 예전 모습 그대로.
+let worldOK=0;W3.load(T,'world.bin').then(m=>{const o=new T.Mesh(m.island.geo,W3.rock(T));s.add(o);s.remove(isle);g.dispose();worldOK=1}).catch(()=>{if(window.DokdoLand)DokdoLand(T,r,g,isleM)});
 const hit=(x,z)=>{const a=Math.round(x/CELL),b=Math.round(z/CELL);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(block.has((a+i)+','+(b+j)))return true;return false};
 const hAt=(x,z)=>hgt.get(Math.round(x/CELL)+','+Math.round(z/CELL))||0;
 // 갈매기

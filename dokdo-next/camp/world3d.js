@@ -47,7 +47,7 @@ function sea(T,u){
   'vec2 slope(vec2 q){vec2 v=vec2(0.);float e;'+G+'return v*(1.+.6*g);}'+
   'void main(){vec3 to=cameraPosition-w;float q=length(to);vec3 V=to/q;vec2 uv=w.xz/2400.+.5;float sh=(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.)?texture2D(f,uv).r:0.;'+
   'vec3 a=texture2D(rp,vec2(w.x*.83+w.z*.56,w.z*.83-w.x*.56)/46.+vec2(t*.011,t*.017)).xyz;vec3 b=texture2D(rp,vec2(w.x*.34-w.z*.94,w.z*.34+w.x*.94)/19.3+vec2(-t*.021,t*.013)).xyz;vec3 c0=texture2D(rp,(w.xz+w.zx*vec2(.6,-.6))/170.+vec2(t*.004,-t*.006)).xyz;'+
-  'float far=smoothstep(60.,1800.,q);vec2 sl=slope(w.xz)*(1.-.6*far)+(a.xy*.34+b.xy*.24)*(1.-.55*far)*(1.+.5*g)+c0.xy*.26;'+
+  'float far=smoothstep(60.,1800.,q);vec2 sl=slope(w.xz)*(1.-.6*far)+(a.xy*.34+b.xy*.24)*(1.-.88*smoothstep(60.,1000.,q))*(1.+.5*g)+c0.xy*.26;'+
   'vec3 N=normalize(vec3(-sl.x,1.,-sl.y));float nv=max(dot(N,V),0.);float fr=.02+.98*pow(1.-nv,5.);fr=min(fr,.86);'+
   'vec3 R=reflect(-V,N);R.y=abs(R.y);vec3 sky=skyCol(normalize(R));'+
   'float day=(1.-n);vec3 deep=mix(vec3(.012,.125,.215),vec3(.018,.205,.285),.5+.5*c0.x);deep=mix(deep,vec3(.035,.40,.44),smoothstep(.02,.34,sh)*.75);'+
@@ -67,11 +67,11 @@ function moon(T,s){const u={s,o:{value:0}};return{u,mesh:new T.Mesh(new T.Sphere
  fragmentShader:'uniform vec3 s;uniform float o;varying vec3 p;float b(vec3 q,vec3 c,float r){return smoothstep(r,r*.55,length(q-c));}void main(){float l=smoothstep(-.03,.10,dot(p,s));float m=0.;m=max(m,b(p,normalize(vec3(.5,.4,.75)),.42));m=max(m,b(p,normalize(vec3(-.35,.5,.8)),.36));m=max(m,b(p,normalize(vec3(-.6,-.1,.75)),.45));m=max(m,b(p,normalize(vec3(.75,-.2,-.5)),.5));m=max(m,b(p,normalize(vec3(-.4,.2,-.9)),.5));vec3 c=vec3(.97,.95,.87)*(1.-.17*m);float e=.05;gl_FragColor=vec4(c,o*max(l,e));}'}))}}
 // 바위와 나무의 잔결: 구운 색 위에 가까이서만 보이는 무늬와 요철을 더한다.
 const NOISE='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
-function grain(m,expr,bump,near){m.onBeforeCompile=s=>{s.vertexShader='varying vec3 gp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n gp=position;');
+function grain(m,expr,bump,near,grey){m.onBeforeCompile=s=>{s.vertexShader='varying vec3 gp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n gp=position;');
  s.fragmentShader='varying vec3 gp;\n'+NOISE+'\nfloat gr(vec3 p){return '+expr+';}\n'+s.fragmentShader
-  .replace('#include <color_fragment>','#include <color_fragment>\n float gz=1.-smoothstep('+f(near)+','+f(near*6)+',length(vViewPosition));float gv=gr(gp);diffuseColor.rgb*=mix(1.,.62+.76*gv,.35+.65*gz);')
+  .replace('#include <color_fragment>','#include <color_fragment>\n float gz=1.-smoothstep('+f(near)+','+f(near*6)+',length(vViewPosition));float gv=gr(gp);diffuseColor.rgb*=mix(1.,.62+.76*gv,.35+.65*gz);'+(grey?'{vec3 q=diffuseColor.rgb;float lu=dot(q,vec3(.33,.4,.27));diffuseColor.rgb=mix(q,lu*vec3(1.05,1.,.93),'+f(grey)+'*smoothstep(.02,.2,(q.r-q.g)/max(q.r,.001)));}':''))
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n {vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gd=sign(dt)*(dFdx(gv)*r1+dFdy(gv)*r2);normal=normalize(abs(dt)*normal-gd*'+f(bump)+'*gz);}')};return m}
-const rock=T=>grain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,color:new T.Color(2.5,2.45,2.4)}),'.5*n3(p*vec3(.34,.62,.34))+.32*n3(p*vec3(1.1,1.7,1.1)+7.)+.18*n3(p*2.4+3.)',.8,110);
+const rock=T=>grain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,color:new T.Color(2.5,2.45,2.4)}),'.5*n3(p*vec3(.34,.62,.34))+.32*n3(p*vec3(1.1,1.7,1.1)+7.)+.18*n3(p*2.4+3.)',.8,110,.6);
 const timber=T=>grain(new T.MeshStandardMaterial({vertexColors:true,roughness:.85,color:new T.Color(1.9,1.85,1.8)}),'.6*n3(p*vec3(5.,5.,.7))+.4*n3(p*vec3(13.,13.,1.9)+5.)',.05,34);
 /** 건물을 받치는 바위 둔덕. 윗면은 평평하고(y=0) 아래로 갈수록 울퉁불퉁 넓어진다. rx·rz 윗면 반지름, h 높이, out 퍼지는 정도, grass 풀 덮임(0~1). */
 function mound(T,rx,rz,h,out,grass){const A=56,R=11,pos=[],col=[],idx=[],n=(a,k)=>Math.sin(a*3+k*1.7)*.5+Math.sin(a*7-k*2.3+1)*.3+Math.sin(a*13+k*4.1+2)*.2,mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),G=[.075,.125,.028],K=[.135,.098,.066];
