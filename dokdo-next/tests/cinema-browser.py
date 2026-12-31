@@ -91,6 +91,14 @@ try:
             assert g.locator('.cine-line').bounding_box()['y'] >= b['y'] + b['height'], '글이 영상에 물리지 않는다'
             assert g.evaluate("document.querySelector('#cine').scrollWidth<=document.querySelector('#cine').clientWidth+1"); shot(g, name); assert not errors, errors; c.close()
         print('ok live and YouTube link stay when the list fails, player fits landscape and PC')
+        # 4. 작은 휴대폰에서 메뉴와 쉼터를 다 펼쳐도 화면 안에 있고, 맨 위 단추까지 눌린다.
+        for size in [(390, 664), (375, 553), (320, 568)]:
+            c, g, errors, tube = visit(browser, size); g.locator('#more').click(); g.locator('#b-more').click(); g.locator('#t-rest').click()
+            box = g.locator('#dock').bounding_box(); assert box['y'] >= 56 and box['y'] + box['height'] <= size[1], (size, box)
+            for q in ['#v-cine', '#breath', '#t-deck']: b = g.locator(q).bounding_box(); assert b['y'] >= box['y'] and b['y'] + b['height'] <= size[1] and b['x'] + b['width'] <= size[0], (size, q, b)
+            assert g.locator('#zoom').is_hidden() and g.locator('#wx').is_hidden(), '메뉴를 덮는 단추가 없다'
+            shot(g, f'm{size[0]}'); g.locator('#b-more').click(timeout=5000); assert g.locator('#m-extra').is_hidden(); c.close()
+        print('ok menu with the rest list stays on small phones')
         browser.close()
 finally:
     server.shutdown()
