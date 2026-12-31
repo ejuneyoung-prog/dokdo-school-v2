@@ -105,3 +105,5 @@ jobs:
       - run: python tests/camp-healing.py ${{ matrix.engine }} ${{ matrix.part }}
       - run: python tests/world-browser.py ${{ matrix.engine }}
         if: matrix.part == 3
+      - run: python tests/cinema-browser.py ${{ matrix.engine }}
+        if: matrix.part == 3
