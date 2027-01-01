@@ -30,8 +30,13 @@ test('waves: two places can always be held, and guessing helps less and less',()
 });
 test('the days of the head get harder, what is put off grows, and seven days make a story',()=>{
  for(const id in V.PLANS){const v=V.fresh(1);let last=0;for(v.day=1;v.day<=7;v.day++){const x=V.target(v,id);a.ok(x>=last);last=x;}v.day=1;a.ok(last>V.target(v,id),id);}
- const v=V.fresh(5);let end=null,seen=new Set();for(let d=1;d<=7;d++){a.equal(v.day,d);const o=V.offer(v);a.equal(new Set(o).size,3);a.ok(!o.includes(v.last));const skip=o[1],was=v.wait[skip]||0;a.equal(V.choose(v,'nothing',[1,1,1,1,1,1,1]),false);a.ok(V.choose(v,o[0],[1,1,1,1,1,1,1]));a.ok(v.wait[skip]>was||was===6);seen.add(o[0]);v.got=99;const r=V.closeDay(v);a.ok(r.won);end=r.end;}
+ const v=V.fresh(5);let end=null,seen=new Set();for(let d=1;d<=7;d++){a.equal(v.day,d);const o=V.offer(v);a.equal(new Set(o).size,3);if(d===1)a.ok(o.includes('ship'));a.ok(!o.includes(v.last));const skip=o[1],was=v.wait[skip]||0;a.equal(V.choose(v,'nothing',[1,1,1,1,1,1,1]),false);a.ok(V.choose(v,o[0],[1,1,1,1,1,1,1]));a.ok(v.wait[skip]>was||was===6);seen.add(o[0]);v.got=99;const r=V.closeDay(v);a.ok(r.won);end=r.end;}
  a.ok(seen.size>=3);a.equal(end.stars,7);a.equal(v.best,7);a.equal(v.term,2);a.equal(v.day,1);a.ok(V.ending({stars:1,val:[1,0,0]}).i===3);a.equal(V.ending({stars:5,val:[1,3,1]}).i,1);
+});
+test('the protest broadcast uses only sourced grounds, asks more as days go by, and never fights',()=>{
+ const D=require('../assets/course-data.js'),urls=Object.values(D.sources).map(x=>x.url);for(const p of V.PROOFS){a.ok(urls.includes(p.src[1]),p.src[1]);a.equal(p.line.split('___').length,2);a.equal(new Set(p.pick).size,3);a.ok(p.why);}
+ const v=V.fresh(3);let last=0;for(v.day=1;v.day<=7;v.day++){const c=V.cast(v);a.ok(c.lines.length>=last);last=c.lines.length;a.equal(new Set(c.lines.map(l=>l.i)).size,c.lines.length);for(const l of c.lines)a.deepEqual(l.order.slice().sort(),[0,1,2]);}a.equal(last,3);
+ a.doesNotMatch(read('assets/village.js')+read('assets/tycoon.js'),/들이받|공격|물리쳐|쪽바리|왜놈/);
 });
 test('tending shows on the island, every facility has its own power, nothing leaves the device',()=>{
  const v=V.fresh(1);a.equal(V.bloom(v),0);v.care=60;a.equal(V.bloom(v),30);a.equal(new Set(V.POWER.map(f=>f(2))).size,7);a.ok(V.cap([0,0,3,0,0,0,1])>V.cap([0,0,1,0,0,0,1]));

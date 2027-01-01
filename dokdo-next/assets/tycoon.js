@@ -1299,10 +1299,13 @@ function drawMap(){
  }
 }
 /* ───────── 이장 이야기: 나누기, 그물, 쉼터, 큰 파도, 이장의 하루 ───────── */
-let zoneNow=null,zoneGap=3,nets=[],netGap=3,wb=null,wbTo=null,boatOff=0,payOff=0,wave=null,waveGap=6,wavesLeft=0,later=false,jobT=0,vm='',vclose=null,ticks=null
-function calmDown(){zoneNow=null;zoneGap=3;nets=[];netGap=3;wb=wbTo=null;boatOff=payOff=0;wave=null;waveGap=6;wavesLeft=0}
+let zoneNow=null,zoneGap=3,nets=[],netGap=3,wb=null,wbTo=null,boatOff=0,payOff=0,wave=null,waveGap=6,wavesLeft=0,shipsLeft=0,shipAt=0,later=false,jobT=0,vm='',vclose=null,ticks=null
+function calmDown(){zoneNow=null;zoneGap=3;nets=[];netGap=3;wb=wbTo=null;boatOff=payOff=0;wave=null;waveGap=6;wavesLeft=0;shipsLeft=0;shipAt=0;casting=null}
 const lane=i=>compact?i?[[398,276],[352,230]]:[[74,276],[124,230]]:i?[[456,214],[398,194]]:[[16,212],[84,194]],base0=()=>compact?[236,264]:[238,246]
 const netAt=q=>{let [a,b]=lane(q.side),k=q.t/q.life;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
+let casting=null
+const shipsIn=()=>nets.some(q=>q.ship)
+function addShip(){let side=rand()<.5?0:1;nets=nets.filter(q=>q.side!==side||q===wbTo);nets.push({side,life:B(13,19-v.day),t:0,ship:true});say('일본 배가 나타났어요! 배를 눌러 나가요');music.fx('unlock')}
 function addNet(side,life){nets.push({side,life,t:0})}
 function moreNets(){
  if(v.plan==='sea'||v.rank===2&&v.n>=2){let i=rand()<.5?0:1,k=v.plan==='sea'?B(.8,1-.03*(v.day-1)):1;addNet(i,9*k);addNet(1-i,14.5*k);if(v.rank===2&&v.n===2)say('둘이 함께 와요. 빠른 것부터!')}
@@ -1311,6 +1314,7 @@ function moreNets(){
 function sendBoat(q){if(boatOff>0){say('배를 고치는 중이에요 · '+Math.ceil(boatOff)+'초');music.fx('bad');return}if(wbTo===q)return;wbTo=q;swim=2;music.fx('sail')}
 function landNet(q){
  nets.splice(nets.indexOf(q),1);if(wbTo===q)wbTo=null
+ if(q.ship){say('너무 늦었어요. 다음엔 더 빨리 나가요');music.fx('bad');return}
  let near=spots.map((_,i)=>i).filter(k=>s.items.every(a=>a.k!==k)).sort((a,b)=>(q.side?-1:1)*(spots[a][0]-spots[b][0])).slice(0,3)
  for(let k of near)if(s.items.length<12)s.items.push({k,i:3})
  say('그물이 밀려와 흩어졌어요');music.fx('bad')
@@ -1319,6 +1323,7 @@ function landNet(q){
 function tend(dt){
  boatOff=B(0,boatOff-dt);payOff=B(0,payOff-dt)
  if(vm==='wave'&&wave&&!wave.done){wave.left-=dt;let c=document.getElementById('v-time');if(c)c.textContent=Math.ceil(B(0,wave.left))+'초';if(wave.left<=0)waveEnd()}
+ if(vm==='cast'&&casting&&!casting.done){casting.left-=dt;let c=document.getElementById('v-time');if(c)c.textContent=Math.ceil(B(0,casting.left))+'초';if(casting.left<=0)castEnd(false)}
  if(vm&&!(vm==='sort'&&v.plan==='sort'))return false
  if(vm)ticks()
  if(!vm&&!mode&&boost<=0){
@@ -1328,16 +1333,19 @@ function tend(dt){
  }
  if(v.plan){
  if(V.PLANS[v.plan].time){v.left=B(0,v.left-dt);if(v.got>=V.target(v,v.plan)||v.left<=0||v.plan==='sort'&&!v.hold.length){if(!mode){dayEnd();return false}}}
- else if(!wavesLeft&&v.got>=0&&!wave&&waveGap===Infinity){dayEnd();return false}
+ else if(v.plan==='ship'?!shipsLeft&&!shipsIn():!wavesLeft&&!wave&&waveGap===Infinity){dayEnd();return false}
  }
  if(v.rank>=2){
  let base=base0(),sp=V.boatSpeed(s.lv)*(compact?1:1.5)*dt;wb=wb||base.slice()
  for(let q of nets.slice()){q.t+=dt;if(q.t>=q.life)landNet(q)}
- if(v.job===3&&v.rank>=4&&v.plan!=='sea'&&!wbTo&&nets.length&&boatOff<=0)wbTo=nets.slice().sort((a,b)=>(a.life-a.t)-(b.life-b.t))[0]
+ if(v.job===3&&v.rank>=4&&v.plan!=='sea'&&!wbTo&&nets.some(q=>!q.ship)&&boatOff<=0)wbTo=nets.filter(q=>!q.ship).sort((a,b)=>(a.life-a.t)-(b.life-b.t))[0]
  let to=wbTo?netAt(wbTo):base,d=D(to[0]-wb[0],to[1]-wb[1]),go=sp*(v.job===3&&v.rank>=4&&v.plan!=='sea'?V.friendSpeed(s.lv):1)
- if(d<=B(go,wbTo?7:0)){if(wbTo){let [x,y]=netAt(wbTo);nets.splice(nets.indexOf(wbTo),1);wbTo=null;v.care+=2;s.coins+=15;burst(x,y-8,12);bubbles.push({x,y:y-20,text:'+15',a:1});music.fx('coin');if(v.rank===2)v.n++;if(v.plan==='sea')v.got++;save()}else wb=base.slice()}
+ if(d<=B(go,wbTo?wbTo.ship?26:7:0)){if(wbTo&&wbTo.ship){openCast(wbTo);return false}else if(wbTo){let [x,y]=netAt(wbTo);nets.splice(nets.indexOf(wbTo),1);wbTo=null;v.care+=2;s.coins+=15;burst(x,y-8,12);bubbles.push({x,y:y-20,text:'+15',a:1});music.fx('coin');if(v.rank===2)v.n++;if(v.plan==='sea')v.got++;save()}else wb=base.slice()}
  else{wb[0]+=(to[0]-wb[0])*go/d;wb[1]+=(to[1]-wb[1])*go/d}
- if(!nets.length&&!(v.rank===3&&zoneNow)){netGap-=dt;if(netGap<=0){moreNets();netGap=v.plan==='sea'?1.2:v.rank===2?2.5:20}}
+ if(v.rank===5&&v.plan){
+ if(v.plan==='ship'){if(shipsLeft&&!shipsIn()){shipAt-=dt;if(shipAt<=0){shipsLeft--;shipAt=3;addShip()}}}
+ else if(V.PLANS[v.plan].time&&v.plan!=='sort'&&shipAt>=0&&v.day>=2){shipAt+=dt;if(shipAt>16&&v.left>24){shipAt=-1;addShip()}}}
+ if(!nets.length&&!(v.rank===3&&zoneNow)&&v.plan!=='ship'){netGap-=dt;if(netGap<=0){moreNets();netGap=v.plan==='sea'?1.2:v.rank===2?2.5:20}}
  }
  if(v.rank===3||v.plan==='life'){
  if(!zoneNow){zoneGap-=dt;if(zoneGap<=0){let z=V.pickShelter(v,cat).slice(),p=V.shelterPlan(v.n,s.lv);if(v.plan==='life'){z[2]+=6;z[3]+=1}
@@ -1357,10 +1365,18 @@ function seaDraw(){
  if(wb){let [x,y]=wb.map(R);oval(x,y+1,23,3,'#1483ad');sprite(g,'boat',x,y+R(sin(t*2)),t,wbTo&&netAt(wbTo)[0]<x?-1:1)}
  g.globalAlpha=1
  for(let q of nets){let [x,y]=netAt(q).map(R),k=q.t/q.life,hot=wbTo===q
+ if(q.ship){shipDraw(x,y-4+R(sin(t*2)),q.side?-1:1,hot);frame(x-17,y+7,34,5,ink,1);box(x-16,y+8,R(32*(1-k)),3,k>.6?'#ff6a4d':'#b9e04a');area('ship'+q.side,x-28,y-34,56,54,()=>sendBoat(q));continue}
  oval(x,y+1,13,4,'#0f6f9c');oval(x,y-6,12,11,hot?'#ffc024':k>.6?'#ff8d6b':'#fffdda');oval(x,y-6,10,9,'#2b86b5');sprite(g,'net',x,y+R(sin(t*3+q.side)),t)
  frame(x-13,y+7,26,5,ink,1);box(x-12,y+8,R(24*(1-k)),3,k>.6?'#ff6a4d':'#b9e04a')
  area('net'+q.side,x-24,y-28,48,46,()=>sendBoat(q))}
  if(zoneNow===null)return
+}
+// 일본 배: 흰 고깃배에 일장기. 사람은 그리지 않는다.
+function shipDraw(x,y,d,hot){
+ oval(x,y+5,24,3,'#0f6f9c');if(hot)oval(x,y-7,25,17,'#ffc02466')
+ poly([[x-22,y-5],[x+22,y-5],[x+15,y+5],[x-15,y+5]],ink);poly([[x-19,y-4],[x+19,y-4],[x+13,y+3],[x-13,y+3]],'#e9eef2');box(x-17,y-1,34,2,'#3c6f9c')
+ box(x-5*d-6,y-17,14,13,ink);box(x-5*d-5,y-16,12,11,'#fffdf2');box(x-5*d-3,y-14,3,4,'#4b86ad');box(x-5*d+2,y-14,3,4,'#4b86ad')
+ box(x+11*d,y-25,2,21,ink);frame(x+11*d-(d>0?13:-1),y-26,14,10,ink,1);box(x+11*d-(d>0?12:-2),y-25,12,8,'#fff');oval(x+11*d+(d>0?-6:8),y-21,2,2,'#d5303e')
 }
 const meadow=[[120,181],[146,173],[168,171],[196,164],[214,160],[232,153],[262,146],[286,137],[300,141],[330,145],[348,153],[362,170],[340,176],[322,178],[296,190],[276,188],[258,186],[238,190],[214,188],[196,190],[178,190],[160,186],[134,186],[204,176],[224,170],[268,172],[290,180],[350,164],[308,185],[152,181]]
 function bloomDraw(){
@@ -1377,7 +1393,7 @@ function bloomDraw(){
 }
 /* ── 겹판과 단추. 글자를 읽고 누르는 일은 진짜 단추로 둔다. ── */
 const el=(k,c,x)=>{let e=document.createElement(k);if(c)e.className=c;if(x!=null)e.textContent=x;return e},tapBtn=(c,x,fn)=>{let b=el('button',c,x);b.type='button';b.onclick=fn;return b}
-const pic=(id,z=2)=>{let big=id==='cat'||id==='happy',c=big?png(34,36):png(24,18);c.style.width=c.width*z+'px';c.className='v-pic';c.setAttribute('aria-hidden','true');sprite(c.getContext('2d'),id,big?17:12,big?34:id==='bird'?12:16,1);return c}
+const pic=(id,z=2)=>{let big=id==='cat'||id==='happy',c=big?png(34,36):id==='boat'?png(48,30):png(24,18);c.style.width=c.width*z+'px';c.style.height=c.height*z+'px';c.className='v-pic';c.setAttribute('aria-hidden','true');sprite(c.getContext('2d'),id,big?17:id==='boat'?24:12,big?34:id==='boat'?27:id==='bird'?12:16,1);return c}
 const vbar=el('div','');vbar.id='vbar';const vtop=el('p','v-chip'),bPick=tapBtn('v-act','',()=>{start();focus=2;near()}),bSort=tapBtn('v-act','',()=>{start();openSort()}),bJob=tapBtn('v-act','',()=>{start();openJob()});bPick.id='v-pick';bSort.id='v-sort';bJob.id='v-job';vbar.append(vtop,bPick,bSort,bJob);document.body.append(vbar)
 const vbox=el('div','');vbox.id='vbox';vbox.hidden=true;document.body.append(vbox)
 const put=(e,x)=>{if(e.textContent!==x)e.textContent=x}
@@ -1386,7 +1402,7 @@ function placeBar(thin,yp,u){
  if(thin){vbar.style.top=R(M((Y+296+yp)/2*k+24,yp*k-7))+'px';vbar.style.left='0'}else{vbar.style.top=R(53*u*k)+'px';vbar.style.left='10px'}
  put(bPick,v.rank>=4?'줍기':real()?'줍기 · '+real()+'개 가는 중':'가까운 쓰레기 줍기');bSort.hidden=v.rank<1;put(bSort,'담기 '+v.hold.length+'/'+V.cap(s.lv));bSort.classList.toggle('hot',v.hold.length>=V.cap(s.lv))
  bJob.hidden=v.rank<4;put(bJob,'맡긴 일 · '+['없음','줍기','담기','그물'][v.job])
- vtop.hidden=!v.plan;if(v.plan)put(vtop,v.day+'일째 · '+(v.left?'남은 '+Math.ceil(v.left)+'초':'파도 '+wavesLeft+'번 남음'))
+ vtop.hidden=!v.plan;if(v.plan)put(vtop,v.day+'일째 · '+(v.left?'남은 '+Math.ceil(v.left)+'초':v.plan==='ship'?'바다를 살펴요':'파도 '+wavesLeft+'번 남음'))
 }
 function vopen(name,title,kids,close,cls){
  vm=name;vclose=close||null;let c=el('div','v-card '+(cls||'')),h=el('h2','',title);h.id='v-h';h.tabIndex=-1;c.append(h,...kids);if(close){let x=tapBtn('v-close','✕',close);x.setAttribute('aria-label','닫기');c.append(x)}
@@ -1430,9 +1446,25 @@ function waveEnd(){
  if(v.plan==='wave'){v.got+=n;wavesLeft--;if(wavesLeft<=0){wavesLeft=0;waveGap=Infinity}}
  if(!ok[0])for(let i=0;i<4;i++)spawn();if(!ok[1])boatOff=25;if(!ok[2])payOff=30;v.care+=n*2;music.fx(n>=2?'win':'bad');save();drawWave()
 }
+/* 항의 방송: 근거의 빈칸을 채워 방송문을 잇고, 일본 배는 뱃머리를 돌린다. */
+function openCast(q){let c=V.cast(v);casting={q,lines:c.lines,left:c.time,at:0,miss:0,done:false};music.fx('sail');drawCast()}
+function drawCast(msg){
+ let c=casting,kids=[],top=el('div','v-hero cast');top.append(pic('boat',2.5),el('strong','','“여기는 대한민국 독도입니다!”'))
+ if(!c.done){
+ let l=c.lines[c.at],P=V.PROOFS[l.i],time=el('p','v-left');time.append('근거 '+(c.at+1)+'/'+c.lines.length+' · 남은 시간 ');let b=el('b','',Math.ceil(c.left)+'초');b.id='v-time';time.append(b)
+ let box=el('div','v-list');l.order.forEach(j=>box.append(tapBtn('v-opt big',P.pick[j],()=>{if(j){c.miss++;c.left-=5;music.fx('bad');drawCast('그 말은 근거와 달라요. 다시 골라요')}else{c.at++;music.fx('pick');if(c.at>=c.lines.length)castEnd(true);else drawCast('좋아요! 다음 근거도 이어 가요')}})))
+ kids=[time,top,el('p','v-say',P.line.replace('___','(\u3000\u3000\u3000)')),box,el('p','v-msg',msg||'빈칸에 맞는 말을 골라 방송해요')]
+ }else if(c.ok){
+ kids=[top];c.lines.forEach(l=>{let P=V.PROOFS[l.i],d=el('div','v-proof'),a=el('a','',P.src[0]);a.href=P.src[1];a.target='_blank';a.rel='noopener noreferrer';d.append(el('b','',P.line.replace('___',P.pick[0])),el('span','',P.why+' '),a);kids.push(d)})
+ kids.push(el('p','v-rule good','“뱃머리를 돌려 돌아가 주십시오!” 일본 배가 돌아갔어요.'),tapBtn('v-go','독도로 돌아가기',castShut))
+ }else kids=[top,el('p','v-rule','방송을 마치기 전에 배가 지나갔어요. 근거를 익혀 다음에 다시 나가요.'),tapBtn('v-go','독도로 돌아가기',castShut)]
+ vopen('cast',c.done?c.ok?'우리 바다를 지켰어요':'방송이 늦었어요':'항의 방송',kids,null,'cast')
+}
+function castEnd(ok){let c=casting;if(!c||c.done)return;c.done=true;c.ok=ok;nets=nets.filter(q=>q!==c.q);wbTo=null;if(ok){v.care+=6;s.coins+=40;s.shells++;if(v.plan==='ship')v.got++}music.fx(ok?'win':'bad');save();drawCast()}
+function castShut(){casting=null;vshut()}
 function openCouncil(){
  later=false
- let list=V.offer(v),box=el('div','v-list');list.forEach(id=>{let P=V.PLANS[id],b=tapBtn('v-plan','',()=>{if(!V.choose(v,id,s.lv))return;calmDown();queue=[];free=null;if(id==='wave'){wavesLeft=V.target(v,id)/2;waveGap=2}if(id==='life')zoneGap=.5;if(id==='sea')netGap=.5;vshut();if(id==='sort')openSort()}),w=el('span');b.dataset.plan=id;w.append(el('b','',P.name),el('span','',P.text),el('small','','목표 '+V.target(v,id)+P.unit+(P.time?' · '+V.dayTime(id,s.lv)+'초':'')+(V.grew(v,id)?' · 미뤄서 커졌어요':'')));b.append(pic(P.icon,2.5),w);box.append(b)})
+ let list=V.offer(v),box=el('div','v-list');list.forEach(id=>{let P=V.PLANS[id],b=tapBtn('v-plan','',()=>{if(!V.choose(v,id,s.lv))return;calmDown();queue=[];free=null;if(id==='wave'){wavesLeft=V.target(v,id)/2;waveGap=2}if(id==='ship'){shipsLeft=V.target(v,id)+1;shipAt=1}if(id==='life')zoneGap=.5;if(id==='sea')netGap=.5;vshut();if(id==='sort')openSort()}),w=el('span');b.dataset.plan=id;w.append(el('b','',P.name),el('span','',P.text),el('small','','목표 '+V.target(v,id)+P.unit+(P.time?' · '+V.dayTime(id,s.lv)+'초':'')+(V.grew(v,id)?' · 미뤄서 커졌어요':'')));b.append(pic(P.icon,P.icon==='boat'?1.25:2.5),w);box.append(b)})
  vopen('council',['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째'][v.day-1]+' 날 아침 회의',[el('p','v-rule','오늘은 어떻게 섬을 가꿀까요? 하나만 골라요.'),el('p','v-stars','★'.repeat(v.stars)+'☆'.repeat(V.DAYS-v.stars)),box],()=>{later=true;vshut();say('아래 판을 누르면 회의를 열어요')});save()
 }
 function dayEnd(){
@@ -1722,7 +1754,8 @@ function animate(ms){
  requestAnimationFrame(animate)
 }
 if(v.plan==='wave'){v.got=0;wavesLeft=V.target(v,'wave')/2}
+if(v.plan==='ship'){v.got=0;shipsLeft=V.target(v,'ship')+1}
 resize();if(v.told<0)openRank();requestAnimationFrame(animate)
-window.DokdoTycoon={get s(){return s},get v(){return v},get vm(){return vm},get zone(){return zoneNow},get nets(){return nets},get cat(){return cat},get queue(){return queue},get wave(){return wave},netAt,get boatTo(){return wbTo},spots,step,order,near,council:openCouncil,sendBoat,tend,render,save,screen:(x,y)=>[(x+X)*innerWidth/W,(y+Y)*innerHeight/H]}
+window.DokdoTycoon={get s(){return s},get v(){return v},get vm(){return vm},get zone(){return zoneNow},get nets(){return nets},get cat(){return cat},get queue(){return queue},get wave(){return wave},netAt,get boatTo(){return wbTo},addShip,get casting(){return casting},spots,step,order,near,council:openCouncil,sendBoat,tend,render,save,screen:(x,y)=>[(x+X)*innerWidth/W,(y+Y)*innerHeight/H]}
 
 })();
