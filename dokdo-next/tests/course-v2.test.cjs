@@ -196,3 +196,45 @@ test('An adult who finished all twelve units keeps rotating and stays on the adu
  const after=seen.slice(12);a.equal(new Set(after).size,after.length);
  a.equal(C.advanceTrack(p,s.m),false);a.equal(p.course.track,'adult');
 });
+
+const walk=(s,n,from=0)=>{const sets=[];for(let i=0;i<n;i++){const items=C.lesson(s.learningProfile,s.m,'ko',5,()=>.31,'daily');sets.push(items.map(q=>q.id));learn(s,items,day(from+i));M.validate(s);}return sets;};
+test('두 번째 바퀴: 초등 세 과정은 열두 단원을 마치면 그 과정에서 안 낸 60문제를 만난다',()=>{
+ for(const band of ['8-9','10-11','12-13']){
+  const s=fresh(band),first=walk(s,12).flat(),grade=s.grade,completed=clone(s.learningProfile.course.completed);
+  a.equal(C.lapState(s.learningProfile).open,true);
+  const second=walk(s,12,12);a.equal(new Set(second.flat()).size,60);a.equal(second.flat().some(id=>first.includes(id)),false);
+  for(const ids of second)a.equal(new Set(ids.map(id=>C.getQuestion(id).familyId)).size,5);
+  a.ok(second.flat().every(id=>C.getQuestion(id).difficulty<=2));
+  const l=C.lapState(s.learningProfile);a.equal(l.count,12);a.equal(l.done,true);
+  a.deepEqual(s.learningProfile.course.completed,completed,'첫 바퀴 기록은 그대로다');a.ok(Core.gradeRank(s.grade)>=Core.gradeRank(grade));
+  const third=walk(s,12,24);a.equal(new Set(third.map(x=>C.getQuestion(x[0]).unit)).size,12);
+ }
+});
+test('두 번째 바퀴: 이미 열두 단원을 마친 옛 기록도 바로 열리고, 중학생부터는 예전 그대로다',()=>{
+ const s=fresh('10-11');walk(s,12);const old=clone(s);delete old.learningProfile.course.lap2;M.ensure(old,NOW);M.validate(old);a.equal(C.lapState(old.learningProfile).open,true);
+ for(const band of ['14-16','17-19','20+']){const m=fresh(band),first=walk(m,12);a.equal(C.lapState(m.learningProfile).open,false);a.equal(walk(m,12,12).flat().every(id=>first.flat().includes(id)),true);a.equal(m.learningProfile.course.lap2,undefined);}
+});
+test('두 번째 바퀴: 틀린 문제가 남으면 단원이 끝나지 않고 같은 다섯 문제가 다시 나온다',()=>{
+ const s=fresh('10-11');walk(s,12);const ids=()=>C.lesson(s.learningProfile,s.m).map(q=>q.id).sort();const before=ids(),items=C.lesson(s.learningProfile,s.m),unit=s.learningProfile.course.unit;
+ items.forEach((q,i)=>M.answer(s,q,i>0,{now:day(12)}));const r=M.finish(s,day(12),items);a.equal(r.lap.lapped,false);a.equal(r.completed,false);a.equal(s.learningProfile.course.unit,unit);a.deepEqual(ids(),before);
+});
+test('두 번째 바퀴: 아래 과정을 거쳐 올라온 고학년은 아직 안 푼 문제부터 만난다',()=>{
+ const s=fresh('10-11');walk(s,24);s.learningProfile.course.track='upper';s.learningProfile.course.unit=1;walk(s,12,24);
+ const met=new Set(Object.keys(s.m).map(Number)),lap=walk(s,12,36).flat();a.ok(lap.filter(id=>!met.has(id)).length>=54,String(lap.filter(id=>!met.has(id)).length));
+});
+test('섞어 풀기 도전: 세 단원마다 한 번, 그 세 단원에서 서로 다른 개념 다섯을 낸다',()=>{
+ const s=fresh('10-11');walk(s,12);a.deepEqual(C.lesson(s.learningProfile,s.m,'ko',5,Math.random,'star'),[]);
+ for(let k=1;k<=4;k++){
+  a.equal(C.lapState(s.learningProfile).starReady,false);const units=new Set(walk(s,3,9+3*k).map(x=>C.getQuestion(x[0]).unit));
+  a.equal(C.lapState(s.learningProfile).starReady,true);const items=C.lesson(s.learningProfile,s.m,'ko',5,Math.random,'star');
+  a.equal(items.length,5);a.equal(new Set(items.map(q=>q.familyId)).size,5);a.deepEqual(new Set(items.map(q=>q.unit)),units);
+  items.forEach(q=>M.answer(s,q,true,{mode:'star',now:day(12+3*k)}));a.equal(M.finish(s,day(12+3*k),[],'star').lap.star,true);a.equal(C.lapState(s.learningProfile).stars,k);
+ }
+ a.equal(M.finish(s,day(30),[],'star').lap.star,false);
+});
+test('두 번째 바퀴 기록은 백업에 남고, 빠진 백업과 망가진 값은 거절한다',()=>{
+ const s=fresh('10-11');walk(s,15);a.equal(Object.keys(s.learningProfile.course.lap2).length,3);
+ a.deepEqual(M.parseImport(M.backupText(s,'ko',day(16)),s,day(16)).learningProfile,s.learningProfile);
+ const lower=clone(s);delete lower.learningProfile.course.lap2;a.throws(()=>M.parseImport(M.backupText(lower,'ko',day(16)),s,day(16)));
+ for(const bad of [{'adult:1':'2026-01-01'},{'primary:13':'2026-01-01'},{'primary:1':'x'},[]]){const x=clone(s);x.learningProfile.course.lap2=bad;a.throws(()=>M.validate(x));}
+});
