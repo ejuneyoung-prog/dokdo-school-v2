@@ -150,6 +150,12 @@ with sync_playwright() as pw:
     setup(pg, "g.phase='dawn';g.day=3;g.hp={dad:3,mom:3,me:3,dog:3};g.out={who:'mom',place:'far',left:1,back:4,p:0}")
     tap(pg, '#choices button')
     check('the one who left comes home and says what happened', until(pg, f"!{T}.quiet()&&{S}.run.phase==='day'&&!{S}.run.out&&/엄마가/.test(document.getElementById('story').textContent)", 12000), pg.inner_text('#story'))
+    # 수수께끼의 도움(1/1): 뒤처진 아침에는 젖은 자국과 함께 재료가 놓여 있다.
+    setup(pg, "g.phase='dawn';g.day=2;g.parts=[];g.lamp=0;g.gift=0;g.out=null;g.rest=''")
+    tap(pg, '#choices button')
+    check('a morning with nothing ready: someone left a part and wet tracks', until(pg, f"!{T}.quiet()&&{S}.run.phase==='day'&&{S}.run.day===3&&{S}.run.parts.length===1&&{S}.run.gift===1&&/젖은 자국/.test(document.getElementById('story').textContent)", 15000), pg.inner_text('#story'))
+    check('the gift morning fits the phone', pg.evaluate(FIT))
+    shot(pg, 's08-helper')
     # 라디오 퀴즈
     for right in (False, True):
         setup(pg, "g.quiz=1;g.luck=0;g.phase='night';g.ev='horn';g.used=['horn'];g.who='dad'")

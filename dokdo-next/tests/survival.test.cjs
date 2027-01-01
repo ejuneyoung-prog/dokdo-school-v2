@@ -50,7 +50,8 @@ test('ten thousand careless moves never break the run',()=>{for(let i=0;i<500;i+
 test('a saved run reloads exactly at every step, and a broken one is dropped',()=>{
  for(let i=0;i<60;i++){const s=run(i);for(let k=0;k<60&&s.run.phase!=='end';k++){const g=s.run;if(g.phase==='day')E.spend(s,E.homes(g),k%3?null:E.IDS.find(x=>E.canSend(g,x)),'far');else if(g.phase==='night')E.choose(s,E.canPick(g,'a')?'a':'b');else E.dawn(s);a.deepEqual(E.cleanSave(JSON.parse(JSON.stringify(s))).run,s.run);}}
  for(const bad of[null,[],{v:1,run:{}},{v:2,run:{rng:1,phase:'night',hp:{dad:4}}},{v:2,run:{rng:1,phase:'day',hp:{}}},{v:2,map:[9,-1,'x',2,2],run:{rng:'a'}}]){const s=E.cleanSave(bad);a.equal(s.run,null);a.ok(s.map.every(i=>i>=0&&i<6));}});
-test('daring pays, playing safe rarely escapes, and both roads are worth taking',()=>{const t=Object.fromEntries(sim.table(1500).map(r=>[r.who,r]));a.ok(t.safe.win<.35);a.ok(t.bold.win>.5&&t.bold.win<.75);a.ok(t.plan.win>.42&&t.plan.win<.75);a.ok(t.lamp.win>.38&&t.lamp.win<.7,String(t.lamp.win));a.ok(t.random.win<.25);a.ok(t.bold.win>t.safe.win+.25);});
+/* 1/1 교수님: "성공은 70~80% 정도". 예전의 어려운 기준(신중하면 35% 아래, 잘해도 75% 아래)은 맨 아래 새 기준으로 바꿨다. */
+test('daring still beats playing safe, and both roads are worth taking',()=>{const t=Object.fromEntries(sim.table(1500).map(r=>[r.who,r]));a.ok(t.bold.win>t.safe.win+.05);a.ok(Math.abs(t.plan.win-t.lamp.win)<.12,'raft '+t.plan.win+' lighthouse '+t.lamp.win);});
 test('the page loads nothing from outside and keeps its notice and sources',()=>{a.doesNotMatch(src,/https?:\/\/(?!www\.w3\.org)/);a.match(html,/default-src 'self'/);a.match(html,/국가유산청/);for(const t of['day','dusk','night'])for(const n of['cove-','crew-','raft-','far-'])a.ok(fs.existsSync(path.join(__dirname,'../assets/survival',n+t+'.webp')),n+t);a.ok(fs.existsSync(path.join(__dirname,'../assets/survival/map.webp')));});
 test('radio questions carry an explanation and a source',()=>{const D=require('../assets/course-data.js');let x=1;const R=()=>(x=(x*16807)%2147483647)/2147483647;for(let i=0;i<200;i++){const q=E.pickQuestion(D,[],R);a.ok(q.q&&q.explain&&q.src.length&&q.choices.filter(c=>c.right).length===1);}for(const id in E.EVENTS)for(const q of E.EVENTS[id].q||[])a.ok(D.questions.some(y=>y.id===q),id+q);});
 test('the moving 3d stage is bundled locally, loads late, and the picture version stays as the fallback',()=>{const crypto=require('node:crypto'),V=path.join(__dirname,'../assets/vendor'),meta=JSON.parse(fs.readFileSync(path.join(V,'three-VENDOR.json'),'utf8'));
@@ -59,3 +60,17 @@ test('the moving 3d stage is bundled locally, loads late, and the picture versio
  a.match(fs.readFileSync(path.join(__dirname,'../camp/index.html'),'utf8'),new RegExp(sri.replace(/[+/]/g,'\\$&')),'the same build the World loads');
  a.match(html,/<canvas id="scene3d" aria-hidden="true" hidden>/);a.doesNotMatch(html,/<script[^>]+(three|survival3d|world3d)/,'3d files are not in the first load');a.match(html,/script-src 'self';/);
  const d3=fs.readFileSync(path.join(__dirname,'../assets/survival3d.js'),'utf8');a.doesNotMatch(d3,/https?:\/\/|XMLHttpRequest|sendBeacon|localStorage|fetch\(/);a.match(d3,/return null/);a.match(src,/q3!=='0'/);a.match(src,/if\(live\)\{c\.clearRect/);});
+test('a mysterious helper leaves what the family is short of, at most three times a run',()=>{
+ const mk=f=>{const s=E.fresh();E.start(s,11);const g=s.run;g.phase='dawn';f(g);return s;};
+ let s=mk(g=>{g.day=2;}),x=E.dawn(s);a.equal(s.run.day,3);a.equal(x.gift.kind,'part');a.equal(x.gift.n,1);a.equal(s.run.parts.length,1);a.equal(x.gift.got.length,1,'the screen is told which part');
+ s=mk(g=>{g.day=2;g.parts=['log'];});a.equal(E.dawn(s).gift,null,'a family that is on pace gets nothing');
+ s=mk(g=>{g.day=6;g.lamp=2;g.parts=['log'];});x=E.dawn(s);a.equal(x.gift.kind,'lamp');a.equal(x.gift.step,2);a.equal(s.run.lamp,3,'the lighthouse route is the one ahead, so that is helped');
+ s=mk(g=>{g.day=6;g.lamp=2;g.out={who:'dad',place:'light',left:6,back:9,p:80};});x=E.dawn(s);a.equal(x.gift.kind,'part','while someone is out on the lighthouse job the step is theirs');
+ s=mk(g=>{g.day=3;g.parts=['log','rope'];g.meal=0;g.hp.mom=1;});x=E.dawn(s);a.equal(x.gift.kind,'meal');a.equal(s.run.meal,3);
+ s=mk(g=>{g.day=3;g.parts=['log','rope'];g.meal=0;});a.equal(E.dawn(s).gift,null,'hungry but standing: no help yet');
+ s=mk(g=>{g.day=8;g.gift=E.GIFTS;});a.equal(E.dawn(s).gift,null,'never more than GIFTS');a.equal(E.GIFTS,3);
+ s=mk(g=>{g.day=2;g.out={who:'dad',place:'shore',left:2,back:3,p:0};});x=E.dawn(s);a.ok(x.back);a.equal(x.gift,null,'a morning when someone comes home tells only that');
+ s=mk(g=>{g.day=2;});E.dawn(s);const c=E.cleanSave(JSON.parse(JSON.stringify(s)));a.equal(c.run.gift,1,'the count survives a reload');c.run.gift=99;a.equal(E.cleanSave(JSON.parse(JSON.stringify(c))).run.gift,3);
+ a.match(src,/젖은 자국/);a.match(html,/강치<\/b>[^<]*지금은 사라졌어요/);a.match(html,/놓고 가는 손님도 상상/);
+});
+test('with the helper, careful play gets off the island about three times in four',()=>{const t=Object.fromEntries(sim.table(1200).map(r=>[r.who,r.win]));for(const k of['bold','plan','lamp'])a.ok(t[k]>.68&&t[k]<.88,k+' '+t[k]);a.ok(t.random>.2&&t.random<.45,'random '+t.random);a.ok(t.safe<t.plan,'playing safe is still not the best way');});
