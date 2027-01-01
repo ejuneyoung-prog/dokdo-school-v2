@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./assets/jaridom.css">
 <script defer src="./assets/tap-guard.js"></script>
 <script defer src="./assets/joystick.js"></script>
+<script defer src="./assets/ios-sound.js"></script>
 <script defer src="./assets/jaridom.js"></script>
 </head>
 <body class="play-page jari-page">
@@ -31,7 +32,7 @@
   <button type="button" id="pause" class="j-pause" aria-label="잠시 멈춤">Ⅱ</button>
  </div>
  <div class="j-banner" id="banner" hidden><b id="banner-big"></b><span id="banner-small"></span></div>
- <button type="button" id="boost" class="j-boost" aria-label="빠르게 헤엄치기. 누르는 동안 떼가 조금씩 줄어듭니다"><b aria-hidden="true">≫</b>쌩!</button>
+ <button type="button" id="boost" class="j-boost" aria-label="빠르게 헤엄치기. 누르는 동안 떼가 조금씩 줄어듭니다"><b aria-hidden="true">≫</b><span id="boost-text">쌩!</span></button>
  <p class="j-sr" id="live" aria-live="polite"></p>
 
  <section class="j-panel" id="title" aria-labelledby="t-name">
@@ -41,16 +42,16 @@
   <ul class="j-tips">
    <li><i class="i-move" aria-hidden="true">☝</i><span><b>움직이기</b> 동그라미를 밀거나, 가고 싶은 쪽을 누르고 있어요 <small>컴퓨터는 마우스나 방향키</small></span></li>
    <li><i class="i-eat" aria-hidden="true">✦</i><span><b>먹기</b> 플랑크톤 +1마리, 독도새우 +5마리</span></li>
-   <li><i class="i-stop" aria-hidden="true">!</i><span><b>피하기</b> 버려진 그물·비닐·페트병, 다른 떼, 우리 떼의 꼬리</span></li>
+   <li><i class="i-stop" aria-hidden="true">!</i><span><b>피하기</b> 버려진 그물·비닐·페트병, 다른 떼 <small>우리 꼬리에 닿으면 몇 마리만 흩어져요</small></span></li>
    <li><i class="i-ask" aria-hidden="true">?</i><span><b>부딪히면</b> 문제를 맞혀 떼의 절반을 지켜요</span></li>
   </ul>
   <button type="button" class="primary j-start" id="start">헤엄치기 시작</button>
   <p class="j-best" id="t-best"></p>
-  <ol class="j-seas" id="t-seas" aria-label="바다 다섯 곳과 목표 마릿수"></ol>
+  <ol class="j-seas" id="t-seas" aria-label="바다 다섯 곳의 노는 법과 목표 마릿수"></ol>
   <button type="button" class="j-chip" id="sound" aria-pressed="true">소리 켬</button>
   <details class="j-facts"><summary>사실과 상상, 자료 출처</summary>
    <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 독도새우는 도화새우·가시배새우·물렁가시붉은새우를 함께 부르는 말로, 수심 150~300m에 삽니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다.</p>
-   <p><b>상상</b> · 얕은 바다에서 독도새우를 만나거나, 자리돔이 독도새우를 먹거나, 깊은 바다까지 줄지어 내려가거나, 떼끼리 부딪혀 흩어지는 것은 놀이를 위해 지어낸 장면입니다. 바다를 다섯 곳으로 나눈 이름과 깊이도 놀이를 위해 정한 것입니다.</p>
+   <p><b>상상</b> · 얕은 바다에서 독도새우를 만나거나, 자리돔이 독도새우를 먹거나, 깊은 바다까지 줄지어 내려가거나, 떼끼리 부딪혀 흩어지거나, 큰 물고기가 쫓아오거나, 굴에서 친구가 따라 나오거나, 바닷속 물살이 고리처럼 도는 것은 놀이를 위해 지어낸 장면입니다. 바다를 다섯 곳으로 나눈 이름과 깊이도 놀이를 위해 정한 것입니다.</p>
    <ul>
     <li><a href="https://www.korea.kr/briefing/policyBriefingView.do?newsId=148782503" target="_blank" rel="noopener noreferrer">해양수산부 「독도주변 해양생태조사 결과」 2014</a> (흔한 물고기의 변화)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82" target="_blank" rel="noopener noreferrer">한국해양과학기술원 · 독도 섬효과</a> (플랑크톤과 먹이 관계)</li>
@@ -67,6 +68,12 @@
   <button type="button" class="j-second" id="restart">처음부터 다시</button>
   <button type="button" class="j-second" id="quit">그만하고 결과 보기</button>
   <button type="button" class="j-chip" id="sound2" aria-pressed="true">소리 · 켜짐</button>
+ </section>
+
+ <section class="j-panel j-small" id="pick" hidden aria-labelledby="pick-name">
+  <p class="j-eyebrow">바다 4</p>
+  <h2 id="pick-name" tabindex="-1">재주를 하나 골라요</h2>
+  <div id="pick-list" class="j-choices"></div>
  </section>
 
  <section class="j-panel j-small" id="ask" hidden aria-labelledby="ask-q">

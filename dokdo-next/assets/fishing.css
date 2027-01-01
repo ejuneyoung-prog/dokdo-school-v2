@@ -102,3 +102,34 @@
 .f-haptic{display:block;margin:0 auto 10px;min-height:40px;padding:6px 16px;border-radius:999px;border:1px solid #a9c2ad;background:#fff;color:#24523b;font:inherit;font-size:.875rem;cursor:pointer}
 .f-haptic[aria-pressed=false]{color:#6a7d72;background:#f1f3f0}
 .f-haptic[hidden]{display:none}
+
+/* 바다 고르기·도구 고르기·두 단추 */
+.fish-app [hidden]{display:none!important}
+.fish-app .f-seas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fish-app .f-sea{min-height:44px;padding:6px 2px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:.875rem;letter-spacing:-.03em;white-space:nowrap;font-weight:700;line-height:1.25}
+.fish-app .f-sea[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.fish-app .f-sea.locked{border-style:dashed;background:#eef1ea;color:#566a5d;font-weight:500}
+.fish-app .f-pick{margin:0;font-size:1rem;font-weight:700}
+.fish-app .f-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fish-app .f-tool{min-height:62px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;word-break:keep-all}
+.fish-app .f-tool b{font-size:.9375rem;line-height:1.25}.fish-app .f-tool small{font-size:.875rem;line-height:1.3;color:#4b6658}
+.fish-app .f-tool[aria-pressed="true"]{border-color:#232528;background:#B6D80C;color:#232528}.fish-app .f-tool[aria-pressed="true"] small{color:#232528}
+.fish-app .f-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fish-app .f-guide small{font-size:.875rem}
+@media(max-width:560px){.fish-app .f-card form .primary,.fish-app .f-card input{flex:1 1 100%}.fish-app .f-guide li{padding:7px 8px}.fish-app .f-card{gap:9px}}
+/* 휴대폰 세로: 낚시하는 동안에는 낚시판이 화면을 꽉 채운다. 카드는 바다 그림 크기에 갇히지 않게 화면 전체에 띄운다. */
+@media(max-width:700px) and (orientation:portrait){
+.fish-app .f-stage.is-live{position:fixed;left:0;right:0;top:62px;bottom:0;z-index:40;border:0;border-radius:0;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.fish-app .f-stage.is-live .f-box{flex:1;min-height:0}.fish-app .f-stage.is-live .f-box canvas#sea{height:100%}
+.fish-app .f-stage.is-live .f-info{display:none}
+.fish-app .f-stage.is-live .f-controls{position:static;padding:0;box-shadow:none}
+.fish-app .f-stage .f-hud strong{font-size:1.1rem}.fish-app .f-stage .f-hud small{letter-spacing:-.06em;white-space:nowrap}.fish-app .f-stage .f-hud div{padding:3px 6px}
+.fish-app #catch,.fish-app #end,.fish-app #nobait{position:fixed;z-index:60}
+.fish-app #start{position:static;padding:0;background:none}.fish-app #start .f-card{max-width:none}
+.fish-app .f-box:has(#start:not([hidden])){background:none;touch-action:auto}.fish-app .f-box:has(#start:not([hidden])) canvas#sea{display:none}
+.fish-app .f-stage:has(#start:not([hidden])) :is(.f-hud,.f-controls,.f-info,.f-seas){display:none}
+.fish-app .f-intro{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fish-app{padding-top:10px}
+}
+@media(max-width:700px) and (orientation:portrait){.fish-app #catch{top:62px}}
+@media(max-width:380px){.fish-app .f-guide b{display:none}.fish-app .f-guide li{padding:6px 10px}}

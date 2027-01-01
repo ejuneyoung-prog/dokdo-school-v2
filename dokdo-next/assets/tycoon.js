@@ -801,7 +801,7 @@ const music = (() => {
 
   // 배경 음악은 이 놀이를 위해 만든 연주곡 두 곡입니다. 효과음만 합성합니다.
   // 곡을 바꾸려면 이 목록만 고치면 됩니다. 내력은 docs/GAMES-GANGCHI-TYCOON.ko.md 에 있습니다.
-  const songs = ['./assets/music/tycoon1.mp3', './assets/music/tycoon2.mp3'];
+  const songs = ['./assets/music/bgm6.mp3', './assets/music/bgm5.mp3', './assets/music/bgm7.mp3'];
   let tune = null, track = 0, misses = 0;
   function load() { tune.src = songs[track]; }
   function song(playing) {
@@ -1025,14 +1025,16 @@ function showSources(){
  el.appendChild(b)
  el.hidden=false;b.focus()
 }
-const key='dokdo.paw.island.1'
+const V=window.DokdoVillage,key='dokdo.paw.island.1'
 function fresh(){return {lv:[0,0,1,0,0,0,1],tools:[0,0,0],bag:[0,0,0,0,0],coins:0,shells:0,sec:0,best:0,ended:0,quiz:0,items:[0,1,2,3,4,5,6].map((k,i)=>({k,i:[0,1,0,2,1,0,2][i]})),sound:true,spawn:0,pay:0,gifts:0,helper:0}}
 let s=fresh(),saves=true
 try{let a=JSON.parse(localStorage.getItem(key));if(a&&a.items&&a.lv?.length==7)s=a}catch(e){saves=false}
-function save(){try{localStorage.setItem(key,JSON.stringify(s));saves=true}catch(e){saves=false}}
+let v=V.clean(s.v,s,Date.now()|0)
+function save(){s.v=v;try{localStorage.setItem(key,JSON.stringify(s));saves=true}catch(e){saves=false}}
 const sum=a=>a.reduce((v,u)=>v+u,0),count=()=>sum(s.bag),level=()=>sum(s.lv)-2,clock=t=>F(t/60)+':'+String(F(t)%60).padStart(2,'0')
 function rate(){return F(sum(sites.map((a,i)=>sum(a[5].slice(0,s.lv[i]))))*(1+s.tools[2]*.1))}
-function pct(){return F(level()*80/19+M(20,count()/5))}
+function pct(){return V.bloom(v)}
+const dark=()=>!!s.ended&&(boost>0||mode==='end'||v.plan!==''&&v.left>0&&v.left<12),pos=q=>q.wp||spots[q.k],real=()=>queue.filter(q=>!q.wp).length,full=()=>v.rank>=1&&v.hold.length+real()>=V.cap(s.lv)
 s.gifts=s.gifts||0;s.helper=s.helper||0
 function coast(){return s.items.map(q=>spots[q.k])}
 function price(i){return sites[i][4][s.lv[i]]}
@@ -1058,18 +1060,26 @@ function burst(x,y,n=10){
 function love(x,y){music.fx('pop');bubbles.push({x,y,text:'♥',a:1});happy=.75}
 function order(q){
  if(queue.includes(q))return
+ if(!q.wp&&full()){say(v.hold.length>=V.cap(s.lv)?'손이 가득 찼어요. 먼저 나눠요!':'손이 곧 가득 차요');music.fx('bad');return}
+ if(zoneNow&&!safe(q)){say(q.wp?'그 길은 쉼터를 지나요':'쉼터를 돌아가요. 빈 땅을 눌러 길을 내요');music.fx('bad');return}
  queue.push(q);free=null;happy=0;music.fx('tap');focus=0
 }
+const tail=()=>queue.length?pos(queue[queue.length-1]):cat,safe=q=>!zoneNow||!V.crosses(zoneNow.z,tail(),pos(q))
 function near(){
- let from=queue.length?spots[queue[queue.length-1].k]:cat
+ if(full()){if(!queue.length)openSort();return}
+ let from=tail()
  let distance=q=>D(spots[q.k][0]-from[0],spots[q.k][1]-from[1])
- let q=s.items.filter(v=>!queue.includes(v)).sort((a,b)=>distance(a)-distance(b))[0]
- if(q)order(q);else if(!queue.length&&!s.ended)say('파도가 곧 새 물건을 데려와요')
+ let left=s.items.filter(q=>!queue.includes(q)),q=left.filter(q=>!zoneNow||!V.inside(zoneNow.z,spots[q.k])).sort((a,b)=>distance(a)-distance(b))[0]
+ if(q&&!safe(q)){if(!queue.length)say('쉼터에 막혔어요. 빈 땅을 눌러 돌아가요')}
+ else if(q)order(q);else if(left.length&&zoneNow){if(!queue.length)say('쉼터 밖의 쓰레기를 기다려요')}else if(!queue.length)say('파도가 곧 새 물건을 데려와요')
 }
 function collect(q){
  let [x,y]=spots[q.k],inc=base[q.i]+s.tools[0]*2
  s.items.splice(s.items.indexOf(q),1)
- s.bag[q.i]++;s.coins+=inc
+ s.bag[q.i]++;s.coins+=inc;v.care++
+ if(v.rank>=1)v.hold.push(q.i<3&&rand()<.35?q.i+10:q.i)
+ if(zoneNow)zoneNow.got++
+ if(v.plan==='clean'||v.plan==='life')v.got++
  let shell=count()%5==0
  if(shell)s.shells++
  bubbles.push({x,y:y-30,text:'+'+inc+(shell?'   +1':'') ,a:1,shell})
@@ -1080,9 +1090,8 @@ function collect(q){
  save()
 }
 function spawn(){
- if(s.ended)return
- if(s.items.length>=8)return
- let slots=spots.map((_,i)=>i).filter(k=>coast().concat([cat]).every(([x,y])=>D(x-spots[k][0],y-spots[k][1])>=23))
+ if(s.items.length>=(v.rank>=2?10:8))return
+ let slots=spots.map((_,i)=>i).filter(k=>coast().concat([cat]).every(([x,y])=>D(x-spots[k][0],y-spots[k][1])>=23)&&!(zoneNow&&V.inside(zoneNow.z,spots[k],6)))
  if(!slots.length)return
  let k=slots[F(rand()*slots.length)]
  s.items.push({k,i:F(rand()*(3+(level()>=2)+(level()>=5)))})
@@ -1095,7 +1104,7 @@ function build(i){
  let a=sites[i];burst(a[2],a[3]-15,34)
  say(a[1]+(l?' 업그레이드!':' 완성!')+'   ·   5초마다 '+rate()+' 코인')
  if(level()==19){
- s.ended=B(1,R(s.sec));s.helper=0;s.items=[];queue=[];free=[234,187];s.best=M(s.best||Infinity,s.ended);boost=2.5;music.fx('win')
+ s.ended=B(1,R(s.sec));s.helper=0;queue=[];free=[234,187];s.best=M(s.best||Infinity,s.ended);boost=2.5;music.fx('win')
  }else music.fx('build')
  save()
 }
@@ -1107,7 +1116,7 @@ function train(i){
 function quiz(i){
  if(answer)return
  if(i!==notes[s.quiz][2]){say('한 번 더 생각해 봐요!');music.fx('bad');return}
- answer=true;s.quiz++;s.shells+=3;music.fx('unlock');tm=0;save()
+ answer=true;s.quiz++;v.care+=3;s.shells+=3;music.fx('unlock');tm=0;save()
 }
 function step(dt){
  if(document.hidden)return
@@ -1116,24 +1125,25 @@ function step(dt){
  t+=dt
  if(boost>0){boost-=dt;if(boost<=0){show('end');return}}
  if(!active)return
+ if(!tend(dt))return
  if(!s.ended)s.sec+=dt
- if(s.helper>0&&!s.ended){
+ if(s.helper>0){
  s.helper=B(0,s.helper-dt)
- if(!queue.length&&!free&&s.items.length)near()
+ if(!queue.length&&!free&&s.items.length&&!full())near()
  }
 
  if(t>lastSave+4){save();lastSave=t}
  happy-=dt;focus-=dt;swim-=dt;tipT-=dt
- if(!s.ended){s.spawn+=dt;if(s.spawn>=(s.helper>0?3.1:3.35)){spawn();s.spawn=0}}
+ s.spawn+=dt;if(s.spawn>=(zoneNow||v.plan==='clean'?1.5:v.rank>=1?2.7:s.helper>0?3.1:3.35)){spawn();s.spawn=0}
  s.pay+=dt
- if(s.pay>=5){s.pay-=5;s.coins+=rate();auto=rate() ? .95 : 0}
+ if(s.pay>=5){s.pay-=5;if(payOff<=0){s.coins+=rate();auto=rate() ? .95 : 0}}
  auto-=dt
- let to=queue.length?spots[queue[0].k]:free
+ let to=queue.length?pos(queue[0]):free
  if(to){
- let dx=to[0]-cat[0],dy=to[1]-cat[1],len=D(dx,dy),v=(65+s.tools[1]*23)*dt
+ let dx=to[0]-cat[0],dy=to[1]-cat[1],len=D(dx,dy),go=(65+s.tools[1]*23)*dt
  if(A(dx)>1)dir=dx>0?1:-1
- if(len<=v){cat=to.slice();if(queue.length)collect(queue.shift());else free=null}
- else {cat[0]+=dx*v/len;cat[1]+=dy*v/len}
+ if(len<=go){cat=to.slice();if(queue.length){let q=queue.shift();if(!q.wp)collect(q)}else free=null}
+ else {cat[0]+=dx*go/len;cat[1]+=dy*go/len}
  }
  for(let q of bubbles){q.y-=14*dt;q.a-=dt}
  for(let q of stars){q.x+=q.a*dt;q.y+=q.b*dt;q.b+=65*dt;q.l-=dt}
@@ -1174,9 +1184,9 @@ function drawMap(){
  g.globalAlpha=amount
  box(-X,-Y,W,Y+83,'#ff819075');box(-X,83,W,H-Y-83,'#ff856128')
  g.globalAlpha=1
- if(!s.ended){g.drawImage(peaks[0],0,0,W,Y+83,-X,-Y,W,Y+83);g.globalAlpha=amount;g.drawImage(peaks[1],0,0,W,Y+83,-X,-Y,W,Y+83);g.globalAlpha=1}
+ if(!dark()){g.drawImage(peaks[0],0,0,W,Y+83,-X,-Y,W,Y+83);g.globalAlpha=amount;g.drawImage(peaks[1],0,0,W,Y+83,-X,-Y,W,Y+83);g.globalAlpha=1}
  }
- if(s.ended){
+ if(dark()){
  box(-X,-Y,W,H,'#1e1b6585')
  ramp(-Y,Y+82,[[27,29,85],[64,51,133],[150,89,158],[255,149,126]],2)
  for(let i=0;i<80;i++){
@@ -1202,21 +1212,23 @@ function drawMap(){
  x+=R(cos(t+a)*4)
  if(f>.92)sparkle(x,y,2);else box(x-2,y,5,1,'#dcffff')
  }}
- for(let j=0;j<3;j++){
+ for(let j=0;j<3+F(V.bloom(v)/25);j++){
  let x=R((t*(8+j*.35)+W*.53+j*21)%W)-X,y=50+R(5*sin(t+j)+j*6)
  sprite(g,'bird',x,y,t+j*.24)
  }
- if(s.lv[1]){
+ if(v.rank>=2)seaDraw()
+ else if(s.lv[1]){
  let bx=R(150+sin(t*.094)*53),by=249+R(6*sin(t*.12));boat(bx,by)
  }else boat(compact?110+R(6*sin(t*.28)):40+R(6*sin(t*.24)),compact?259:174)
  flag(270,132,t)
- if(s.ended){
+ if(dark()){
  let x=318,y=57
  g.globalAlpha=.45
  poly([[x,y-2],[x+180,y-8+25*sin(t)],[x+180,y+16+25*sin(t)],[x,y+2]],'#ffff94')
  g.globalAlpha=1
  }
- if(giftReady())treasure(compact?336:424,compact?256:202)
+ if(giftReady())treasure(compact?v.rank>=2?66:336:424,compact?v.rank>=2?168:256:v.rank>=2?128:202)
+ bloomDraw()
  let people=[]
  sites.forEach(([id,n,x,y],i)=>{
  if(!s.lv[i])return
@@ -1258,10 +1270,11 @@ function drawMap(){
  }
  let [x,y]=cat.map(R),walk=queue.length||free
  people.push([y+.5,()=>{shadow(x,y,11);sprite(g,walk?'walk':happy>0?'happy':'cat',x,y,t,dir)}])
- if(s.helper>0&&!s.ended){
+ if(s.helper>0){
  sprite(g,'bird',x-dir*20,y-24+R(3*sin(t*6)),t,dir)
  words(Math.ceil(s.helper)+'초',x-dir*20,y-39,8,iv,'center',28,900,ink)
  }
+ for(let q of queue)if(q.wp){let [x,y]=q.wp;oval(x,y,5,3,ink);oval(x,y,4,2,sun)}
  people.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())
  for(let q of s.items){let [a,b]=spots[q.k];area('item'+q.k,a-(compact?14:10),b-(compact?21:17),compact?29:21,compact?29:21,()=>order(q))}
  if(!count()&&!walk&&!mode){
@@ -1285,14 +1298,190 @@ function drawMap(){
  if(a.shell)icon('shell',a.x+25,a.y)
  }
 }
-function target(){
- let i=suggest()
- if(count()<5)return ['쓰레기 줍기',count(),5,()=>{focus=4;near()}]
- if(i==null){
- if(s.ended)return ['독도 정화 완료',100,100,()=>show('end')]
- return ['쓰레기 줍기',count(),100,()=>{focus=4;near()}]
+/* ───────── 이장 이야기: 나누기, 그물, 쉼터, 큰 파도, 이장의 하루 ───────── */
+let zoneNow=null,zoneGap=3,nets=[],netGap=3,wb=null,wbTo=null,boatOff=0,payOff=0,wave=null,waveGap=6,wavesLeft=0,shipsLeft=0,shipAt=0,later=false,jobT=0,vm='',vclose=null,ticks=null
+function calmDown(){zoneNow=null;zoneGap=3;nets=[];netGap=3;wb=wbTo=null;boatOff=payOff=0;wave=null;waveGap=6;wavesLeft=0;shipsLeft=0;shipAt=0;casting=null}
+const lane=i=>compact?i?[[398,276],[352,230]]:[[74,276],[124,230]]:i?[[456,214],[398,194]]:[[16,212],[84,194]],base0=()=>compact?[236,264]:[238,246]
+const netAt=q=>{let [a,b]=lane(q.side),k=q.t/q.life;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
+let casting=null
+const shipsIn=()=>nets.some(q=>q.ship)
+function addShip(){let side=rand()<.5?0:1;nets=nets.filter(q=>q.side!==side||q===wbTo);nets.push({side,life:B(13,19-v.day),t:compact?1:0,ship:true});say('일본 배가 나타났어요! 배를 눌러 나가요');music.fx('unlock')}
+function addNet(side,life){nets.push({side,life,t:0})}
+function moreNets(){
+ if(v.plan==='sea'||v.rank===2&&v.n>=2){let i=rand()<.5?0:1,k=v.plan==='sea'?B(.8,1-.03*(v.day-1)):1;addNet(i,9*k);addNet(1-i,14.5*k);if(v.rank===2&&v.n===2)say('둘이 함께 와요. 빠른 것부터!')}
+ else addNet(rand()<.5?0:1,16)
+}
+function sendBoat(q){if(boatOff>0){say('배를 고치는 중이에요 · '+Math.ceil(boatOff)+'초');music.fx('bad');return}if(wbTo===q)return;wbTo=q;swim=2;music.fx('sail')}
+function landNet(q){
+ nets.splice(nets.indexOf(q),1);if(wbTo===q)wbTo=null
+ if(q.ship){say('너무 늦었어요. 다음엔 더 빨리 나가요');music.fx('bad');return}
+ let near=spots.map((_,i)=>i).filter(k=>s.items.every(a=>a.k!==k)).sort((a,b)=>(q.side?-1:1)*(spots[a][0]-spots[b][0])).slice(0,3)
+ for(let k of near)if(s.items.length<12)s.items.push({k,i:3})
+ say('그물이 밀려와 흩어졌어요');music.fx('bad')
+}
+/* 시간을 흘려보낸다. 겹판이 떠 있어 놀이를 멈춰야 하면 false */
+function tend(dt){
+ boatOff=B(0,boatOff-dt);payOff=B(0,payOff-dt)
+ if(vm==='wave'&&wave&&!wave.done){wave.left-=dt;let c=document.getElementById('v-time');if(c)c.textContent=Math.ceil(B(0,wave.left))+'초';if(wave.left<=0)waveEnd()}
+ if(vm==='cast'&&casting&&!casting.done){casting.left-=dt;let c=document.getElementById('v-time');if(c)c.textContent=Math.ceil(B(0,casting.left))+'초';if(casting.left<=0)castEnd(false)}
+ if(vm&&!(vm==='sort'&&v.plan==='sort'))return false
+ if(vm)ticks()
+ if(!vm&&!mode&&boost<=0){
+ if(v.told<v.rank){openRank();return false}
+ if(V.ready(v,s)){V.promote(v,s);calmDown();queue=[];free=null;music.fx('win');save();openRank();return false}
+ if(v.rank===5&&!v.plan&&!later){openCouncil();return false}
  }
- return [i===6&&s.lv[6]===2?'등대 점등':sites[i][1]+(s.lv[i]?' 강화':' 건설'),M(s.coins,price(i)),price(i),()=>show('build',i)]
+ if(v.plan){
+ if(V.PLANS[v.plan].time){v.left=B(0,v.left-dt);if(v.got>=V.target(v,v.plan)||v.left<=0||v.plan==='sort'&&!v.hold.length){if(!mode){dayEnd();return false}}}
+ else if(v.plan==='ship'?!shipsLeft&&!shipsIn():!wavesLeft&&!wave&&waveGap===Infinity){dayEnd();return false}
+ }
+ if(v.rank>=2){
+ let base=base0(),sp=V.boatSpeed(s.lv)*(compact?1:1.5)*dt;wb=wb||base.slice()
+ for(let q of nets.slice()){q.t+=dt;if(q.t>=q.life)landNet(q)}
+ if(v.job===3&&v.rank>=4&&v.plan!=='sea'&&!wbTo&&nets.some(q=>!q.ship)&&boatOff<=0)wbTo=nets.filter(q=>!q.ship).sort((a,b)=>(a.life-a.t)-(b.life-b.t))[0]
+ let to=wbTo?netAt(wbTo):base,d=D(to[0]-wb[0],to[1]-wb[1]),go=sp*(v.job===3&&v.rank>=4&&v.plan!=='sea'?V.friendSpeed(s.lv):1)
+ if(d<=B(go,wbTo?wbTo.ship?26:7:0)){if(wbTo&&wbTo.ship){openCast(wbTo);return false}else if(wbTo){let [x,y]=netAt(wbTo);nets.splice(nets.indexOf(wbTo),1);wbTo=null;v.care+=2;s.coins+=15;burst(x,y-8,12);bubbles.push({x,y:y-20,text:'+15',a:1});music.fx('coin');if(v.rank===2)v.n++;if(v.plan==='sea')v.got++;save()}else wb=base.slice()}
+ else{wb[0]+=(to[0]-wb[0])*go/d;wb[1]+=(to[1]-wb[1])*go/d}
+ if(v.rank===5&&v.plan){
+ if(v.plan==='ship'){if(shipsLeft&&!shipsIn()){shipAt-=dt;if(shipAt<=0){shipsLeft--;shipAt=3;addShip()}}}
+ else if(V.PLANS[v.plan].time&&v.plan!=='sort'&&shipAt>=0&&v.day>=2){shipAt+=dt;if(shipAt>16&&v.left>24){shipAt=-1;addShip()}}}
+ if(!nets.length&&!(v.rank===3&&zoneNow)&&v.plan!=='ship'){netGap-=dt;if(netGap<=0){moreNets();netGap=v.plan==='sea'?1.2:v.rank===2?2.5:20}}
+ }
+ if(v.rank===3||v.plan==='life'){
+ if(!zoneNow){zoneGap-=dt;if(zoneGap<=0){let z=V.pickShelter(v,cat).slice(),p=V.shelterPlan(v.n,s.lv);if(v.plan==='life'){z[2]+=6;z[3]+=1}
+ zoneNow={z,left:v.plan==='life'?20:p.time,got:0,need:v.plan==='life'?99:p.need};queue=[];free=null;for(let i=0;i<12&&s.items.filter(q=>!V.inside(z,spots[q.k])).length<4;i++)spawn();say('바닷새가 내려왔어요. 비켜서 가요!');music.fx('unlock')}}
+ else{zoneNow.left-=dt
+ if(zoneNow.got>=zoneNow.need){zoneNow=null;zoneGap=4;v.n++;v.care+=5;say('새들이 편히 쉬었어요! 쉼터 성공');music.fx('win');queue=[];save()}
+ else if(zoneNow.left<=0){let life=v.plan==='life';zoneNow=null;zoneGap=life?1:4;queue=[];say(life?'새들이 자리를 옮겨요':'조금 모자랐어요. 다시 해 봐요')}}
+ }else zoneNow=null
+ if(v.rank===4||v.plan==='wave'&&wavesLeft){waveGap-=dt;if(waveGap<=0&&!mode){openWave();return false}}
+ if(v.rank>=4&&v.job){jobT+=dt*V.friendSpeed(s.lv)
+ if(v.job===1&&jobT>2.2){jobT=0;if(!queue.length&&!full()&&!free)near()}
+ if(v.job===2&&jobT>1.7){jobT=0;if(v.hold.length&&v.plan!=='sort'){v.hold.shift();s.coins+=V.sortPay(s.lv);v.care++}}}
+ return true
+}
+function seaDraw(){
+ if(boatOff>0&&wb){g.globalAlpha=.55}
+ if(wb){let [x,y]=wb.map(R);oval(x,y+1,23,3,'#1483ad');sprite(g,'boat',x,y+R(sin(t*2)),t,wbTo&&netAt(wbTo)[0]<x?-1:1)}
+ g.globalAlpha=1
+ for(let q of nets){let [x,y]=netAt(q).map(R),k=q.t/q.life,hot=wbTo===q
+ if(q.ship){shipDraw(x,y-4+R(sin(t*2)),q.side?-1:1,hot);frame(x-17,y+7,34,5,ink,1);box(x-16,y+8,R(32*(1-k)),3,k>.6?'#ff6a4d':'#b9e04a');area('ship'+q.side,x-28,y-34,56,54,()=>sendBoat(q));continue}
+ oval(x,y+1,13,4,'#0f6f9c');oval(x,y-6,12,11,hot?'#ffc024':k>.6?'#ff8d6b':'#fffdda');oval(x,y-6,10,9,'#2b86b5');sprite(g,'net',x,y+R(sin(t*3+q.side)),t)
+ frame(x-13,y+7,26,5,ink,1);box(x-12,y+8,R(24*(1-k)),3,k>.6?'#ff6a4d':'#b9e04a')
+ area('net'+q.side,x-24,y-28,48,46,()=>sendBoat(q))}
+ if(zoneNow===null)return
+}
+// 일본 배: 흰 고깃배에 일장기. 사람은 그리지 않는다.
+function shipDraw(x,y,d,hot){
+ oval(x,y+5,24,3,'#0f6f9c');if(hot)oval(x,y-7,25,17,'#ffc02466')
+ poly([[x-22,y-5],[x+22,y-5],[x+15,y+5],[x-15,y+5]],ink);poly([[x-19,y-4],[x+19,y-4],[x+13,y+3],[x-13,y+3]],'#e9eef2');box(x-17,y-1,34,2,'#3c6f9c')
+ box(x-5*d-6,y-17,14,13,ink);box(x-5*d-5,y-16,12,11,'#fffdf2');box(x-5*d-3,y-14,3,4,'#4b86ad');box(x-5*d+2,y-14,3,4,'#4b86ad')
+ box(x+11*d,y-25,2,21,ink);frame(x+11*d-(d>0?13:-1),y-26,14,10,ink,1);box(x+11*d-(d>0?12:-2),y-25,12,8,'#fff');oval(x+11*d+(d>0?-6:8),y-21,2,2,'#d5303e')
+}
+const meadow=[[120,181],[146,173],[168,171],[196,164],[214,160],[232,153],[262,146],[286,137],[300,141],[330,145],[348,153],[362,170],[340,176],[322,178],[296,190],[276,188],[258,186],[238,190],[214,188],[196,190],[178,190],[160,186],[134,186],[204,176],[224,170],[268,172],[290,180],[350,164],[308,185],[152,181]]
+function bloomDraw(){
+ let n=F(V.bloom(v)*meadow.length/100)
+ for(let i=0;i<n;i++){let [x,y]=meadow[i*7%meadow.length]
+ oval(x,y,7,2,'#2c8a4a');oval(x,y-1,6,2,'#55b552')
+ for(let [a,b] of [[-5,-2],[0,-4],[5,-2],[-2,0],[3,1]]){let c=i%4===3?'#fffdf2':'#a77bec';box(x+a-1,y+b-2,3,1,c);box(x+a-2,y+b-1,5,1,c);box(x+a-1,y+b,3,1,i%4===3?'#d9dfe8':'#7f55c9');box(x+a,y+b-1,1,1,'#ffd44a')}}
+ if(!zoneNow)return
+ let [x,y,w,h]=zoneNow.z
+ g.globalAlpha=.72;oval(x,y,w,h,'#fff3b0');g.globalAlpha=1
+ for(let i=0;i<24;i++){let a=pi*2*i/24+t*.15;box(x+cos(a)*w-1,y+sin(a)*h-1,3,2,i%2?'#fffdf0':'#e2603f')}
+ for(let i=0;i<3;i++)sprite(g,i%2?'gull':'bird',x-16+i*16,y+(i%2?5:0),i%2?t:0,i%2?1:-1)
+ words('쉼터 '+Math.ceil(zoneNow.left)+'초',x,y-h-20,11,iv,'center',80,900,ink)
+}
+/* ── 겹판과 단추. 글자를 읽고 누르는 일은 진짜 단추로 둔다. ── */
+const el=(k,c,x)=>{let e=document.createElement(k);if(c)e.className=c;if(x!=null)e.textContent=x;return e},tapBtn=(c,x,fn)=>{let b=el('button',c,x);b.type='button';b.onclick=fn;return b}
+const pic=(id,z=2)=>{let big=id==='cat'||id==='happy',c=big?png(34,36):id==='boat'?png(48,30):png(24,18);c.style.width=c.width*z+'px';c.style.height=c.height*z+'px';c.className='v-pic';c.setAttribute('aria-hidden','true');sprite(c.getContext('2d'),id,big?17:id==='boat'?24:12,big?34:id==='boat'?27:id==='bird'?12:16,1);return c}
+const vbar=el('div','');vbar.id='vbar';const vtop=el('p','v-chip'),bPick=tapBtn('v-act','',()=>{start();focus=2;near()}),bSort=tapBtn('v-act','',()=>{start();openSort()}),bJob=tapBtn('v-act','',()=>{start();openJob()});bPick.id='v-pick';bSort.id='v-sort';bJob.id='v-job';vbar.append(vtop,bPick,bSort,bJob);document.body.append(vbar)
+const vbox=el('div','');vbox.id='vbox';vbox.hidden=true;document.body.append(vbox)
+const put=(e,x)=>{if(e.textContent!==x)e.textContent=x}
+function placeBar(thin,yp,u){
+ let k=innerHeight/H;vbar.className=thin?'thin':'wide';vbar.hidden=!!mode||!!vm
+ if(thin){vbar.style.top=R(M((Y+296+yp)/2*k+24,yp*k-7))+'px';vbar.style.left='0'}else{vbar.style.top=R(53*u*k)+'px';vbar.style.left='10px'}
+ put(bPick,v.rank>=4?'줍기':real()?'줍기 · '+real()+'개 가는 중':'가까운 쓰레기 줍기');bSort.hidden=v.rank<1;put(bSort,'담기 '+v.hold.length+'/'+V.cap(s.lv));bSort.classList.toggle('hot',v.hold.length>=V.cap(s.lv))
+ bJob.hidden=v.rank<4;put(bJob,'맡긴 일 · '+['없음','줍기','담기','그물'][v.job])
+ vtop.hidden=!v.plan;if(v.plan)put(vtop,v.day+'일째 · '+(v.left?'남은 '+Math.ceil(v.left)+'초':v.plan==='ship'?'바다를 살펴요':'파도 '+wavesLeft+'번 남음'))
+}
+function vopen(name,title,kids,close,cls){
+ vm=name;vclose=close||null;let c=el('div','v-card '+(cls||'')),h=el('h2','',title);h.id='v-h';h.tabIndex=-1;c.append(h,...kids);if(close){let x=tapBtn('v-close','✕',close);x.setAttribute('aria-label','닫기');c.append(x)}
+ vbox.setAttribute('role','dialog');vbox.setAttribute('aria-modal','true');vbox.setAttribute('aria-labelledby','v-h');vbox.replaceChildren(c);vbox.hidden=false;vbox.scrollTop=0;h.focus({preventScroll:true});if(window.DokdoTapGuard)window.DokdoTapGuard.mark(380)
+}
+function vshut(){vm='';vclose=null;vbox.hidden=true;vbox.replaceChildren();cvs.focus({preventScroll:true});if(window.DokdoTapGuard)window.DokdoTapGuard.mark(250);save()}
+function ladder(){let o=el('ol','v-ladder');V.RANKS.forEach((a,i)=>{let l=el('li',i<v.rank?'done':i===v.rank?'now':'');l.append(el('b','',a.name),el('span','',a.job));o.append(l)});return o}
+function openRank(){
+ let r=V.RANKS[v.rank],first=v.told<v.rank,brand=v.told<0,ok=()=>{v.told=v.rank;start();vshut()}
+ let top=el('div','v-hero');top.append(pic(v.rank===5?'happy':'cat',3));let w=el('div');w.append(el('strong','',brand?'내가 바로 독도 이장':first?r.name+(v.rank?'이 되었어요!':'이에요'):'지금은 '+r.name),el('p','',brand?'독도를 가꾸면 꽃이 피고 새가 돌아와요. 여섯 가지 일을 차례로 맡아 독도 이장이 되어 봐요.':r.rule));top.append(w)
+ let kids=[top];if(brand)kids.push(el('p','v-rule',r.name+' · '+r.rule));kids.push(ladder(),tapBtn('v-go',brand?'섬 가꾸러 가기':first?'시작하기':'계속하기',ok));vopen('rank',brand?'독도 타이쿤':first?'새로 맡은 일':'내가 맡은 일',kids,first?null:ok)
+}
+const kinds=['bottle','can','carton','net','tire']
+function openSort(){
+ if(!v.hold.length){say('아직 든 것이 없어요. 먼저 주워요');return}
+ let missed=false,now=el('div','v-now'),msg=el('p','v-msg','어느 통에 담을까요?'),row=el('div','v-bins'),left=el('p','v-left');msg.setAttribute('role','status')
+ let say1=()=>put(left,v.plan==='sort'?'바르게 '+v.got+'/'+V.target(v,'sort')+' · 남은 '+Math.ceil(v.left)+'초':'남은 것 '+v.hold.length+'개'+(v.run>1?' · 이어서 '+v.run+'번 바르게!':''))
+ let draw=()=>{let i=v.hold[0];if(i==null){vshut();return}say1();now.replaceChildren(pic(kinds[i%10],5),el('b','',names[i%10]+(V.wet(i)?' · 안에 물이 남았어요':'')));now.classList.toggle('wet',V.wet(i));}
+ let pick=b=>{let o=V.sortTry(v,b,missed);if(o==='right'||o==='late'){s.coins+=V.sortPay(s.lv);if(o==='right'){if(v.rank===1)v.n++;if(v.plan==='sort')v.got++;if(v.run%5===0){s.shells++;put(msg,'다섯 번 이어서! 조개 1개를 얻었어요')}else put(msg,'딱 맞아요!')}else put(msg,'이번엔 맞았어요!');missed=false;music.fx('pick')}
+ else if(o==='poured'){put(msg,'비웠어요. 이제 담아요!');music.fx('tap')}else{missed=true;put(msg,o==='wet'?'안에 물이 남았어요. 먼저 비워요':'그 통이 아니에요. 다시 골라요');music.fx('bad')}draw()}
+ V.BINS.forEach((n,i)=>row.append(tapBtn('v-bin b'+i,n,()=>pick(i))));row.append(tapBtn('v-bin pour','물 비우기',()=>pick('pour')))
+ draw();vopen('sort',v.plan==='sort'?'분리배출 하는 날':'나눠 담기',[left,now,msg,row],vshut);ticks=say1
+}
+function openJob(){
+ let box=el('div','v-list');['맡기지 않기','가까운 쓰레기 줍기','든 것 나눠 담기','떠내려오는 그물 건지기'].forEach((n,i)=>{let b=tapBtn('v-opt'+(v.job===i?' on':''),n,()=>{v.job=i;jobT=0;vshut();say(i?'친구가 일을 맡았어요':'이제 내가 다 해요')});b.setAttribute('aria-pressed',String(v.job===i));box.append(b)})
+ vopen('job','친구에게 맡길 일 하나',[el('p','v-rule','나머지는 내가 해요. 바꾸고 싶으면 언제든 다시 골라요.'),box],vshut)
+}
+function openWave(){wave={...V.makeWave(v),at:[-1,-1,-1],left:V.waveTime(s.lv),done:false};music.fx('unlock');drawWave(true)}
+function drawWave(first){
+ let w=wave,p=V.force(w.at,w.home),ok=V.held(w,w.at),places=el('div','v-places')
+ V.PLACES.forEach((n,i)=>{let d=el('div','v-place'+(ok[i]?' ok':''));d.append(el('b','',n),el('span','','파도 '+w.need[i]),el('span','','막을 힘 '+p[i]));d.setAttribute('aria-label',n+' 파도 '+w.need[i]+', 막을 힘 '+p[i]+(ok[i]?', 지킬 수 있어요':''));places.append(d)})
+ let kids=[];if(!w.done){let c=el('p','v-left');c.append('남은 시간 ');let b=el('b','',Math.ceil(B(0,w.left))+'초');b.id='v-time';c.append(b);kids.push(c)}
+ kids.push(places)
+ if(!w.done){V.FRIENDS.forEach((n,i)=>{let r=el('div','v-friend'),q=el('p');q.append(el('b','',n),el('span','',V.PLACES[w.home[i]]+'에서 힘 2, 다른 곳은 1'));let bs=el('div','v-three');V.PLACES.forEach((m,j)=>{let b=tapBtn('v-opt'+(w.at[i]===j?' on':''),m,()=>{w.at[i]=w.at[i]===j?-1:j;music.fx('tap');drawWave();let f=vbox.querySelector('[data-f="'+i+j+'"]');if(f)f.focus({preventScroll:true})});b.dataset.f=''+i+j;b.setAttribute('aria-pressed',String(w.at[i]===j));bs.append(b)});r.append(pic(['crab','seal','gull'][i],2.5),q,bs);kids.push(r)});kids.push(tapBtn('v-go','이대로 지켜요',waveEnd))}
+ else{let n=ok.filter(Boolean).length,lost=V.PLACES.map((m,i)=>ok[i]?'':[m+': 쓰레기가 더 밀려왔어요',m+': 배를 25초 동안 고쳐요',m+': 30초 동안 코인 수입이 쉬어요'][i]).filter(Boolean);kids.push(el('p','v-rule'+(n>=2?' good':''),n===3?'세 곳을 모두 지켰어요!':n===2?'두 곳을 지켰어요. 잘했어요!':'이번 파도는 셌어요. 다음엔 두 곳을 먼저 정해 봐요.'));if(lost.length){let u=el('ul','v-lost');lost.forEach(x=>u.append(el('li','',x)));kids.push(u)}kids.push(tapBtn('v-go','섬으로 돌아가기',()=>{wave=null;vshut()}))}
+ if(first||w.done)vopen('wave',w.done?'파도가 지나갔어요':'큰 파도가 와요!',kids,null,'wave');else{let c=vbox.firstChild,y=c.scrollTop;c.replaceChildren(c.firstChild,...kids);c.scrollTop=y}
+}
+function waveEnd(){
+ let w=wave;if(!w||w.done)return;w.done=true;let ok=V.held(w,w.at),n=ok.filter(Boolean).length;V.waved(v,n);waveGap=v.plan==='wave'?5:26
+ if(v.rank===4&&n>=2)v.n++
+ if(v.plan==='wave'){v.got+=n;wavesLeft--;if(wavesLeft<=0){wavesLeft=0;waveGap=Infinity}}
+ if(!ok[0])for(let i=0;i<4;i++)spawn();if(!ok[1])boatOff=25;if(!ok[2])payOff=30;v.care+=n*2;music.fx(n>=2?'win':'bad');save();drawWave()
+}
+/* 항의 방송: 근거의 빈칸을 채워 방송문을 잇고, 일본 배는 뱃머리를 돌린다. */
+function openCast(q){let c=V.cast(v);casting={q,lines:c.lines,left:c.time,at:0,miss:0,done:false};music.fx('sail');drawCast()}
+function drawCast(msg){
+ let c=casting,kids=[],top=el('div','v-hero cast');top.append(pic('boat',2.5),el('strong','','“여기는 대한민국 독도입니다!”'))
+ if(!c.done){
+ let l=c.lines[c.at],P=V.PROOFS[l.i],time=el('p','v-left');time.append('근거 '+(c.at+1)+'/'+c.lines.length+' · 남은 시간 ');let b=el('b','',Math.ceil(c.left)+'초');b.id='v-time';time.append(b)
+ let box=el('div','v-list');l.order.forEach(j=>box.append(tapBtn('v-opt big',P.pick[j],()=>{if(j){c.miss++;c.left-=5;music.fx('bad');drawCast('그 말은 근거와 달라요. 다시 골라요')}else{c.at++;music.fx('pick');if(c.at>=c.lines.length)castEnd(true);else drawCast('좋아요! 다음 근거도 이어 가요')}})))
+ kids=[time,top,el('p','v-say',P.line.replace('___','(\u3000\u3000\u3000)')),box,el('p','v-msg',msg||'빈칸에 맞는 말을 골라 방송해요')]
+ }else if(c.ok){
+ kids=[top];c.lines.forEach(l=>{let P=V.PROOFS[l.i],d=el('div','v-proof'),a=el('a','',P.src[0]);a.href=P.src[1];a.target='_blank';a.rel='noopener noreferrer';d.append(el('b','',P.line.replace('___',P.pick[0])),el('span','',P.why+' '),a);kids.push(d)})
+ kids.push(el('p','v-rule good','“뱃머리를 돌려 돌아가 주십시오!” 일본 배가 돌아갔어요.'),tapBtn('v-go','독도로 돌아가기',castShut),el('p','v-msg','진짜 바다에서는 어린이끼리 배를 타고 나가지 않아요.'))
+ }else kids=[top,el('p','v-rule','방송을 마치기 전에 배가 지나갔어요. 근거를 익혀 다음에 다시 나가요.'),tapBtn('v-go','독도로 돌아가기',castShut)]
+ vopen('cast',c.done?c.ok?'우리 바다를 지켰어요':'방송이 늦었어요':'항의 방송',kids,null,'cast')
+}
+function castEnd(ok){let c=casting;if(!c||c.done)return;c.done=true;c.ok=ok;nets=nets.filter(q=>q!==c.q);wbTo=null;if(ok){v.care+=6;s.coins+=40;s.shells++;if(v.plan==='ship')v.got++}music.fx(ok?'win':'bad');save();drawCast()}
+function castShut(){casting=null;vshut()}
+function openCouncil(){
+ later=false
+ let list=V.offer(v),box=el('div','v-list');list.forEach(id=>{let P=V.PLANS[id],b=tapBtn('v-plan','',()=>{if(!V.choose(v,id,s.lv))return;calmDown();queue=[];free=null;if(id==='wave'){wavesLeft=V.target(v,id)/2;waveGap=2}if(id==='ship'){shipsLeft=V.target(v,id)+1;shipAt=1}if(id==='life')zoneGap=.5;if(id==='sea')netGap=.5;vshut();if(id==='sort')openSort()}),w=el('span');b.dataset.plan=id;w.append(el('b','',P.name),el('span','',P.text),el('small','','목표 '+V.target(v,id)+P.unit+(P.time?' · '+V.dayTime(id,s.lv)+'초':'')+(V.grew(v,id)?' · 미뤄서 커졌어요':'')));b.append(pic(P.icon,P.icon==='boat'?1.25:2.5),w);box.append(b)})
+ vopen('council',['첫째','둘째','셋째','넷째','다섯째','여섯째','일곱째'][v.day-1]+' 날 아침 회의',[el('p','v-rule','오늘은 어떻게 섬을 가꿀까요? 하나만 골라요.'),el('p','v-stars','★'.repeat(v.stars)+'☆'.repeat(V.DAYS-v.stars)),box],()=>{later=true;vshut();say('아래 판을 누르면 회의를 열어요')});save()
+}
+function dayEnd(){
+ let d=v.day,o=V.closeDay(v);calmDown();queue=[];free=null;if(!o)return;music.fx(o.won?'win':'bad');happy=1.5
+ let P=V.PLANS[o.id],kids=[el('p','v-rule'+(o.won?' good':''),P.name+' · '+o.got+'/'+o.need+P.unit+(o.won?' 해냈어요! 별 하나를 얻었어요.':o.end?' 이번엔 조금 모자랐어요.':' 조금 모자랐어요. 내일 또 가꿔요.'))]
+ if(o.end)kids.push(el('p','v-big',o.end.name),el('p','v-rule',o.end.text),el('p','v-stars','★'.repeat(o.end.stars)+'☆'.repeat(V.DAYS-o.end.stars)),el('p','v-rule','가장 많이 모은 별 '+v.best+'개 · 다음 7일은 목표가 더 커져요.'))
+ else kids.push(el('p','v-stars','★'.repeat(v.stars)+'☆'.repeat(V.DAYS-v.stars)))
+ kids.push(tapBtn('v-go',o.end?'새로운 7일 시작':'다음 날 아침',vshut));vopen('day',o.end?'우리 섬 이야기':d+'일째 저녁',kids);save()
+}
+function target(){
+ let n=v.n,go=()=>openRank()
+ if(v.rank===0)return count()<8?['쓰레기 줍기',count(),8,()=>{focus=4;near()}]:['갈매기 편지',0,1,()=>{answer=false;show('quiz')}]
+ if(v.rank===1)return ['바르게 담기',n,12,()=>openSort()]
+ if(v.rank===2)return ['그물 건지기',n,5,go]
+ if(v.rank===3)return zoneNow?['쉼터 비켜 줍기',M(zoneNow.got,zoneNow.need),zoneNow.need,go]:['쉼터 지키기',n,3,go]
+ if(v.rank===4)return ['큰 파도 막기',n,3,go]
+ return v.plan?[V.PLANS[v.plan].name,v.got,V.target(v,v.plan),go]:['아침 회의 열기',v.day-1,7,()=>openCouncil()]
 }
 function hud(){
  let u=compact?M(W/230,1.9):M(W/464,H/296,1.24)
@@ -1300,8 +1489,8 @@ function hud(){
  zone(12*u,12*u,u)
  logo(0,2)
  let q=thin?u:M(u,(W-144*u)/197)
- zone(W-197*q,thin?46*u:9*q,q)
- if(thin){zone(11*u,45*u,u)}
+ zone(W-197*q,9*q,q)
+ if(thin){zone(11*u,53*u,u)}
  panel(0,1,67,23);icon('coin',12,12);words(s.coins.toLocaleString('en-US'),61,12,10,ink,'right',39)
  panel(71,1,56,23);icon('leaf',83,12);words(pct()+'%',121,12,10,ink,'right',29)
  area('funds',0,1,67,23,()=>say('5초마다 '+rate()+' 코인  ·  수거 '+count()+'개'))
@@ -1315,11 +1504,8 @@ function hud(){
  let [label,n,max,fn]=target(),w=143
  let f=thin?M(W/182,H/405,2.1):M(u,(W-20)/302)
  let xp=thin?(W-w*f)/2:10*f,yp=H-(thin?107:50)*f
- if(thin&&yp-Y>334&&!s.ended){
- let bz=M(1.65,f)
- zone((W-110*bz)/2,(Y+265+yp-28*bz)/2,bz)
- button('near',0,0,110,28,queue.length?'수거 예약  '+queue.length+'개':'가까운 쓰레기 줍기',()=>{focus=2;near()},gold,9)
- }
+ zone(12*u,12*u,u);words('내가 바로 독도 이장',1,thin?30:29,thin?8.4:8,'#fffdeb','left',130,900,ink)
+ placeBar(thin,yp,u)
  zone(xp,yp,f)
  let hot=area('quest',0,0,w,40,fn)
  panel(0,hot?-1:0,w,40,hot?'#fffff1':iv)
@@ -1369,9 +1555,9 @@ function modal(){
  structure(g,a[0],46,163,t,M(3,l+1))
  words(a[1],87,114,11,ink,'left')
  words(l+' / 3 단계',231,114,8,'#8a5843','right')
- let effect=['폐기물을 재료로 바꿔요','관광객이 배를 타고 와요','고양이의 집을 꾸며요','해국을 가꾸고 씨앗을 나눠요','바람으로 전기를 만들어요','별과 바닷새를 관찰해요','저녁 바다의 뱃길을 밝혀요'][i]
- words(effect,87,133,8,'#614738','left',144)
- words(!cost?'시설 완성':i===6&&l==2?'마지막 목표 · 등대 점등':'5초마다 수입 +'+a[5][l]+' 코인',87,152,9,'#16775a','left',142)
+ let effect=['폐기물을 재료로 바꿔요','관광객이 배를 타고 와요','고양이의 집을 꾸며요','해국이 잘 자라게 돌봐요','바람으로 전기를 만들어요','별과 바닷새를 관찰해요','저녁 바다의 뱃길을 밝혀요'][i]
+ words(effect,87,129,8,'#614738','left',144);words('힘 · '+V.POWER[i](M(3,l+1)),87,142,8,'#8a3c1f','left',144)
+ words(!cost?'시설 완성':i===6&&l==2?'마지막 목표 · 등대 점등':'5초마다 수입 +'+a[5][l]+' 코인',87,157,9,'#16775a','left',142)
  let able=!err&&cost<=s.coins
  button('buy',11,179,226,32,err||((i==6&&l==2?'등대 켜기':l?'강화하기':'건설하기')+'    '+cost+' 코인'),()=>build(i),able?gold:gray,10)
  }else if(mode==='gift'){
@@ -1396,7 +1582,7 @@ function modal(){
  })
  words('쓰레기 수거 보상은 즉시 코인으로 받아요',124,206,8,'#65503e')
  }else if(mode=='book'){
- words('수거 '+count()+'개    ·    거점 '+level()+'/19    ·    정화율 '+pct()+'%',124,45,9)
+ words('수거 '+count()+'개    ·    거점 '+level()+'/19    ·    가꾼 정도 '+pct()+'%',124,45,9)
  litter.forEach((id,i)=>{
  let x=33+i*46
  frame(x-21,59,42,58,'#f6e3bb',4);sprite(g,id,x,80,t)
@@ -1412,7 +1598,7 @@ function modal(){
  icon(i<s.quiz?'star':'mail',x+20,y+14)
  }
  words(s.quiz==5?'모든 편지를 읽었어요!':ready()?'노란 편지를 눌러 퀴즈를 풀어 보세요':'다음 편지까지 수거 '+([8,25,45,70,100][s.quiz]-count())+'개',124,190,9)
- words('시설 19단계와 쓰레기 100개로 독도 정화 완료!',124,207,8,'#876149')
+ words('시설 19단계와 쓰레기 100개로 등대에 불을 켜요',124,207,8,'#876149')
  }else if(mode=='quiz'){
  let q=notes[answer?page:s.quiz]
  sprite(g,'gull',124,55,t)
@@ -1431,25 +1617,26 @@ function modal(){
  }
  }else if(mode==='pause'){
  words('플레이 '+clock(s.sec)+'     ·     수거 '+count()+'개',124,49,10)
- button('resume',30,65,188,30,'계속하기',()=>show(''),gold,10)
- button('help',30,102,188,30,'놀이 방법',()=>show('help'),aqua,10)
- button('again',30,139,188,30,'처음부터',()=>show('reset'),paper,10)
+ button('resume',30,60,188,26,'계속하기',()=>show(''),gold,10)
+ button('help',30,89,188,26,'놀이 방법',()=>show('help'),aqua,10)
+ button('home',30,118,188,26,'어드벤처로 돌아가기',()=>{save();location.href='./games.html'},blue,10)
+ button('again',30,147,188,26,'처음부터',()=>show('reset'),paper,10)
  words(saves?'이 브라우저에 자동 저장 중':'저장 불가 · 창을 닫으면 기록이 사라져요',124,187,8)
  words('작은 섬을 상상해 만든 가상의 독도예요',124,204,8,'#715242')
  }else if(mode==='help'){
- ;['해변의 쓰레기를 누르면 고양이가 주워요.','여러 개를 누르면 순서대로 움직여요.','코인으로 건물을 지어 자동 수입을 늘려요.','조개는 가방에서 장비 강화에 사용해요.','갈매기의 편지를 읽고 퀴즈에 도전해요.','시설을 모두 키우고 100개를 주워 등대를 켜요.','스페이스 키로 가까운 쓰레기를 주울 수 있어요.'].forEach((txt,i)=>words(txt,124,50+i*19,8.5,ink,'center',224))
+ ;['해변의 쓰레기를 누르면 고양이가 주워요.','여러 개를 누르면 순서대로 움직여요.','코인으로 건물을 지어 자동 수입을 늘려요.','조개는 가방에서 장비 강화에 사용해요.','섬을 가꿀수록 직책이 올라 독도 이장이 돼요.','시설을 모두 키우고 100개를 주워 등대를 켜요.','스페이스 키로 가까운 쓰레기를 주울 수 있어요.'].forEach((txt,i)=>words(txt,124,50+i*19,8.5,ink,'center',224))
  button('ok',32,185,184,26,'알겠어요',()=>show(''),aqua,10)
  }else if(mode==='reset'){
  sprite(g,'cat',124,88,t)
  words('최고 기록만 남고 지금까지의 진행이 사라져요.',124,111,9)
  button('reset',28,137,192,30,'새 게임 시작',()=>{
- let f=fresh();f.best=s.best;f.sound=s.sound;s=f;queue=[];happy=0;free=null;active=false;boost=0;focus=0;auto=0;cat=[236,184];dir=1;stars=[];bubbles=[];show('');save()
+ let f=fresh();f.best=s.best;f.sound=s.sound;let star=v.best;s=f;v=V.fresh(Date.now()|0);v.best=star;later=false;calmDown();queue=[];happy=0;free=null;active=false;boost=0;focus=0;auto=0;cat=[236,184];dir=1;stars=[];bubbles=[];show('');save();openRank()
  },peach,9)
  button('no',28,176,192,29,'취소',()=>show('pause'),paper,9)
  }else{
  sprite(g,'happy',124,76,t);icon('star',91,56);icon('star',157,56)
  words('독도 등대에 불이 켜졌어요!',124,94,11)
- words('수거 '+count()+'개   ·   정화율 100%   ·   편지 '+s.quiz+'/5',124,116,9)
+ words('수거 '+count()+'개   ·   시설 19/19   ·   편지 '+s.quiz+'/5',124,116,9)
  words('완주 '+clock(s.ended)+'    최고 기록 '+clock(s.best),124,134,9,'#157456')
  button('playmore',28,150,192,28,'계속 놀기',()=>show(''),aqua,9)
  button('replay',28,185,192,28,'다시 도전',()=>show('reset'),gold,9)
@@ -1459,7 +1646,7 @@ function modal(){
 // 햇무리, 흘러가는 구름 그늘, 가장자리 어둠. 점 그림은 그대로 두고 공기만 더합니다.
 let lit=[],blob
 function light(){
- let w=cvs.width,h=cvs.height,k=S,c=out,n=s.ended?1:0
+ let w=cvs.width,h=cvs.height,k=S,c=out,n=dark()?1:0
  if(!lit[n]){
  // 햇무리와 가장자리 어둠은 움직이지 않으니 한 번만 그려 두고 매 장면에는 그림 한 장만 올립니다.
  let q=(lit[n]=png(W,H)).getContext('2d')
@@ -1495,7 +1682,7 @@ function render(){
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.save()
  hud();if(mode)modal()
  if(tm>0){
- let k=M(W/215,H/220,1.8),h=mode?H*.8:compact?Y+259:Y+248
+ let k=M(W/215,H/220,1.8),h=mode?H*.8:compact?v.rank>=2?Y+34:Y+259:Y+248
  zone((W-186*k)/2,h-9*k,k)
  frame(0,0,186,19,'#1e304cf2',4);words(toast,93,9,8,'#fffad7','center',176)
  }
@@ -1532,7 +1719,9 @@ function click(x,y){
  x-=X;y-=Y
  if(D(x-cat[0],y-cat[1]+15)<15){love(cat[0],cat[1]-31);return}
  if(y>154&&y<226&&x>96&&x<377){
- free=[lim(110,x,366),lim(173,y,213)];queue=[];happy=0;music.fx('tap')
+ let to=[lim(104,x,370),lim(168,y,218)]
+ if(zoneNow){order({wp:to});return}
+ free=to;queue=[];happy=0;music.fx('tap')
  }
 }
 cvs.addEventListener('pointerdown',e=>{if(e.button===0)click(...coords(e))})
@@ -1541,6 +1730,8 @@ cvs.addEventListener('pointermove',e=>{hover=e.pointerType=='mouse'?find(...coor
 cvs.addEventListener('pointerleave',()=>hover=null)
 window.addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ if(vm){if(e.code=='Escape'&&vclose){e.preventDefault();vclose()}return}
+ if(e.target&&e.target.tagName==='BUTTON')return
  // 출처 겹판이 열려 있으면 게임 단축키를 가로채지 않습니다. 가로채면 스페이스로
  // 닫기 버튼을 누르지도, 목록을 굴려 내리지도 못하고, Esc는 뒤에 있는 도감만
  // 닫아 버립니다.
@@ -1562,6 +1753,9 @@ function animate(ms){
  if(!last||ms-last>=31){step(last?M(.15,(ms-last)/1000):0);last=ms;render()}
  requestAnimationFrame(animate)
 }
-resize();requestAnimationFrame(animate)
+if(v.plan==='wave'){v.got=0;wavesLeft=V.target(v,'wave')/2}
+if(v.plan==='ship'){v.got=0;shipsLeft=V.target(v,'ship')+1}
+resize();if(v.told<0)openRank();requestAnimationFrame(animate)
+window.DokdoTycoon={get s(){return s},get v(){return v},get vm(){return vm},get zone(){return zoneNow},get nets(){return nets},get cat(){return cat},get queue(){return queue},get wave(){return wave},netAt,get boatTo(){return wbTo},addShip,get casting(){return casting},spots,step,order,near,council:openCouncil,sendBoat,tend,render,save,screen:(x,y)=>[(x+X)*innerWidth/W,(y+Y)*innerHeight/H]}
 
 })();

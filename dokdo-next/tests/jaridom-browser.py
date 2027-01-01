@@ -113,8 +113,9 @@ with sync_playwright() as pw:
     check('the question bank has arrived', until(pg, '!!DokdoJari.test.data', 15000))
     # 부딪힘 → 문제 → 정답이면 절반으로 이어 간다
     n0 = pg.evaluate(f'{G}.me.n')
-    pg.evaluate(f"(()=>{{const g={G},m=g.me;m.inv=0;g.junk.push({{x:m.x,y:m.y,k:'net',r:30,vx:0,vy:0,ph:0}})}})()")
-    check('a crash asks a question', until(pg, "!document.getElementById('ask').hidden", 4000))
+    # 큰 물고기에게 물린 직후에는 잠깐 부딪히지 않으므로, 큰 물고기를 치우고 부딪힐 때까지 그물을 놓는다
+    net = f"(()=>{{const g={G},m=g.me;if(g.state==='play'){{g.hunters.length=0;m.inv=0;g.junk.push({{x:m.x,y:m.y,k:'net',r:30,vx:0,vy:0,ph:0}})}}return !document.getElementById('ask').hidden}})()"
+    check('a crash asks a question', until(pg, net, 4000))
     shot(pg, '3-question')
     n0 = pg.evaluate(f'{G}.me.n')
     q = pg.evaluate("document.getElementById('ask-q').textContent")
@@ -211,6 +212,48 @@ with sync_playwright() as pw:
     check('without the question bank the child is told and goes on', '불러오지 못했어요' in k.evaluate("document.getElementById('ask-q').textContent"))
     tap(k, '#ask-next')
     check('and keeps the shoal', until(k, f"{G}.state==='play'", 2000))
+    # 바다마다 다른 규칙: 휴대폰 두 크기에서 실제로 눌러 본다
+    for w_, h_ in ((390, 844), (320, 568)):
+        rules = b.new_context(viewport={'width': w_, 'height': h_}, has_touch=True)
+        rules.route('**/*', guard)
+        p = rules.new_page()
+        p.on('pageerror', lambda e: errs.append('rules: ' + str(e)))
+        p.goto(base + '/jaridom.html')
+        tap(p, '#start')
+        SAFE = f"(()=>{{const g={G};g.junk.length=0;g.rivals.forEach(r=>r.wait=999);g.me.inv=3}})()"
+
+        def sea(n):
+            p.evaluate(f"(()=>{{const g={G};DokdoJari.grow(g,DokdoJari.SEAS[{n - 1}].goal-g.me.n);DokdoJari.test.events()}})()")
+            p.evaluate(SAFE)
+        sea(1)
+        p.evaluate(f"(()=>{{const g={G},k=g.kelp[0];k.x=g.me.x;k.y=g.me.y-130;Object.assign(g.hunters[0],{{x:g.me.x+110,y:g.me.y+70,mode:'hunt',t:5}})}})()")
+        p.wait_for_timeout(200)
+        shot(p, f'8-kelp-{w_}')
+        check(f'the second sea hides in the kelp ({w_})', until(p, f'DokdoJari.inKelp({G},{G}.me.x,{G}.me.y)', 4000))
+        sea(2)
+        p.evaluate(f"(()=>{{const g={G},k=g.caves[0],m=g.me;m.x=k.x+Math.cos(k.a)*(k.r+95);m.y=k.y+Math.sin(k.a)*(k.r+95)}})()")
+        p.wait_for_timeout(700)
+        shot(p, f'9-cave-{w_}')
+        check(f'the three-digit counter stays on one line ({w_})', p.evaluate(f"(()=>{{const g={G};g.me.n=128;DokdoJari.test.hud();const e=document.getElementById('h-goal');return e.getBoundingClientRect().height<24&&e.scrollWidth<=e.clientWidth&&document.documentElement.scrollWidth<=innerWidth}})()"))
+        sea(3)
+        check(f'the fourth sea asks for a talent ({w_})', until(p, "!document.getElementById('pick').hidden") and p.locator('.j-talent').count() == 3 and p.evaluate("[...document.querySelectorAll('.j-talent')].every(b=>b.getBoundingClientRect().height>=44)"))
+        shot(p, f'10-talent-{w_}')
+        tap(p, '.j-talent', 2)
+        check(f'the talent is chosen and the swim goes on ({w_})', until(p, f"{G}.talent==='hide'&&!{G}.pick&&document.getElementById('pick').hidden") and p.evaluate("document.getElementById('boost-text').textContent") == '숨기')
+        t0 = p.evaluate(f'{G}.t')
+        p.wait_for_timeout(300)
+        check(f'time runs again after the choice ({w_})', p.evaluate(f'{G}.t') > t0)
+        sea(4)
+        p.evaluate(f"(()=>{{const g={G},m=g.me;m.x=1200+470;m.y=1200}})()")
+        p.wait_for_timeout(700)
+        shot(p, f'11-current-{w_}')
+        check(f'the goal line fits in the last sea ({w_})', p.evaluate("(()=>{const e=document.getElementById('h-goal');return e.getBoundingClientRect().height<24&&e.scrollWidth<=e.clientWidth})()"), p.evaluate("document.getElementById('h-goal').textContent"))
+        # 내 꼬리: 문제 없이 몇 마리만
+        n0 = p.evaluate(f'{G}.me.n')
+        p.evaluate(f"(()=>{{const g={G};g.hunters=[];g.me.inv=0;for(let i=0;i<900&&!g.tails;i++){{g.food.length=0;DokdoJari.step(g,1/60,{{want:g.t*2.6}})}}}})()")
+        p.wait_for_timeout(250)
+        check(f'my own tail does not ask a question ({w_})', p.evaluate(f"{G}.tails>0&&{G}.state==='play'&&document.getElementById('ask').hidden"))
+        rules.close()
     # 컴퓨터 화면
     wide = b.new_context(viewport={'width': 1280, 'height': 720})
     wide.route('**/*', guard)

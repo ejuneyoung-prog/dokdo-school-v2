@@ -137,8 +137,8 @@ const SONGS=[
   ["Dokdo is Korea's beautiful island",'독도는 한국의 아름다운 섬']
  ]}
 ];
-// 이 놀이의 저장 키는 이 셋뿐이다. 어드벤처(games-core.js)의 키를 읽거나 쓰지 않는다.
-const KEYS=Object.freeze({sound:'dk-type-sound',hall:'dk-type-hall',nick:'dk-type-nick'});
+// 이 놀이의 저장 키는 이 넷뿐이다. 어드벤처(games-core.js)의 키를 읽거나 쓰지 않는다. 새 방식 기록은 잣대가 달라 명예의 전당과 따로 둔다.
+const KEYS=Object.freeze({sound:'dk-type-sound',hall:'dk-type-hall',nick:'dk-type-nick',story:'dk-type-story-v1'});
 const SOUNDS=['off','click','type','drop'];
 
 // ── 순수 규칙 (화면 없이 시험할 수 있음) ──
@@ -161,6 +161,55 @@ function tally(T,line,typed,composing){const upto=composing?typed.length-1:typed
  if(upto>T.prevLen){for(let i=T.prevLen;i<upto;i++){T.typedCount++;if(typed[i]!==line[i]&&!T.marked.has(i)){T.errCount++;T.marked.add(i);}}}T.prevLen=Math.max(0,Math.min(T.prevLen,upto));if(upto>T.prevLen)T.prevLen=upto;return T;}
 // 줄을 넘길 때 못 친 글자는 오타로 센다.
 function commitTally(T,line,typed){const missing=Math.max(0,line.length-typed.length);T.typedCount+=missing;T.errCount+=missing;T.prevLen=0;T.marked=new Set();return T;}
+// 치는 중인 마지막 한글 글자는 세지 않고, 다음 글자로 넘어가거나 줄을 넘길 때 센다. 조합 신호 없이 글자를 지우고 다시 넣는 자판(ㅅ→사→삼)에서도 같다.
+// 이미 센 글자만 남은 때(지우고 다시 넣는 사이)에는 그대로 둔다.
+function settle(T,line,typed,composing){const open=(composing||/[ㄱ-ㆎ가-힣]$/.test(typed))&&typed.length>T.prevLen;return tally(T,line,typed,open);}
+// 줄을 넘기려면 글자의 70%는 제자리에 맞아야 한다(아무 글자나 치고 Enter로 완주하던 문제).
+const PASS=0.7;
+function passLine(line,typed){return !!line.length&&lineScore(line,typed).gc/line.length>=PASS;}
+
+// ── 새 방식: 절마다 치는 법이 바뀐다 ──
+const PARTS=[
+ {ko:'보고 치기',en:'Copy',koTip:'가사를 보고 그대로 쳐요.',enTip:'Type the line as you see it.'},
+ {ko:'빈칸 채우기',en:'Fill the blank',koTip:'첫소리만 남은 낱말을 떠올려 쳐요.',enTip:'Part of the line is hidden. Recall it and type.'},
+ {ko:'이어질 줄 고르기',en:'Pick the next line',koTip:'세 줄 가운데 이어질 줄을 고른 다음 쳐요.',enTip:'Pick the line that comes next, then type it.'},
+ {ko:'흘러가기 전에 치기',en:'Beat the tide',koTip:'물결 막대가 다 줄기 전에 쳐요. 점점 빨라져요.',enTip:'Finish before the tide bar runs out. It gets faster.'}];
+const STAR_AT=0.7,PART_LINES=5;
+// 빈칸으로 낼 낱말(가사에 있는 말 그대로). 없으면 그 줄에서 가장 긴 낱말을 쓴다.
+const WORDS=['안용복','돗토리번','도해금지령','도해금지','외무성','내탐서','장한상','동국문헌비고','만기요람','교제시말','죽도','송도','우리 땅'];
+function storyParts(s){if(!SHEET[s.id]){const L=s.lines;return[L.slice(0,4),L.slice(4,8),L.slice(8,16),L.slice(16)];}
+ const sec=parseSheet(SHEET[s.id]),of=t=>ko(sec.find(x=>x.tag===t).lines);return[of('Verse 1'),of('Verse 2'),of('Verse 3'),of('Outro')];}
+function hideSpots(line,count){const words=line.split(' ').map(w=>w.replace(/[^\p{L}']/gu,'')).filter(w=>w.length>1).sort((a,b)=>b.length-a.length),pick=[];
+ for(const w of [...WORDS.filter(w=>line.includes(w)),...words])if(pick.length<count&&!pick.some(p=>p.includes(w)||w.includes(p)))pick.push(w);
+ const out=new Set();for(const w of pick){const at=line.indexOf(w);for(let i=0;i<w.length;i++)if(w[i]!==' ')out.add(at+i);}return out;}
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+// 가린 글자 자리에 보이는 것: 한글은 첫소리, 로마자는 낱말의 첫 글자만
+function hintOf(line,i){const c=line.codePointAt(i);if(c>=0xAC00&&c<=0xD7A3)return CHO[Math.floor((c-0xAC00)/588)];return i===0||line[i-1]===' '?line[i]:'·';}
+function shuffle(a,rnd){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+// 흘러가는 시간(초): 이 판에서 잰 내 빠르기에 맞추고, 뒤로 갈수록 여유가 준다.
+function driftSec(line,pace,i,n){const all=[...line].reduce((x,c)=>x+strokes(c),0);return 1.5+all/(Math.max(40,Math.min(300,pace||60))/60)*(1.1-0.35*(n>1?i/(n-1):0));}
+// 한 판의 상태. 화면 없이 시험할 수 있다. 줄마다 깔끔하게 쳤는지(clean)를 모아 절마다 별을 준다.
+function createStory(s,rnd=Math.random){
+ const parts=storyParts(s),all=[...new Set(s.lines.map(l=>norm(l[0])))],lines=[];
+ parts.forEach((list,p)=>{const last=p===3,n=last?list.length:Math.min(PART_LINES,list.length-(p===2?1:0)),low=p===2?1:0,from=last?0:low+Math.floor(rnd()*(list.length-n-low+1));
+  for(let i=0;i<n;i++){const[text,mean]=list[from+i],line=norm(text),prev=from+i>0?norm(list[from+i-1][0]):'';
+   lines.push({part:p,i,n,text:line,mean,prev,hide:p===1?hideSpots(line,i===n-1?2:1):new Set(),options:p===2?shuffle([line,...shuffle(all.filter(x=>x!==line&&x!==prev),rnd).slice(0,2)],rnd):null,clean:true,done:false});}});
+ let at=0,stroke=0,sec=0;
+ return{lines,get at(){return at;},get line(){return lines[at]||null;},get over(){return at>=lines.length;},
+  get pace(){return sec>3?stroke/(sec/60):60;},
+  get picking(){const l=lines[at];return !!l&&!!l.options;},
+  pick(text){const l=lines[at];if(!l||!l.options)return null;const ok=text===l.text;if(!ok)l.clean=false;l.options=null;return ok;},
+  // 가린 낱말을 틀리게 쳤거나 글자 보기를 누르면 다시 보여 주고, 그 줄은 깔끔한 줄에서 뺀다.
+  reveal(){const l=lines[at];if(!l||!l.hide.size)return false;l.hide=new Set();l.clean=false;return true;},
+  slip(typed,upto){const l=lines[at];if(l)for(const i of l.hide)if(i<upto&&typed[i]!==l.text[i])return this.reveal();return false;},
+  late(){const l=lines[at];if(l)l.clean=false;},
+  limit(){const l=lines[at];return l&&l.part===3?driftSec(l.text,this.pace,l.i,l.n):0;},
+  commit(errors,seconds){const l=lines[at];if(!l||l.options)return false;if(l.part===0&&errors>1)l.clean=false;l.done=true;if(l.part<3&&seconds>0){stroke+=[...l.text].reduce((x,c)=>x+strokes(c),0);sec+=seconds;}at++;return true;},
+  tally(p){const L=lines.filter(l=>l.part===p);return{ok:L.filter(l=>l.done&&l.clean).length,all:L.length};},
+  starred(p){const x=this.tally(p);return x.ok/x.all>=STAR_AT;}};}
+function cleanStory(v){v=v&&typeof v==='object'&&!Array.isArray(v)?v:{};const out={way:v.way==='copy'?'copy':'story',rec:{}};for(const s of SONGS){const r=v.rec&&typeof v.rec==='object'?v.rec[s.id]:null;if(!r||!Number.isInteger(r.ok)||!Number.isInteger(r.all)||r.ok<0||r.all<1||r.ok>r.all||r.all>60)continue;out.rec[s.id]={ok:r.ok,all:r.all,stars:Number.isInteger(r.stars)?Math.max(0,Math.min(4,r.stars)):0,cpm:Number.isFinite(r.cpm)&&r.cpm>0?Math.round(r.cpm):0};}return out;}
+// 별은 줄지 않는다. 깔끔한 줄이 더 많거나, 같은 줄 수에서 더 빠르면 새 기록이다.
+function keepStory(old,now){const better=!old||now.ok/now.all>old.ok/old.all||(now.ok/now.all===old.ok/old.all&&now.cpm>old.cpm);return{better,rec:{...(better?now:old),stars:Math.max(now.stars,old?old.stars:0)}};}
 // 붙여넣기·끌어 놓기·자동완성처럼 여러 글자를 한 번에 넣는 입력은 막는다.
 function blockInput(inputType,isComposing,data){if(['insertReplacementText','insertFromPaste','insertFromDrop','insertFromYank'].includes(inputType))return true;return inputType==='insertText'&&!isComposing&&!!data&&data.length>2;}
 
@@ -175,28 +224,51 @@ const titleOf=s=>en()?s.en:s.title;
 const track=(n,p)=>{try{root.DokdoAnalytics?.track(n,p);}catch(e){}};
 
 let song=null,li=0,startAt=0,goodStrokes=0,goodChars=0,typedChars=0,timer=0,done=false,lastResult=null,composing=false,T=newTally();
+let saved=cleanStory(store.get(KEYS.story,{})),run=null,lineAt=0,lineErr=0,driftAt=0,partShown=-1;
+const isStory=()=>saved.way==='story';
+const lines=()=>run?run.lines.map(l=>[l.text,l.mean]):song.lines;
 let snd=cleanSound(store.get(KEYS.sound,'click')),hallSong=SONGS[0].id;
 function hallData(){return cleanHall(store.get(KEYS.hall,{}));}
 
 function renderSongs(){const box=$('songs');box.replaceChildren();for(const s of SONGS){const b=doc.createElement('button');b.type='button';b.className='song';b.disabled=!s.lines.length;b.setAttribute('aria-pressed',String(!!song&&song.id===s.id));
- const no=doc.createElement('span');no.className='no';no.textContent=s.no;const t=doc.createElement('b');t.textContent=titleOf(s);const sub=doc.createElement('span');sub.className='sub';sub.textContent=(en()?s.subEn:s.sub)+' · '+s.lines.length+tr('줄',' lines');const src=doc.createElement('small');src.className='src';src.textContent=en()?s.srcEn:s.src;
+ const no=doc.createElement('span');no.className='no';no.textContent=s.no;const t=doc.createElement('b');t.textContent=titleOf(s);const sub=doc.createElement('span');sub.className='sub';sub.textContent=(en()?s.subEn:s.sub)+' · '+(isStory()?(saved.rec[s.id]?'★'+saved.rec[s.id].stars+' · '+saved.rec[s.id].ok+'/'+saved.rec[s.id].all+tr('줄',' lines'):tr('네 가지 치기','4 ways to type')):s.lines.length+tr('줄',' lines'));const src=doc.createElement('small');src.className='src';src.textContent=en()?s.srcEn:s.src;
  b.append(no,t,sub,src);b.onclick=()=>pick(s.id,true);box.append(b);}}
 // 곡을 눌렀을 때만 가사와 입력칸을 화면으로 올립니다. 처음 들어올 때 고르는 기본 곡은 스크롤하지 않습니다.
 function pick(id,reveal=false){song=SONGS.find(s=>s.id===id);hallSong=id;renderSongs();renderHall();reset(reveal);if(reveal)showBoard();}
-function showBoard(){const lines=doc.querySelector('.t-lines'),top=lines.getBoundingClientRect().top,bottom=$('typing').getBoundingClientRect().bottom;if(top<0||bottom>root.innerHeight)lines.scrollIntoView({block:'start'});}
-function reset(focusInput=true){li=0;startAt=0;goodStrokes=0;goodChars=0;typedChars=0;T=newTally();done=false;clearInterval(timer);$('typing').value='';$('typing').disabled=false;$('result').hidden=true;$('save-msg').textContent='';draw();stats();if(focusInput)setTimeout(()=>$('typing').focus({preventScroll:true}),0);}
-function draw(){if(done){$('target').textContent=tr('모든 줄을 쳤습니다.','All lines typed.');return;}const t=$('target'),line=norm(song.lines[li]?song.lines[li][0]:''),typed=norm($('typing').value);t.replaceChildren();[...line].forEach((ch,i)=>{const sp=doc.createElement('span');sp.textContent=ch;if(i<typed.length){const last=i===typed.length-1&&composing;sp.className=last?'y':(typed[i]===ch?'y':'n');}else sp.className='c';if(i===typed.length)sp.classList.add('cur');t.append(sp);});
- $('meaning').textContent=song.lines[li]?song.lines[li][1]:'';const nx=song.lines[li+1],next=$('next');next.replaceChildren();const em=doc.createElement('em');em.textContent=nx?'NEXT':'END';next.append(em,doc.createTextNode(nx?nx[0]:tr('마지막 줄입니다','Last line')));}
+function showBoard(){const lines=doc.querySelector('.t-lines'),top=lines.getBoundingClientRect().top,bottom=$('typing').getBoundingClientRect().bottom;if(top<0||bottom>Math.min(root.innerHeight,root.visualViewport?.height||1e9))lines.scrollIntoView({block:'start'});}
+function renderWay(){doc.querySelectorAll('[data-way]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.way==='story')===isStory())));$('way-hint').textContent=isStory()?tr('한 곡에서 치는 법이 네 번 바뀌어요.','The way you type changes four times in one song.'):tr('가사 전체를 그대로 치고 명예의 전당에 올려요.','Type the whole song and enter the hall of fame.');}
+doc.querySelectorAll('[data-way]').forEach(b=>b.onclick=()=>{if((b.dataset.way==='story')===isStory())return;saved.way=b.dataset.way;store.set(KEYS.story,saved);renderWay();renderSongs();reset(false);});
+function say(text,good){$('say').textContent=text||'';$('say').className='t-say'+(good?' good':'');}
+function reset(focusInput=true){run=isStory()?createStory(song):null;lineAt=0;lineErr=0;driftAt=0;partShown=-1;say('');li=0;startAt=0;goodStrokes=0;goodChars=0;typedChars=0;T=newTally();done=false;clearInterval(timer);$('typing').value='';$('typing').disabled=false;$('result').hidden=true;$('save-msg').textContent='';draw();stats();if(focusInput)setTimeout(()=>$('typing').focus({preventScroll:true}),0);}
+function drawStory(){const l=run&&!done?run.line:null,q=l&&PARTS[l.part],picking=!!l&&run.picking;$('part').hidden=!l;$('drift').hidden=!l||l.part!==3;$('peek').hidden=!l||!l.hide.size;$('picks').hidden=!picking;$('typing').placeholder=picking?tr('먼저 이어질 줄을 고르세요','Pick the next line first'):en()?$('typing').dataset.enPh:$('typing').dataset.koPh||$('typing').placeholder;
+ if(!l)return false;if(partShown!==l.part+String(en())){partShown=l.part+String(en());$('part-name').textContent=(l.part+1)+' '+tr(q.ko,q.en);$('part-tip').textContent=tr(q.koTip,q.enTip);}
+ if(!picking)return false;
+ const t=$('target'),p=doc.createElement('span');p.className='t-prev';p.textContent=l.prev;t.replaceChildren(p,doc.createTextNode(tr('다음에 이어질 줄은?','Which line comes next?')));
+ $('picks').replaceChildren(...l.options.map((o,i)=>{const b=doc.createElement('button'),n=doc.createElement('b');b.type='button';n.textContent=i+1;b.append(n,doc.createTextNode(o));b.onclick=()=>choose(o);return b;}));$('meaning').textContent='';$('next').hidden=true;return true;}
+function choose(text){const ok=run.pick(text);if(ok===null)return;$('typing').value='';say(ok?tr('맞아요! 이제 쳐요.','Right! Now type it.'):tr('이 줄이 이어져요. 보고 쳐요.','This is the next line. Type it.'),ok);lineAt=root.performance.now();play('key',true);draw();stats();$('typing').focus({preventScroll:true});}
+// 지금 치는 마지막 한글 글자는 아직 틀렸다고 하지 않는다.
+const pending=typed=>composing||/[ㄱ-ㆎ가-힣]$/.test(typed);
+function draw(){const asking=drawStory();if(done){$('target').textContent=tr('모든 줄을 쳤습니다.','All lines typed.');return;}if(asking)return;$('next').hidden=false;const LL=lines(),t=$('target'),line=norm(LL[li]?LL[li][0]:''),typed=norm($('typing').value),hide=run?run.line.hide:null;t.classList.toggle('late',!!run&&run.line.part===3&&!run.line.clean);t.replaceChildren();[...line].forEach((ch,i)=>{const sp=doc.createElement('span');sp.textContent=ch;if(hide&&hide.has(i)&&typed[i]!==ch){sp.textContent=hintOf(line,i);sp.className='h';}else if(i<typed.length){const last=i===typed.length-1&&pending(typed);sp.className=last?'y':(typed[i]===ch?'y':'n');}else sp.className='c';if(i===typed.length)sp.classList.add('cur');t.append(sp);});
+ $('meaning').textContent=LL[li]?LL[li][1]:'';const nx=LL[li+1],next=$('next');if(run&&nx&&run.lines[li+1].part!==0){next.hidden=true;return;}// 다음 줄을 미리 보이면 빈칸·고르기의 답이 드러난다
+next.replaceChildren();const em=doc.createElement('em');em.textContent=nx?'NEXT':'END';next.append(em,doc.createTextNode(nx?nx[0]:tr('마지막 줄입니다','Last line')));}
 function elapsed(){return startAt?(root.performance.now()-startAt)/1000:0;}
-function liveTyped(){const line=norm(song.lines[li]?song.lines[li][0]:''),typed=norm($('typing').value);return lineScore(line,typed);}
-function stats(){const lt=done?{gs:0}:liveTyped(),sec=elapsed(),cpm=cpmOf(goodStrokes+lt.gs,sec),acc=accOf(T.typedCount,T.errCount);$('s-cpm').textContent=cpm;$('s-acc').textContent=acc+'%';$('s-prog').textContent=Math.min(li,song.lines.length)+'/'+song.lines.length;const m=Math.floor(sec/60),s=Math.floor(sec%60);$('s-time').textContent=m+':'+String(s).padStart(2,'0');$('bar').style.width=(100*li/song.lines.length)+'%';return{cpm,acc,sec};}
-function commitLine(){const line=norm(song.lines[li][0]),typed=norm($('typing').value),sc=lineScore(line,typed);goodStrokes+=sc.gs;goodChars+=sc.gc;typedChars+=Math.max(typed.length,line.length);commitTally(T,line,typed);li++;$('typing').value='';$('sr-progress').textContent=tr(li+'번째 줄 완료','Line '+li+' done');if(li>=song.lines.length)finish();else{draw();stats();}}
+function liveTyped(){if(run&&run.picking)return{gs:0,gc:0};const line=norm(lines()[li]?lines()[li][0]:''),typed=norm($('typing').value);return lineScore(line,typed);}
+function stats(){const lt=done?{gs:0}:liveTyped(),sec=elapsed(),cpm=cpmOf(goodStrokes+lt.gs,sec),acc=accOf(T.typedCount,T.errCount);$('s-cpm').textContent=cpm;$('s-acc').textContent=acc+'%';const N=lines().length;$('s-prog').textContent=Math.min(li,N)+'/'+N;$('mini').textContent=tr('타수 '+cpm+' · 정확도 '+acc+'% · 남은 줄 '+(N-li),'Speed '+cpm+' · Accuracy '+acc+'% · '+(N-li)+' lines left');if(run&&!done)drift();const m=Math.floor(sec/60),s=Math.floor(sec%60);$('s-time').textContent=m+':'+String(s).padStart(2,'0');$('bar').style.width=(100*li/N)+'%';return{cpm,acc,sec};}
+// 물결 막대: 마지막 절의 첫 줄은 첫 글자를 친 때부터, 그다음 줄은 보인 때부터 줄어든다.
+function drift(){const l=run.line;if(!l||l.part!==3)return;const lim=run.limit(),left=driftAt?Math.max(0,1-(root.performance.now()-driftAt)/1000/lim):1;$('drift').firstElementChild.style.width=(left*100)+'%';$('drift').classList.toggle('hurry',left<0.35);if(!left&&l.clean){run.late();say(tr('줄이 흘러갔어요. 마저 치고 다음 줄을 잡아요.','The line drifted away. Finish it and catch the next one.'));$('target').classList.add('late');}}
+function commitLine(){const line=norm(lines()[li][0]),typed=norm($('typing').value),sc=lineScore(line,typed);tally(T,line,typed,false);goodStrokes+=sc.gs;goodChars+=sc.gc;typedChars+=Math.max(typed.length,line.length);commitTally(T,line,typed);if(run){const now=root.performance.now(),late=run.line.part===3&&!run.line.clean;run.commit(T.errCount-lineErr,lineAt?(now-lineAt)/1000:0);lineAt=0;driftAt=run.line&&run.line.part===3&&run.line.i>0?now:0;if(!late)say('');}else say('');lineErr=T.errCount;li++;$('typing').value='';$('sr-progress').textContent=tr(li+'번째 줄 완료','Line '+li+' done');if(li>=lines().length){finish();$('result').scrollIntoView({block:'center'});}else{draw();stats();if(run&&run.picking)showBoard();}}
 function detail(r){const rs=Math.round(r.sec);return tr('정확도 '+r.acc+'% · '+Math.floor(rs/60)+'분 '+(rs%60)+'초 · '+song.title,'Accuracy '+r.acc+'% · '+Math.floor(rs/60)+' min '+(rs%60)+' s · '+song.en);}
 function lowMsg(){return tr('정확도가 90%보다 낮아 명예의 전당에는 올라가지 않습니다. 한 번 더 도전해 보세요.','Accuracy is below 90%, so this run does not enter the hall of fame. Try once more.');}
-function finish(){done=true;clearInterval(timer);const r=stats();$('typing').disabled=true;draw();$('meaning').textContent='';$('next').textContent='';lastResult={song:song.id,cpm:r.cpm,acc:r.acc,sec:Math.round(r.sec)};$('r-cpm').textContent=r.cpm;$('r-detail').textContent=detail(r);$('result').hidden=false;const ok=r.acc>=90;$('save-btn').disabled=!ok;$('nick').disabled=!ok;$('save-msg').textContent=ok?'':lowMsg();if(ok)$('nick').value=String(store.get(KEYS.nick,'')).slice(0,12);track('type_complete',{song:song.id,cpm:r.cpm,acc:r.acc});}
+function finish(){done=true;clearInterval(timer);const r=stats();$('typing').disabled=true;draw();$('meaning').textContent='';$('next').textContent='';lastResult={song:song.id,cpm:r.cpm,acc:r.acc,sec:Math.round(r.sec)};$('save-form').hidden=!!run;$('r-stars').hidden=$('r-parts').hidden=!run;$('r-cpm').textContent=r.cpm;$('r-detail').textContent=detail(r);$('result').hidden=false;if(run){finishStory(r);return;}const ok=r.acc>=90;$('save-btn').disabled=!ok;$('nick').disabled=!ok;$('save-msg').textContent=ok?'':lowMsg();if(ok)$('nick').value=String(store.get(KEYS.nick,'')).slice(0,12);track('type_complete',{song:song.id,cpm:r.cpm,acc:r.acc});}
+
+// 새 방식의 끝: 절마다 별을 보여 주고 이 기기에만 남긴다. 순위나 통계로 보내지 않는다.
+function finishStory(r){const P=PARTS.map((_,p)=>run.tally(p)),stars=PARTS.filter((_,p)=>run.starred(p)).length,now={ok:P.reduce((x,p)=>x+p.ok,0),all:P.reduce((x,p)=>x+p.all,0),stars,cpm:r.cpm},had=!!saved.rec[song.id],k=keepStory(saved.rec[song.id],now);saved.rec[song.id]=k.rec;store.set(KEYS.story,saved);lastResult.better=k.better;lastResult.first=!had;drawEnd();renderSongs();}
+function drawEnd(){const star=p=>{const i=doc.createElement('i');i.textContent='★';i.className=run.starred(p)?'':'off';return i;};$('r-stars').replaceChildren(...PARTS.map((_,p)=>star(p)));$('r-stars').setAttribute('aria-label',tr('별 ','Stars ')+PARTS.filter((_,p)=>run.starred(p)).length);
+ $('r-parts').replaceChildren(...PARTS.map((q,p)=>{const li=doc.createElement('li'),a=doc.createElement('span'),b=doc.createElement('b'),x=run.tally(p);a.textContent=(p+1)+' '+tr(q.ko,q.en);b.append(x.ok+'/'+x.all+tr('줄',' lines')+' ',star(p));li.append(a,b);return li;}));
+ $('save-msg').textContent=lastResult.first?tr('첫 기록을 남겼어요. 다음 판에는 다른 줄이 나와요.','First record saved. Different lines come up next time.'):lastResult.better?tr('새 최고 기록이에요!','New best!'):tr('다음 판에는 다른 줄이 나와요. 한 번 더 해 볼까요?','Different lines come up next time. Once more?');}
 
 // 키보드 소리 (Web Audio로 직접 만든 소리)
-let ac=null;function ctx(){if(!ac){try{ac=new (root.AudioContext||root.webkitAudioContext)();}catch(e){ac=null;}}if(ac&&ac.state==='suspended')ac.resume();return ac;}
+let ac=null;function ctx(){if(!ac){try{ac=new (root.AudioContext||root.webkitAudioContext)();}catch(e){ac=null;}}if(snd!=='off'&&root.DokdoLoud)root.DokdoLoud();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});return ac;}
 function noise(a,dur,freq,type,gain){const len=Math.floor(a.sampleRate*dur),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const src=a.createBufferSource();src.buffer=buf;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;const g=a.createGain();g.gain.value=gain;src.connect(f).connect(g).connect(a.destination);src.start();}
 function tone(a,f1,f2,dur,gain,type){const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02);}
 function play(kind,enter){if(snd==='off')return;const a=ctx();if(!a)return;const v=.9+Math.random()*.2;
@@ -211,16 +283,17 @@ const inp=$('typing');
 inp.addEventListener('paste',e=>{e.preventDefault();$('save-msg').textContent='';});
 inp.addEventListener('drop',e=>e.preventDefault());
 // 휴대폰 자판의 단어 추천·자동완성처럼 여러 글자를 한 번에 넣는 입력은 막습니다.
-inp.addEventListener('beforeinput',e=>{if(blockInput(e.inputType,e.isComposing,e.data))e.preventDefault();});
+inp.addEventListener('beforeinput',e=>{if(run&&run.picking){e.preventDefault();return;}if(blockInput(e.inputType,e.isComposing,e.data))e.preventDefault();});
 inp.addEventListener('compositionstart',()=>{composing=true;});
-inp.addEventListener('compositionend',()=>{composing=false;tallyErrors();draw();stats();autoNext();});
-inp.addEventListener('keydown',e=>{if(done)return;if(e.key==='Enter'){e.preventDefault();if(e.isComposing||composing){setTimeout(()=>{if(norm(inp.value).length)submitLine();},0);return;}submitLine();return;}
+inp.addEventListener('compositionend',()=>{composing=false;if(done)return;if(run&&run.picking){inp.value='';return;}tallyErrors();draw();stats();autoNext();});
+inp.addEventListener('keydown',e=>{if(done)return;if(run&&run.picking){const o=run.line.options[Number(e.key)-1];if(o&&!e.repeat){e.preventDefault();choose(o);}else if(e.key!=='Tab')e.preventDefault();return;}if(e.key==='Enter'){e.preventDefault();if(e.isComposing||composing){setTimeout(()=>{if(norm(inp.value).length)submitLine();},0);return;}submitLine();return;}
  if(e.key.length===1||e.key==='Backspace'||e.keyCode===229)play('key',false);});
-function tallyErrors(){tally(T,norm(song.lines[li]?song.lines[li][0]:''),norm(inp.value),composing);}
-inp.addEventListener('input',()=>{if(done)return;tallyErrors();if(!startAt&&inp.value.length){startAt=root.performance.now();timer=setInterval(stats,250);track('type_start',{song:song.id});}draw();stats();if(!composing)autoNext();});
-function submitLine(){if(!inp.value.length)return;play('key',true);commitLine();}
-function autoNext(){const line=norm(song.lines[li]?song.lines[li][0]:'');if(line&&norm(inp.value)===line){play('key',true);commitLine();}}
+function tallyErrors(){const line=norm(lines()[li]?lines()[li][0]:''),typed=norm(inp.value);settle(T,line,typed,composing);if(run&&run.slip(typed,T.prevLen))say(tr('이 낱말이에요. 보고 고쳐요.','Here is the word. Fix it and go on.'));}
+inp.addEventListener('input',()=>{if(done)return;if(run&&run.picking){if(!composing)inp.value='';return;}const first=run&&run.line.part===3&&!driftAt;if(!run||run.line.clean)say('');tallyErrors();if(run&&inp.value.length){if(!lineAt)lineAt=root.performance.now();if(first)driftAt=root.performance.now();}if(!startAt&&inp.value.length){startAt=root.performance.now();timer=setInterval(stats,250);if(!run)track('type_start',{song:song.id});}draw();stats();if(!composing)autoNext();});
+function submitLine(){if(!inp.value.length||(run&&run.picking))return;const line=norm(lines()[li][0]),typed=norm(inp.value),had=run&&run.line.hide.size>0;if(had&&[...run.line.hide].some(i=>typed[i]!==line[i]))run.reveal();if(!passLine(line,typed)||(had&&!run.line.hide.size)){tally(T,line,typed,false);say(tr('틀리거나 빠진 글자가 있어요. 고쳐서 다시 Enter를 눌러요.','Some letters are still off. Fix them or finish the line.'));draw();stats();return;}play('key',true);commitLine();}
+function autoNext(){const line=norm(lines()[li]?lines()[li][0]:'');if(line&&norm(inp.value)===line){play('key',true);commitLine();}}
 $('restart').onclick=()=>reset();
+$('peek').onclick=()=>{if(run&&run.reveal()){draw();inp.focus({preventScroll:true});}};
 
 // 명예의 전당 (이 기기 저장)
 function renderHall(){const tabs=$('hall-tabs');tabs.replaceChildren();for(const s of SONGS){const b=doc.createElement('button');b.type='button';b.className='chip';b.textContent=titleOf(s);b.setAttribute('aria-pressed',String(s.id===hallSong));b.onclick=()=>{hallSong=s.id;renderHall();};tabs.append(b);}
@@ -234,12 +307,12 @@ function applyStatic(){const E=en();for(const n of doc.querySelectorAll('[data-e
  for(const n of doc.querySelectorAll('[data-en-ph]')){if(!n.dataset.koPh)n.dataset.koPh=n.getAttribute('placeholder');n.setAttribute('placeholder',E?n.dataset.enPh:n.dataset.koPh);}
  for(const b of doc.querySelectorAll('[data-language-toggle]')){b.textContent=E?'한국어':'English';b.setAttribute('aria-label',E?'한국어로 바꾸기':'Switch to English');}
  doc.title=E?'Dokdo Song Typing · Dokdo Korea School':'독도 노래 타자연습 · 독도 코리아 스쿨';}
-function relabel(){applyStatic();renderSongs();renderHall();if(song){draw();if(done){$('meaning').textContent='';$('next').textContent='';if(lastResult){$('r-detail').textContent=detail(lastResult);if(lastResult.acc<90)$('save-msg').textContent=lowMsg();}}}}
+function relabel(){applyStatic();renderWay();renderSongs();renderHall();if(song){draw();if(done){$('meaning').textContent='';$('next').textContent='';if(lastResult){$('r-detail').textContent=detail(lastResult);if(run)drawEnd();else if(lastResult.acc<90)$('save-msg').textContent=lowMsg();}}}}
 for(const b of doc.querySelectorAll('[data-language-toggle]')){if(!root.DokdoLanguage){b.hidden=true;continue;}b.addEventListener('click',()=>root.DokdoLanguage.set(en()?'ko':'en'));}
 doc.addEventListener('dokdo:language',relabel);
 
-renderSounds();applyStatic();pick(SONGS.find(s=>s.lines.length).id);
+renderSounds();applyStatic();renderWay();pick(SONGS.find(s=>s.lines.length).id);
 }
 
-return{SHEET,EXCLUDE,SONGS,KEYS,SOUNDS,parseSheet,buildLines,createStore,cleanHall,cleanSound,addHall,strokes,norm,lineScore,cpmOf,accOf,newTally,tally,commitTally,blockInput,boot};
+return{SHEET,EXCLUDE,SONGS,KEYS,SOUNDS,parseSheet,buildLines,createStore,cleanHall,cleanSound,addHall,strokes,norm,lineScore,cpmOf,accOf,newTally,tally,settle,passLine,commitTally,blockInput,PARTS,WORDS,storyParts,hideSpots,hintOf,driftSec,createStory,cleanStory,keepStory,boot};
 });

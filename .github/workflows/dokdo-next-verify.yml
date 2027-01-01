@@ -60,12 +60,6 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install -r requirements-test.txt
       - run: python -m playwright install --with-deps ${{ matrix.engine }}
-      - run: python tests/gangchi-stages.py ${{ matrix.engine }}
-      - run: python tests/rhythm-browser.py ${{ matrix.engine }}
-      - run: python tests/jaridom-browser.py ${{ matrix.engine }}
-      - run: python tests/joystick-browser.py ${{ matrix.engine }}
-      - run: python tests/room-browser.py ${{ matrix.engine }}
-      - run: python tests/night-browser.py ${{ matrix.engine }}
       - run: python tests/privacy-sharing-browser.py ${{ matrix.engine }}
       - run: python tests/record-sync-browser.py ${{ matrix.engine }}
       - run: python tests/door-browser.py ${{ matrix.engine }}
@@ -79,6 +73,63 @@ jobs:
         with:
           name: dokdo-${{ matrix.engine }}-evidence
           path: dokdo-next/test-results/
+  # 게임 검사는 따로 돌린다. 하나가 실패해도 나머지를 끝까지 돌려 한 번에 결과를 본다. 실패한 것은 그대로 실패로 남는다.
+  games-browser:
+    needs: logic
+    # ubuntu-latest moved to Ubuntu 26 (2026-10-19~); Playwright's --with-deps fails there, so pin 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      # WebKit now and then closes by itself, in a different game each time. Keep what the browser says.
+      DEBUG: ${{ matrix.engine == 'webkit' && 'pw:browser' || '' }}
+    defaults:
+      run:
+        working-directory: dokdo-next
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - run: python tests/gangchi-stages.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/rhythm-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/typing-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/jaridom-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/jaridom2-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/fishing-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/joystick-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/room-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/night-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/expedition-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/survival-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/tycoon-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - run: python tests/games-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
+      - name: What closed webkit
+        if: ${{ failure() && matrix.engine == 'webkit' }}
+        run: |
+          free -m; df -h /dev/shm | tail -1
+          sudo dmesg | grep -iE "killed process|out of memory|segfault|traps:|webkit|MiniBrowser" | tail -20 || true
+
   # The island suite alone took about 26 minutes in chromium, so it runs beside the others,
   # split into three parts that do not depend on each other.
   island-browser:

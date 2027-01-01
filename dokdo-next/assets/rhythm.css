@@ -17,7 +17,7 @@
 .rhythm-app .r-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rhythm-app .r-group[hidden]{display:none}
 .rhythm-app .r-lab{font-size:.875rem;color:#3f5e4c;font-weight:700;margin-right:4px}
-.rhythm-app .r-chip{min-height:40px;min-width:44px;padding:6px 14px;border-radius:999px;border:1px solid #a9c2ad;background:#fff;color:#24523b;font:inherit;font-size:.875rem;cursor:pointer}
+.rhythm-app .r-chip{min-height:44px;min-width:44px;padding:6px 14px;border-radius:999px;border:1px solid #a9c2ad;background:#fff;color:#24523b;font:inherit;font-size:.875rem;cursor:pointer}
 .rhythm-app .r-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .rhythm-app output{min-width:58px;text-align:center;font-size:.875rem;font-variant-numeric:tabular-nums}
 .rhythm-app .r-start{max-width:360px;font-size:1rem;min-height:54px}
@@ -27,13 +27,13 @@
 .rhythm-app .r-how ul{margin:10px 0 0 18px;line-height:1.9}
 /* 놀이판: 화면 전체를 덮는다 */
 .rhythm-app .r-stage{position:fixed;inset:0;z-index:80;background:var(--night);display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
-.rhythm-app .r-stage[hidden]{display:none}
+.rhythm-app .r-stage [hidden],.rhythm-app .r-stage[hidden]{display:none}
 .rhythm-app .r-hud{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));color:#e9f2ea}
-.rhythm-app .r-hud small{display:block;font-size:.8125rem;color:#9fb9b0}
+.rhythm-app .r-hud small{display:block;font-size:.875rem;color:#9fb9b0}
 .rhythm-app .r-hud strong{font-size:1.5rem;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .rhythm-app .r-pause{min-width:48px;min-height:48px;border-radius:999px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font-size:1.1rem;cursor:pointer}
 .rhythm-app #board{flex:1;width:100%;min-height:0;display:block;outline:none}
-.rhythm-app .r-menu,.rhythm-app .r-result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#fffef8;border-radius:18px;padding:24px 22px;display:grid;gap:10px;text-align:center;box-shadow:0 20px 60px #0008}
+.rhythm-app .r-menu,.rhythm-app .r-result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#fffef8;border-radius:18px;padding:24px 22px;display:grid;gap:10px;text-align:center;box-shadow:0 20px 60px #0008;max-height:calc(100dvh - 24px);overflow-y:auto;touch-action:pan-y}
 .rhythm-app .r-menu[hidden],.rhythm-app .r-result[hidden]{display:none}
 .rhythm-app .r-menu h2{font-size:1.4rem;margin:0 0 6px}
 .rhythm-app .r-secondary{min-height:46px;border-radius:9px;border:1px solid #a9c2ad;background:#fff;color:#24523b;font:inherit;font-size:.9375rem;cursor:pointer}
@@ -44,3 +44,41 @@
 .rhythm-app .r-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 body.r-playing{overflow:hidden}
 @media(max-width:800px){.rhythm-app .r-songs{grid-template-columns:1fr}}
+/* 새 방식 */
+.rhythm-app .r-new{font-weight:700;border:2px solid var(--accent)}
+.rhythm-app .r-new i{font-style:normal;background:#b6d80c;color:#232528;border-radius:999px;padding:2px 8px;margin-left:4px;font-size:.875rem}
+.rhythm-app .r-hint{line-height:1.6}
+.rhythm-app .r-set summary{cursor:pointer;font-weight:700;color:#3f5e4c;min-height:44px;display:flex;align-items:center;font-size:.9375rem}
+.rhythm-app .r-set summary::before{content:'▸';margin-right:8px}.rhythm-app .r-set[open] summary::before{content:'▾'}
+.rhythm-app .r-set .r-options{margin:4px 0 12px}
+.rhythm-app .r-nudge{display:inline-flex;align-items:center;gap:6px}
+.rhythm-app .r-stars{margin-left:auto;color:#ffd166;font-size:1.25rem;letter-spacing:.06em}
+.rhythm-app .r-stage i{font-style:normal}.rhythm-app .r-hud i.off{color:#ffffff38}.rhythm-app .r-result i.off{color:#c4cfc0}
+.rhythm-app .r-hud>div{min-width:0}.rhythm-app .r-hud small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhythm-app .r-cue{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);width:min(92vw,400px);background:#081521d9;border:1px solid #ffffff2e;border-radius:14px;padding:8px 14px;display:grid;gap:2px;text-align:center;color:#fff;pointer-events:none;word-break:keep-all}
+.rhythm-app .r-cue b{font-size:1.25rem;letter-spacing:-.02em;color:#e8ffa0}
+.rhythm-app .r-cue span{font-size:.9375rem;line-height:1.45}
+.rhythm-app .r-cue span:empty{display:none}
+.rhythm-app .r-cue.listen b{color:#9ee6ff}
+.rhythm-app .r-fork{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:min(calc(100vw - 20px),460px);display:grid;grid-template-columns:1fr 1fr;gap:10px;pointer-events:none;word-break:keep-all}
+.rhythm-app .r-fork div{background:#0b2230f2;border:2px solid #ffffff40;border-radius:16px;padding:16px 10px;text-align:center;color:#fff;display:grid;gap:6px;align-content:start}
+.rhythm-app .r-fork b{font-size:1.1875rem}
+.rhythm-app .r-fork span{font-size:.9375rem;line-height:1.5}
+.rhythm-app .r-fork [data-path=calm] b{color:#9ee6ff}.rhythm-app .r-fork [data-path=high] b{color:#ffd166}
+.rhythm-app .r-fork .on{border-color:#b6d80c;box-shadow:0 0 0 3px #b6d80c}
+.rhythm-app .r-count{position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;font-weight:700;color:#e8ffa0;pointer-events:none}
+.rhythm-app .r-parts{list-style:none;margin:0;padding:0;display:grid;gap:4px;text-align:left;font-size:.9375rem}
+.rhythm-app .r-parts li{display:flex;justify-content:space-between;gap:10px;background:var(--panel);border-radius:8px;padding:6px 12px}
+.rhythm-app .r-parts b{color:#8a5a00;white-space:nowrap}
+.rhythm-app .r-sync{width:min(92vw,380px);border:0;border-radius:18px;padding:24px 22px;background:#fffef8;color:var(--ink);text-align:center}
+.rhythm-app .r-sync::backdrop{background:#081521b0}
+.rhythm-app .r-sync h2{margin:0 0 8px;font-size:1.4rem}
+.rhythm-app .r-sync p{margin:0;min-height:3.4em;line-height:1.7;font-size:1rem;word-break:keep-all}
+.rhythm-app .r-dots{display:flex;justify-content:center;gap:8px;margin:8px 0 14px}
+.rhythm-app .r-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent)}
+.rhythm-app .r-dots i.on{background:var(--accent)}
+.rhythm-app .r-tap{width:100%;min-height:110px;font-size:1.25rem;touch-action:manipulation}
+.rhythm-app .r-sync .r-secondary{width:100%;margin-top:10px}
+@media(max-width:800px){.rhythm-app{gap:12px;padding-top:16px}.rhythm-app h1{margin:0 0 4px;font-size:1.75rem}.rhythm-app .r-eyebrow,.rhythm-app .r-badge{display:none}.rhythm-app .r-lead{font-size:.9375rem;line-height:1.55}.rhythm-app .r-songs{gap:8px}.rhythm-app .r-song{grid-template-columns:minmax(0,1fr) auto;padding:9px 14px;gap:0 10px}.rhythm-app .r-song b{grid-column:1/-1}.rhythm-app .r-start{max-width:none;position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;box-shadow:0 0 0 6px #f4f7efcc}}
+@media(max-width:360px){.rhythm-app .r-way{gap:5px}.rhythm-app .r-way .r-chip{padding:6px 11px}}
+@media(max-height:620px){.rhythm-app .r-result{padding:14px 18px;gap:6px}.rhythm-app .r-grade{font-size:2.5rem}.rhythm-app .r-big{font-size:1.5rem}.rhythm-app .r-parts li{padding:3px 10px}}

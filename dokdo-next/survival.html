@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="dokdo-mode" content="live">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#232528">
+<meta name="robots" content="noindex">
+<meta name="description" content="독도에서 살아남기: 가족과 삽살개 보리를 지키며 태풍이 오기 전에 뗏목을 만들어 탈출하는 상상 놀이. 기록은 이 기기에만 저장합니다.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>독도에서 살아남기 · 독도 코리아 스쿨</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/games.css">
+<link rel="stylesheet" href="./assets/wayfinder.css">
+<link rel="stylesheet" href="./assets/survival.css">
+<script defer src="./assets/tap-guard.js"></script>
+<script defer src="./assets/ios-sound.js"></script>
+<script defer src="./assets/survival.js"></script>
+</head>
+<body class="play-page surv-page">
+<a class="skip" href="#start">놀이로 바로가기</a>
+<nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 코리아 어드벤처로 돌아가기"><span>← 어드벤처</span></a><span class="way-here">지금 · 살아남기</span></nav>
+<main id="main" class="v-stage">
+ <canvas id="scene3d" aria-hidden="true" hidden></canvas>
+ <canvas id="scene" role="img" aria-label="독도 선착장의 천막과 모닥불, 그 둘레에 모인 가족과 삽살개"></canvas>
+ <p class="v-sr" id="live" aria-live="polite"></p>
+ <p class="v-quiet" id="quiet" aria-hidden="true" hidden></p>
+
+ <section class="v-panel" id="title" aria-labelledby="t-name">
+  <p class="v-eyebrow">상상 놀이 · 섬 탈출</p>
+  <h1 id="t-name">독도에서 살아남기</h1>
+  <p class="v-lead">열흘 뒤 태풍이 와요. 가족과 삽살개 보리를 지키며 뗏목을 만들어 탈출하세요.</p>
+  <p class="v-now" id="t-now" hidden></p>
+  <button type="button" class="v-btn lime" id="start">이야기 시작하기</button>
+  <button type="button" class="v-btn" id="t-map" hidden></button>
+  <ul class="v-tips">
+   <li><i aria-hidden="true">🍱</i><span><b>모자란 도시락</b> 오늘은 누구에게 줄까요?</span></li>
+   <li><i aria-hidden="true">🔦</i><span><b>탐험 보내기</b> 며칠 뒤, 빈손일 수도 있어요</span></li>
+   <li><i aria-hidden="true">⛵</i><span><b>탈출 길은 두 가지</b> 뗏목을 만들거나, 등대를 켜 SOS를 보내요</span></li>
+  </ul>
+  <div class="v-row"><button type="button" class="v-chip" id="sound" aria-pressed="true">소리 · 켜짐</button></div>
+  <details class="v-more"><summary>사실과 상상, 자료 출처</summary>
+   <p><b>상상</b> · 이야기, 바닷가, 날씨, 사람들은 모두 지어냈어요. 서도의 발전기를 고치면 등대가 켜진다는 것도 놀이를 위해 지은 이야기예요. 부서진 선착장도 이야기 속 모습이고, 섬 그림도 상상으로 만든 모형이며, 실제로 잰 지형이 아니에요. 밤사이 무언가를 놓고 가는 손님도 상상이에요. 바닷가에서 떠내려온 것이나 다친 새를 보면 만지지 말고 어른에게 알려요.</p>
+   <p><b>강치</b> · 옛날 독도에는 강치가 무리 지어 살았지만 지금은 사라졌어요. <a href="https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=10&amp;docSeq=45126&amp;menuSeq=971" target="_blank" rel="noopener noreferrer">대한민국 해양수산부 · 독도 강치 연구 발표(2022)</a></p>
+   <p><b>진짜 독도는</b> · 독도경비대와 등대가 있고, 방문객은 동도 선착장만 둘러볼 수 있어요. 모닥불, 천막, 낚시, 물골 물 마시기, 섬 사이를 오가는 일은 모두 놀이 속 이야기예요. <a href="https://dokdo.mofa.go.kr/kor/introduce/residence.jsp" target="_blank" rel="noopener noreferrer">대한민국 외교부 · 주민 및 입도 안내</a></p>
+   <p><b>사실</b> · 라디오 퀴즈에 나오는 문제와 풀이는 독도 코리아 스쿨 문항이에요. 풀이마다 출처를 함께 보여 줘요.</p>
+   <p>독도는 천연보호구역이라 섬의 돌, 풀, 동물은 가져가지 않아요. 놀이에서도 바다에 떠내려온 것만 써요. <a href="https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=16%2C03360000%2C37&amp;pageNo=1_1_2_0" target="_blank" rel="noopener noreferrer">대한민국 국가유산청 · 독도 천연보호구역</a></p>
+   <p>기록은 이 기기에만 저장하고 어디로도 보내지 않아요.</p>
+  </details>
+ </section>
+
+ <section class="v-tale" id="tale" hidden aria-label="시작하는 이야기">
+  <p id="tale-text"></p>
+  <div class="v-row"><button type="button" class="v-btn" id="tale-skip" hidden>건너뛰기</button><button type="button" class="v-btn lime" id="tale-next">다음</button></div>
+ </section>
+
+ <section class="v-play" id="play" hidden aria-label="섬에서">
+  <div class="v-hud" id="hud">
+   <div class="v-top"><b class="v-day" id="h-day"></b><b class="v-storm" id="h-storm"></b><button type="button" class="v-x" id="leave" aria-label="잠깐 나가기. 도전은 그대로 저장돼요">✕</button></div>
+   <div class="v-have"><div class="v-meal" id="h-meal"></div><div class="v-parts" id="h-parts" role="img"></div></div>
+  </div>
+  <div class="v-box" id="panel"><p class="v-act" id="h-act"></p><button class="v-fold" id="more" type="button" aria-controls="story" aria-expanded="false" hidden>설명 보기 ▾</button><div class="v-story" id="story" tabindex="-1"></div><div class="v-choices" id="choices"></div></div>
+ </section>
+
+ <section class="v-panel" id="ask" hidden aria-labelledby="a-q">
+  <p class="v-eyebrow">📻 독도 라디오 퀴즈</p>
+  <p class="v-lead">듣기만 되는 라디오예요. 맞히면 오늘 하루 성공 확률이 20% 올라요.</p>
+  <h2 id="a-q" tabindex="-1"></h2>
+  <div class="v-list" id="a-list"></div>
+  <div class="v-after" id="a-after" hidden><div role="status"><b id="a-mark"></b><p id="a-why"></p></div><small id="a-src"></small><div class="v-four" id="a-next"></div></div>
+ </section>
+
+ <section class="v-panel" id="sos" hidden aria-labelledby="o-title">
+  <p class="v-eyebrow">🗼 등대로 구조 신호 보내기</p>
+  <h2 id="o-title" tabindex="-1">짧게 셋 · 길게 셋 · 짧게 셋</h2>
+  <div class="v-dots" id="o-dots" aria-hidden="true"></div>
+  <p class="v-lead" id="o-text" aria-live="polite"></p>
+  <div class="v-row"><button type="button" class="v-btn v-flash" id="o-short">짧게<b aria-hidden="true">●</b></button><button type="button" class="v-btn v-flash" id="o-long">길게<b aria-hidden="true">▬</b></button></div>
+  <button type="button" class="v-plain" id="o-back">돌아가기</button>
+ </section>
+
+ <section class="v-panel" id="end" hidden aria-labelledby="e-title">
+  <p class="v-eyebrow">탈출 일지</p>
+  <h2 id="e-title" tabindex="-1"></h2>
+  <p class="v-stars" id="e-stars" role="img"></p>
+  <p class="v-lead" id="e-text"></p>
+  <ul class="v-goals" id="e-goals"></ul>
+  <p class="v-now" id="e-next"></p>
+  <button type="button" class="v-btn" id="e-map" hidden></button>
+  <button type="button" class="v-btn lime" id="again">다시 도전하기</button>
+  <button type="button" class="v-plain" id="e-home">첫 화면</button>
+ </section>
+
+ <dialog class="v-sheet v-atlas" id="atlas" aria-labelledby="m-title"><div class="v-sheethead"><h2 id="m-title">독도 코리아 월드 지도</h2><button type="button" class="v-btn" id="m-close">닫기</button></div><div class="v-map" id="m-box" role="img"></div><ol class="v-steps" id="m-steps" aria-label="등대 길"></ol><p class="v-lead" id="m-text"></p><a class="v-btn lime" id="m-go" href="./camp/" hidden>독도 코리아 월드로 가기</a><p class="v-note">모양을 본떠 만든 그림이에요. 실제로 잰 지도가 아니에요.</p></dialog>
+ <dialog class="v-sheet" id="sheet" aria-labelledby="s-title"><div class="v-sheethead"><h2 id="s-title">누가 탐험을 떠날까요?</h2><button type="button" class="v-btn" id="s-close">닫기</button></div><div class="v-list" id="s-list"></div></dialog>
+</main>
+<noscript><p class="error">이 놀이를 하려면 JavaScript를 켜 주세요. <a href="./games.html">독도 코리아 어드벤처로 돌아가기</a></p></noscript>
+</body></html>

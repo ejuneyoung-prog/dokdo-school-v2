@@ -48,13 +48,17 @@ test('school app shows the strip away from the first screen and hides it on the 
   assert.doesNotMatch(html.replace(/<button type="button" id="v3-channel-home"[^>]*hidden>[^<]*<\/button>/, ''), /← 메인으로 돌아가기/);
 });
 
-test('playground shortcuts list all four games, not only the two older ones', () => {
+test('playground shortcuts list all eleven games in three groups', () => {
   const games = read('assets/games.js');
   const quick = games.match(/<nav class="quick-play" aria-label="게임 바로가기">(.*?)<\/nav>/)[1];
   assert.match(quick, /data-launch="blocks"/);
   assert.match(quick, /data-launch="runner"/);
   assert.match(quick, /href="\.\/fishing\.html"/);
   assert.match(quick, /href="\.\/typing\.html"/);
+  assert.equal((quick.match(/class="quick q-/g) || []).length, 11);
+  const groups = quick.split('<section class="quick-group"').slice(1);
+  assert.deepEqual(groups.map((g) => g.match(/<h2>(.*?)<\/h2>/)[1]), ['고르며 살아남기', '빠르게 한 판', '천천히']);
+  assert.deepEqual(groups.map((g) => (g.match(/class="quick q-/g) || []).length), [4, 4, 3]);
   // 이어 하기 문구가 바로가기 이름을 지우지 않는다.
   assert.match(games, /if\(b\.classList\.contains\('quick'\)\)\{const sub=b\.querySelector\('small'\)/);
 });

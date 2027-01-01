@@ -22,7 +22,7 @@ def wait_until(page,expression,timeout=15000):
  raise AssertionError('Timed out: '+expression)
 def fixture(page,kind,setup=''):
  page.goto(base+'/games.html',wait_until='domcontentloaded')
- page.evaluate("""({kind,setup})=>{const s=DokdoGames.fresh(),r=DokdoGames.begin(s,kind);if(setup==='legacy'){const g=r.active.game;g.missionVersion=1;g.board=Array.from({length:8},()=>Array(8).fill(0));for(let x=0;x<6;x++)g.board[7][x]=1+x%3;g.pieces=[1,5,6];}if(setup==='hammer'){r.active.game.net=[0,7];r.active.game.hammers=1;}if(setup==='hit'){r.active.game.spawn=99;r.active.game.objects=[{kind:'guard',x:140,w:34,h:70,passed:false}];}localStorage.setItem(DokdoGames.KEY,JSON.stringify(s));}""",{'kind':kind,'setup':setup})
+ page.evaluate("""({kind,setup})=>{const s=DokdoGames.fresh(),r=DokdoGames.begin(s,kind);if(setup==='legacy'){const g=r.active.game;g.missionVersion=1;g.board=Array.from({length:8},()=>Array(8).fill(0));for(let x=0;x<6;x++)g.board[7][x]=1+x%3;g.pieces=[1,5,6];}if(setup==='hammer'){r.active.game.net=[0,7];r.active.game.hammers=1;}if(setup==='hit'){r.active.game.spawn=99;r.active.game.easy=0;r.active.game.objects=[{kind:'guard',id:'pile',x:140,w:36,h:68,passed:false}];}localStorage.setItem(DokdoGames.KEY,JSON.stringify(s));}""",{'kind':kind,'setup':setup})
  page.reload(wait_until='domcontentloaded');page.locator('[data-launch="'+kind+'"]').first.click();page.wait_for_selector('#player-dialog[open]')
 def complete_mission(page):
  for _ in range(6):

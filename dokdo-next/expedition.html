@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="dokdo-mode" content="live">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#232528">
+<meta name="robots" content="noindex">
+<meta name="description" content="독도 탐험: 안개 낀 지도에서 낌새만 보고 길을 고르고, 떠밀려 온 것을 모아 뗏목을 만드는 상상 놀이. 기록은 이 기기에만 저장합니다.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>독도 탐험 · 독도 코리아 스쿨</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./assets/games.css">
+<link rel="stylesheet" href="./assets/wayfinder.css">
+<link rel="stylesheet" href="./assets/expedition.css">
+<script defer src="./assets/tap-guard.js"></script>
+<script defer src="./assets/ios-sound.js"></script>
+<script defer src="./assets/expedition.js"></script>
+</head>
+<body class="play-page exp-page">
+<a class="skip" href="#start">놀이로 바로가기</a>
+<nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 코리아 어드벤처로 돌아가기"><span>← 어드벤처</span></a><span class="way-here">지금 · 독도 탐험</span></nav>
+<main id="main" class="x-stage">
+ <canvas id="map" role="img" aria-label="안개 낀 독도 바다와 탐험가"></canvas>
+ <p class="x-sr" id="live" aria-live="polite"></p>
+
+ <section class="x-panel low" id="title" aria-labelledby="t-name">
+  <p class="x-eyebrow">DOKDO EXPEDITION</p>
+  <h1 id="t-name">독도 탐험</h1>
+  <p class="x-lead">작은 배가 안개를 만나 동도 바닷가에 닿았어요. 길은 보이지 않고, 낌새만 있어요.</p>
+  <p class="x-now" id="t-now" hidden></p>
+  <button type="button" class="x-btn lime" id="start">탐험 시작</button>
+  <ul class="x-tips">
+   <li><i aria-hidden="true">🌫️</i><span><b>낌새로 고르기</b> 낌새마다 뜻이 있지만 가끔은 빗나가요. 뜻은 사람마다 달라요</span></li>
+   <li><i aria-hidden="true">📖</i><span><b>수첩 보기</b> 내가 겪은 일이 저절로 적혀요</span></li>
+   <li><i aria-hidden="true">🎒</i><span><b>돌아설 때 정하기</b> 깊을수록 좋은 것이 나와요. 지치면 절반쯤 잃어요</span></li>
+  </ul>
+  <p class="x-note">지어낸 이야기예요. 독도는 천연보호구역이라 돌, 풀, 동물은 가져가지 않아요. 놀이에서는 떠밀려 온 것만 주워요.</p>
+  <div class="x-row"><button type="button" class="x-chip" id="sound" aria-pressed="true">소리 · 켜짐</button></div>
+  <details class="x-more"><summary>10단계 뱃길 보기</summary><ol class="x-ladder" id="t-ladder"></ol></details>
+  <details class="x-more"><summary>사실과 상상, 자료 출처</summary>
+   <p><b>사실</b> · 숫돌바위, 촛대바위, 삼형제굴바위, 독립문바위는 독도에 있는 바위예요. 독도는 괭이갈매기가 번식하는 곳이고 천연보호구역이에요.</p>
+   <p><b>상상</b> · 안개 속 길, 낌새, 뗏목 여행, 바위를 찾아가는 순서와 거리는 놀이를 위해 지어냈어요. 바위 그림도 특징만 살려 간단히 그렸어요. 실제 독도에서는 정해진 곳만 둘러볼 수 있어요. 뗏목을 타거나 물결에 밀려온 통나무를 끌어당기면 위험해요. 바닷가에서 그물이나 상자를 보면 만지지 말고 어른에게 알려요.</p>
+   <ul>
+    <li><a href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=603167d6-1056-43c1-8a3d-c8640dd25938" target="_blank" rel="noopener noreferrer">대한민국 한국관광공사 · 숫돌바위</a></li>
+    <li><a href="https://encykorea.aks.ac.kr/Article/E0015953" target="_blank" rel="noopener noreferrer">한국민족문화대백과사전 '독도'</a> (촛대바위, 삼형제굴바위)</li>
+    <li><a href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=0fe4eeb6-3f6a-48b1-ab75-c8d4ab6b43be" target="_blank" rel="noopener noreferrer">대한민국 한국관광공사 · 독립문바위</a></li>
+    <li><a href="https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=16%2C03360000%2C37&amp;pageNo=1_1_2_0" target="_blank" rel="noopener noreferrer">대한민국 국가유산청 · 독도 천연보호구역</a></li>
+    <li><a href="https://dokdo.mofa.go.kr/kor/introduce/residence.jsp" target="_blank" rel="noopener noreferrer">대한민국 외교부 · 주민 및 입도 안내</a></li>
+   </ul>
+   <p>기록은 이 기기에만 저장하고 어디로도 보내지 않아요. 지친 뒤에 나오는 문제는 독도 코리아 스쿨 문항이에요.</p>
+  </details>
+  <button type="button" class="x-plain" id="reset" hidden>처음부터 새로 하기</button>
+ </section>
+
+ <section class="x-panel low" id="pick" hidden aria-labelledby="p-title">
+  <p class="x-eyebrow">YOUR CHOICE</p>
+  <h2 id="p-title" tabindex="-1"></h2>
+  <p class="x-lead">한 번 고르면 끝까지 이어져요.</p>
+  <div class="x-list" id="p-list"></div>
+ </section>
+
+ <section class="x-panel low" id="camp" hidden aria-labelledby="c-name">
+  <p class="x-eyebrow" id="c-step"></p>
+  <h2 id="c-name" tabindex="-1"></h2>
+  <p class="x-lead" id="c-goal"></p>
+  <p class="x-rule" id="c-rule" hidden></p>
+  <ul class="x-found" id="c-rocks" hidden aria-label="찾은 바위"></ul>
+  <div class="x-bars" id="c-bars"></div>
+  <button type="button" class="x-btn lime" id="c-build" hidden></button>
+  <button type="button" class="x-btn lime" id="c-go">탐험 떠나기</button>
+  <div class="x-row two"><button type="button" class="x-chip" id="c-book">📖 수첩</button><button type="button" class="x-chip" id="c-home">첫 화면</button></div>
+  <h3>도구 만들기</h3>
+  <p class="x-note">한 번 만들면 끝까지 써요. 창고에 남은 재료부터 쓰고, 모자라면 이번에 모은 재료를 써요.</p>
+  <p class="x-note" id="c-spare" hidden></p>
+  <div class="x-tools" id="c-tools"></div>
+  <details class="x-more"><summary>10단계 뱃길 보기</summary><ol class="x-ladder" id="c-ladder"></ol></details>
+ </section>
+
+ <section class="x-panel low" id="made" hidden aria-labelledby="m-title">
+  <p class="x-eyebrow">LEVEL UP</p>
+  <h2 id="m-title" tabindex="-1"></h2>
+  <p class="x-lead" id="m-text"></p>
+  <button type="button" class="x-btn lime" id="m-next">다음 단계로</button>
+ </section>
+
+ <section class="x-play" id="play" hidden aria-label="탐험">
+  <div class="x-hud"><div class="x-hp" id="h-hp" role="img"></div><button type="button" class="x-tool-btn" id="h-book">📖 수첩</button><button type="button" class="x-tool-btn" id="leave" aria-label="잠깐 나가기. 탐험은 그대로 저장돼요">✕</button></div>
+  <div class="x-box">
+   <div class="x-status"><b id="h-step"></b><span id="h-got"></span></div>
+   <p class="x-rule" id="h-rule" hidden></p>
+   <div class="x-story" id="story" tabindex="-1"></div>
+   <div class="x-rocks" id="rocks" hidden></div>
+   <div class="x-choices" id="choices"></div>
+  </div>
+ </section>
+
+ <section class="x-panel" id="ask" hidden aria-labelledby="a-q">
+  <p class="x-eyebrow">힘이 다 빠졌어요!</p>
+  <p class="x-lead">문제를 맞히면 한 번 더 일어날 수 있어요. 틀리면 모은 것의 일부를 잃고 돌아가요.</p>
+  <h2 id="a-q" tabindex="-1"></h2>
+  <div class="x-list" id="a-list"></div>
+  <div class="x-after" id="a-after" hidden><div role="status"><b id="a-mark"></b><p id="a-why"></p></div><small id="a-src"></small><button type="button" class="x-btn lime" id="a-next">이어서 탐험하기</button></div>
+ </section>
+
+ <section class="x-panel low" id="result" hidden aria-labelledby="r-title">
+  <p class="x-eyebrow">EXPEDITION LOG</p>
+  <h2 id="r-title" tabindex="-1"></h2>
+  <p class="x-lead" id="r-text"></p>
+  <p class="x-got" id="r-got"></p>
+  <p class="x-lost" id="r-lost" hidden></p>
+  <div class="x-bars" id="r-bars"></div>
+  <button type="button" class="x-btn lime" id="r-next">다음 준비하기</button>
+ </section>
+
+ <dialog class="x-book" id="book" aria-labelledby="b-title"><div class="x-bookhead"><h2 id="b-title">탐험 수첩</h2><button type="button" class="x-btn" id="close-book">닫기</button></div><p class="x-note">초록은 좋은 일, 회색은 헛걸음, 주황은 위험이에요.</p><div id="b-body"></div></dialog>
+</main>
+<noscript><p class="error">이 놀이를 하려면 JavaScript를 켜 주세요. <a href="./games.html">독도 코리아 어드벤처로 돌아가기</a></p></noscript>
+</body></html>
