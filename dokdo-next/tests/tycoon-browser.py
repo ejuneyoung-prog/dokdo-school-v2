@@ -173,7 +173,7 @@ with sync_playwright() as pw:
         until(pg, f"{T}.v.plan!==''||{T}.vm==='council'")
         if go(pg, 'return T.vm') == 'council':
             tap(pg, '[data-plan]', 0)
-        go(pg, "v.got=99;if(v.plan==='wave'){v.plan='clean';v.left=5}")
+        go(pg, "v.got=99;if(v.plan==='wave'||v.plan==='ship'){v.plan='clean';v.left=5}")
         until(pg, f"{T}.vm==='day'")
         if d < 7:
             tap(pg, '.v-go')
@@ -181,6 +181,28 @@ with sync_playwright() as pw:
     shot(pg, 't6')
     # 예전 저장: 등대를 켠 섬. 코인·시설·기록은 그대로이고 이장으로 시작한다.
     old = {'lv': [3, 3, 3, 3, 3, 3, 3], 'tools': [1, 1, 1], 'bag': [30, 30, 30, 10, 5], 'coins': 77, 'shells': 4, 'sec': 800, 'best': 754, 'ended': 800, 'quiz': 5, 'items': [], 'sound': True, 'spawn': 0, 'pay': 0, 'gifts': 6, 'helper': 0}
+    # 항의 방송: 일본 배가 나타나면 배를 타고 나가 근거를 잇는다
+    k = page(390, 844, {**old, 'v': {'rank': 5, 'told': 5, 'day': 4, 'plan': 'ship', 'care': 90}})
+    run(k, 2)
+    check('a ship from Japan appears', go(k, 'return T.nets.some(q=>q.ship)'))
+    k.wait_for_timeout(200)
+    shot(k, 't9')
+    k.mouse.click(*go(k, 'const[x,y]=T.netAt(T.nets.find(q=>q.ship));return T.screen(x,y-8)'))
+    run(k, 9)
+    check('the boat goes out and the broadcast opens', go(k, 'return T.vm') == 'cast' and k.evaluate(FIT))
+    shot(k, 't10')
+    n = go(k, 'return T.casting.lines.length')
+    for i in range(n):
+        at = go(k, 'const c=T.casting,l=c.lines[c.at];return l.order.indexOf(0)')
+        if i == 0:
+            tap(k, '.v-opt', (at + 1) % 3)
+            check('a wrong ground is asked again', go(k, 'return T.casting.at') == 0)
+        tap(k, '.v-opt', at)
+    check('with every ground given the ship turns back, sources shown', go(k, 'return v.got') == 1 and k.locator('.v-proof a').count() == n)
+    shot(k, 't11')
+    tap(k, '.v-go')
+    run(k, 90)
+    check('ships left alone end the day without a star', until(k, f"{T}.vm==='day'") and go(k, 'return v.stars') == 0)
     o = page(390, 844, old)
     check('an old finished island opens as the head with everything kept', go(o, 'return [v.rank,s.coins,s.best,s.quiz,s.lv.join("")]') == [5, 77, 754, 5, '3333333'])
     tap(o, '.v-go')
