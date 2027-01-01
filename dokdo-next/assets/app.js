@@ -656,6 +656,7 @@ function begin(mode){
  const s=getS();C.ensureProfile(s.learningProfile);
  const items=mode==='placement'?[]:C.lesson(s.learningProfile,s.m,language,5,Math.random,mode);
  if(document.body.classList.contains('school-v3')&&items.length>1){if(items[0].id===lastLessonFirst)[items[0],items[1]]=[items[1],items[0]];lastLessonFirst=items[0].id;try{if(!isolated)sessionStorage.setItem('dokdo-v3-last-first',String(lastLessonFirst));}catch(e){}}
+ if(mode==='star'&&!items.length)return;
  if(mode==='review'&&!items.length){toast(tr('새 독도 과정에서 배운 내용이 아직 없어요. 먼저 한 단원을 배워 주세요.','Learn a unit in the new Dokdo course before reviewing it.'));return;}
  lastResult=null;
  // 처음 푸는 수업에는 사고 활동 이름('이어보기' 등)을 붙이지 않습니다. 이어서 보는 영상처럼 읽힙니다.
@@ -668,9 +669,10 @@ function renderCatalog(){
  txt('catalog-age',tr('시작 수준 바꾸기','Change starting path'));
  txt('path-name',p?C.trackName(p,language)+tr(' · 독도 과정',' · Dokdo course'):tr('나에게 맞는 독도 과정','Your Dokdo pathway'));
  txt('path-explanation',p?tr('한 단원은 이어지는 5개 개념입니다. 지리·생태·생활·역사를 함께 배우며, 배움 완료와 오래 기억한 숙달은 따로 표시합니다.','Each unit connects five concepts. Geography, ecology, living and history are covered; completion and lasting mastery are distinct.'):tr('나이대를 고르면 시작 단원과 묻는 방식이 달라집니다. 중학생은 칙령 제41호부터, 초등 저학년은 독도의 위치와 구성부터 시작합니다.','Your selected path changes the starting unit and cognitive demands. Middle school begins with Decree No. 41; early primary begins with Dokdo’s location and composition.'));
+ const lap=p?C.lapState(p):null;// 두 번째 바퀴가 열리면 목록의 ✓는 그 바퀴에서 마친 단원을 뜻합니다.
  for(const u of C.DATA.units){
-  const done=!!p?.course?.completed[p.course.track+':'+u.id];const b=document.createElement('button');b.type='button';b.className='unit-button'+(done?' done':'')+(p?.course?.unit===u.id?' current':'');b.dataset.unit=u.id;
-  const n=document.createElement('span');n.textContent=String(u.id).padStart(2,'0');const title=document.createElement('b');title.textContent=u[language];const note=document.createElement('small');note.textContent=done?tr('배움 완료 · 다시 배우기','Completed · learn again'):tr(u.category+' · 5개념','5 connected concepts');b.append(n,title,note);
+  const done=!!p?.course?.[lap?.open?'lap2':'completed']?.[p.course.track+':'+u.id];const b=document.createElement('button');b.type='button';b.className='unit-button'+(done?' done':'')+(p?.course?.unit===u.id?' current':'');b.dataset.unit=u.id;
+  const n=document.createElement('span');n.textContent=String(u.id).padStart(2,'0');const title=document.createElement('b');title.textContent=u[language];const note=document.createElement('small');note.textContent=lap?.open?(done?tr('두 번째 바퀴 완료','Second lap completed'):tr(u.category+' · 다른 문제 5개','5 different questions')):done?tr('배움 완료 · 다시 배우기','Completed · learn again'):tr(u.category+' · 5개념','5 connected concepts');b.append(n,title,note);
   b.onclick=()=>setupAge(async()=>{try{await mutate(st=>{C.ensureProfile(st.learningProfile);st.learningProfile.course.unit=u.id;});begin('daily');}catch(e){}},ageMissing());list.append(b);
  }
  // 예전에는 열 수 없으면 버튼째 숨겨서, 열두 단원을 다 마친 사람이 무엇을
@@ -690,6 +692,8 @@ function renderCatalog(){
  }
  // 열두 단원을 다 마친 과정은 과정 이름 옆에 완주를 표시합니다(이 기기 안에서만).
  if(p&&e&&e.completed>=12)txt('path-name',C.trackName(p,language)+tr(' · 독도 과정 · 과정 완주 12/12',' · Dokdo course · Course complete 12/12'));
+ if(lap?.open)txt('path-explanation',lap.done?tr(`두 번째 바퀴까지 모두 돌았어요. 섞어 풀기 도전 ${lap.stars}/4.`,`Both laps are finished. Mixed challenges ${lap.stars}/4.`):tr(`두 번째 바퀴 ${lap.count}/12. 같은 단원을 다른 문제로 다시 만나요. 세 단원을 마칠 때마다 섞어 풀기 도전이 열려요. 도전 ${lap.stars}/4.`,`Second lap ${lap.count}/12. Meet each unit again with different questions. A mixed challenge opens after every three units. Challenges ${lap.stars}/4.`));
+ const starBtn=$('star-lesson');if(starBtn){starBtn.hidden=!lap?.starReady;starBtn.textContent=tr('섞어 풀기 도전하기','Take the mixed challenge');starBtn.onclick=()=>start('star');}
 }
 $('catalog-age').onclick=()=>setupAge(()=>{renderCatalog();renderHome();},true);
 $('deeper-course').onclick=async()=>{if($('deeper-course').dataset.review==='1'){start('review');return;}try{await mutate(s=>{if(!C.advanceTrack(s.learningProfile,s.m))throw Error('Review evidence is not ready.');});renderCatalog();renderHome();}catch(e){}};
@@ -704,7 +708,7 @@ function renderQuestion(teach=false){
  const q=lesson;if(!q)return;
  const s0=getS();if(s0)renderGradeLine('lesson-grade',s0,M.summary(s0));
  txt('lesson-position',`${q.index+1} / ${q.total}`);$('lesson-progress').max=q.total;$('lesson-progress').value=q.index;
- txt('lesson-mode',q.mode==='placement'?tr('시작점 찾기','Starting check'):q.mode==='review'?tr('기억 꺼내기','Recall'):tr('함께 익히기','Learn together'));
+ txt('lesson-mode',q.mode==='placement'?tr('시작점 찾기','Starting check'):q.mode==='review'?tr('기억 꺼내기','Recall'):q.mode==='star'?tr('섞어 풀기 도전','Mixed challenge'):tr('함께 익히기','Learn together'));
  txt('lesson-stage',C.unitInfo(q.item.unit)[language]+(q.firstClass?'':' · '+C.COG[language][q.item.cognitive]));
  $('teaching').hidden=!teach;$('question-area').hidden=teach;$('question-feedback').hidden=true;$('retry-question').hidden=true;$('next-question').hidden=true;
  txt('teaching-text',C.unitInfo(q.item.unit).reading[language]);txt('question-title',q.item.q);
@@ -765,11 +769,12 @@ async function choose(pick,skip=false){
    DokdoPlayBridge.rewardLearning(q.item.familyId).then(earned=>{if(earned)toast(tr('독도 이야기 선물: 도전권 +1회 · 꾸미기 XP +5','Dokdo story gift: +1 play ticket · +5 decorating XP'));}).catch(()=>toast(tr('학습 기록은 저장됐어요. 어드벤처 저장 공간을 확인해 주세요.','Your lesson is saved. Please check Adventure storage.')));
   }
   // Persistent commit succeeded before moving the question forward.
+  // 섞어 풀기는 서버와 통계에 복습으로 보냅니다. 받는 쪽이 아는 이름만 씁니다.
   if(window.DokdoLeaderboard&&mayShare()){const cur=getS();DokdoLeaderboard.postEvent({
    nick:cur.name||'',flag:cur.flag||'KR',grade:cur.grade||'K',qid:q.item.id,ok:ok?1:0,
-   run:cur.run||0,best:cur.best||0,mode:q.mode,school:cur.school||'',schoolCode:'',schoolCat:cur.schoolCat||''
+   run:cur.run||0,best:cur.best||0,mode:(q.mode==='star'?'review':q.mode),school:cur.school||'',schoolCode:'',schoolCat:cur.schoolCat||''
   }).catch(()=>{});if(DokdoLeaderboard.isConfigured?.()){if(ok)showRankToday(cur.name,q.item.id);else{const rt=$('rank-today');if(rt)rt.hidden=true;}}}
-  if(window.DokdoAnalytics)DokdoAnalytics.track('question_answered',{qid:q.item.id,correct:ok?1:0,qtype:q.item.atype||q.mode,grade:getS().grade||'K',retry:retry?1:0});
+  if(window.DokdoAnalytics)DokdoAnalytics.track('question_answered',{qid:q.item.id,correct:ok?1:0,qtype:q.item.atype||(q.mode==='star'?'review':q.mode),grade:getS().grade||'K',retry:retry?1:0});
   // A delayed storage lock may finish after the learner leaves or starts again.
   // Keep its committed rewards, but never paint an abandoned lesson over a new one.
   if(lesson!==q)return;
@@ -813,14 +818,14 @@ async function next(){
     p.placement={at:new Date().toISOString(),correct:q.first,total:5,suggested,answers:q.diagnostic.answers};
     p.course.unit=C.recommendUnit(q.diagnostic);return {stage:p.stage,advanced:false,unit:p.course.unit,suggested};
    }
-   return M.finish(s,Date.now(),q.mode==='daily'?q.items:[]);
+   return M.finish(s,Date.now(),q.mode==='daily'?q.items:[],q.mode);
   });
   const gradeNow=getS().grade||'K';
   if(window.DokdoAnalytics){
    if(q.mode==='placement')DokdoAnalytics.track('placement_done',{correct:q.first,grade:gradeNow});
    else{
     const total=q.total||1;
-    DokdoAnalytics.track('lesson_complete',{mode:q.mode,correct:q.first,total,percent:Math.round(100*q.first/total),grade:gradeNow});
+    DokdoAnalytics.track('lesson_complete',{mode:(q.mode==='star'?'review':q.mode),correct:q.first,total,percent:Math.round(100*q.first/total),grade:gradeNow});
     if(outcome.advanced)DokdoAnalytics.track('grade_up',{grade:gradeNow,by:'lesson'});
    }
   }
@@ -847,7 +852,20 @@ function renderResult(q,outcome){
  if(q.mode!=='placement'&&outcome.evidence&&outcome.evidence.completed>=12){
   done=document.createElement('p');done.className='course-done';
   const left=Math.max(0,12-(outcome.evidence.concepts||0)),last=getS()?.learningProfile?.course?.track==='adult';
-  done.textContent=last
+  const lap=outcome.lap;
+  if(lap?.star)title.textContent=tr(`섞어 풀기 도전 ${lap.stars}/4 완료!`,`Mixed challenge ${lap.stars}/4 complete!`);
+  else if(lap?.lapped&&lap.done)title.textContent=tr('두 번째 바퀴 완주!','Second lap complete!');
+  done.textContent=lap?.open
+   ?outcome.completed
+    ?tr('열두 단원을 모두 마쳤어요. 이제 두 번째 바퀴가 열려요. 같은 단원을 다른 문제로 다시 만나요.','You have finished all twelve units. The second lap is open: the same units, with different questions.')
+    :lap.starReady
+    ?tr(`두 번째 바퀴 ${lap.count}/12. 섞어 풀기 도전이 열렸어요!`,`Second lap ${lap.count}/12. A mixed challenge is open!`)
+    :lap.done
+    ?outcome.evidence.ready
+     ?tr('두 번째 바퀴까지 모두 돌았어요. 학습하기에서 더 깊은 과정을 열 수 있어요.','You have finished both laps. Open a deeper pathway from the learning menu.')
+     :tr('두 번째 바퀴까지 모두 돌았어요. ‘기억 꺼내기 · 복습’으로 다지면 더 깊은 과정이 열려요.','You have finished both laps. Keep reviewing and a deeper pathway opens.')
+    :tr(`두 번째 바퀴 ${lap.count}/12. 세 단원을 마칠 때마다 섞어 풀기 도전이 열려요.`,`Second lap ${lap.count}/12. A mixed challenge opens after every three units.`)
+   :last
    ?tr('가장 깊은 과정의 열두 단원을 모두 마쳤어요. 여기서부터는 배운 문제가 단원 순서대로 다시 돌아옵니다.','You have finished all twelve units of the deepest pathway. From here the questions come back around, unit by unit.')
    :left
    ?tr(`이 과정의 열두 단원을 모두 마쳤어요. 이제 배운 문제가 다시 돌아옵니다. ‘기억 꺼내기 · 복습’을 서로 다른 이틀에 해서 개념 ${left}개를 더 다지면 더 깊은 과정이 열려요.`,`You have finished all twelve units. Learned questions now come back around. Review on two separate days to secure ${left} more concepts, and a deeper pathway opens.`)
@@ -857,6 +875,7 @@ function renderResult(q,outcome){
  const home=document.createElement('button');home.className='button primary';home.textContent=tr('스쿨로 돌아가기','Back to Dokdo Korea School');home.onclick=()=>view('home');
  const more=document.createElement('button');more.className='button secondary';more.textContent=tr('한 번 더 배우기','Learn a little more');more.onclick=()=>start('daily');row.append(home,more);
  if(done&&getS()?.learningProfile?.course?.track==='adult'){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('복습으로 계속하기','Keep going with review');go.onclick=()=>start('review');row.append(go);}
+ else if(outcome.lap?.starReady){const go=document.createElement('button');go.id='result-star';go.className='button secondary';go.textContent=tr('섞어 풀기 도전하기','Take the mixed challenge');go.onclick=()=>start('star');row.append(go);}
  else if(done){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('과정 목록 보기','Open the course list');go.onclick=()=>{view('learn');renderCatalog();};row.append(go);}
  // 별명이 비어 있으면 서버가 풀이 기록을 받지 않습니다(Code.gs handleEvent_). 그 사실을 여기서만 알립니다.
  let noNick=null;

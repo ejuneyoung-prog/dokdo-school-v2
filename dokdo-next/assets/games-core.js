@@ -91,7 +91,6 @@ function fits(g,index,x,y){const id=g.pieces[index];if(!Number.isInteger(x)||!Nu
 function hint(g,index=null){
  let best=null,value=-1;const row=g.board.map(r=>r.filter(Boolean).length),col=Array.from({length:SIZE},(_,x)=>g.board.filter(r=>r[x]).length);
  for(let i=0;i<3;i++){if(index!==null&&i!==index)continue;for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)if(fits(g,i,x,y)){
-  if(!opening(g))return{i,x,y};
   // Show a useful continuation of the litter rows, rather than the first empty sea cell.
   const addRow=Array(SIZE).fill(0),addCol=Array(SIZE).fill(0);for(const[dx,dy]of SHAPES[g.pieces[i]]){addRow[y+dy]++;addCol[x+dx]++;}
   let score=0;for(let k=0;k<SIZE;k++){const r=row[k]+addRow[k],c=col[k]+addCol[k];score+=(r===SIZE?10000:0)+(c===SIZE?10000:0)+4*(r*r-row[k]*row[k])+c*c-col[k]*col[k];}
@@ -173,7 +172,8 @@ function playGrowth(read){
   if(best||stage||cards)out.gangchi={text:'나의 기록 · '+(stage?'최고 '+stage+'스테이지 · ':'')+num(best)+'점 · 도감 '+cards+'/20장',value:cards,max:20};}
  if((v=obj(read('dokdo.paw.island.1')))){const lv=Array.isArray(v.lv)&&v.lv.length===7?v.lv:[],bag=Array.isArray(v.bag)?v.bag:[];
   const steps=Math.max(0,Math.min(19,lv.reduce((a,n)=>a+int(n,3),0)-2)),trash=Math.min(100,bag.reduce((a,n)=>a+int(n,1e6),0)),mail=int(v.quiz,5),best=int(v.best,1e7);
-  if(steps||trash||mail||best)out.tycoon={text:'나의 기록 · 시설 '+steps+'/19단계 · 쓰레기 '+trash+'/100개 · 편지 '+mail+'/5통'+(best?' · 정화 완료 '+Math.floor(best/60)+':'+String(best%60).padStart(2,'0'):''),value:steps,max:19};}
+  const job=obj(v.v)&&(int(v.v.rank,5)||v.v.told>=0)?['새내기 대원','분리배출 반장','바다 반장','쉼터 반장','부이장','독도 이장'][int(v.v.rank,5)]+' · ':'';
+  if(steps||trash||mail||best)out.tycoon={text:'나의 기록 · '+job+'시설 '+steps+'/19단계 · 쓰레기 '+trash+'/100개 · 편지 '+mail+'/5통'+(best?' · 정화 완료 '+Math.floor(best/60)+':'+String(best%60).padStart(2,'0'):''),value:steps,max:19};}
  if((v=obj(read('dk-jaridom-v1')))){const best=int(v.best,300),sea=int(v.sea,5),wins=int(v.wins,9999);if(best)out.jari={text:'나의 기록 · 최고 '+best+'마리 · 바다 '+Math.max(1,sea)+'/5'+(wins?' · 완주 '+wins+'번':''),value:best,max:300};}
  if((v=obj(read('dk-night-v1')))){const ends=Array.isArray(v.ends)?Math.min(5,new Set(v.ends).size):0,bits=Array.isArray(v.pieces)?Math.min(8,new Set(v.pieces).size):0;if(ends)out.night={text:'나의 기록 · 결말 '+ends+'/5 · 기억 조각 '+bits+'/8',value:ends+bits,max:13};}
  if((v=obj(read('dokdo-expedition-v1')))){const stage=int(v.stage,10),done=Math.min(3,stage-1),trips=int(v.trips,99999),best=int(v.best,10);if(stage&&trips)out.expedition={text:'나의 기록 · '+(done?done+'단계 완료':'1단계 도전 중')+' · 탐험 '+num(trips)+'번 · 가장 멀리 '+best+'걸음',value:done,max:3};}

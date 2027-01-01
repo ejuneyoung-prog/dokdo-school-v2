@@ -1,0 +1,23 @@
+/* 독도 타이쿤의 단추 줄과 겹판. 그림은 캔버스, 읽고 누르는 것은 여기서 그린다. */
+#vbar,#vbox{font-family:Island,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900;color:#243552;word-break:keep-all}
+#vbar{position:fixed;z-index:4;display:flex;gap:7px;pointer-events:none}#vbar[hidden],#vbar [hidden],#vbox[hidden]{display:none}
+#vbar.thin{width:100%;transform:translateY(-100%);justify-content:center;flex-wrap:wrap;padding:0 8px}#vbar.wide{flex-direction:column;align-items:flex-start}
+#vbar>*{pointer-events:auto}.v-chip{flex-basis:100%;text-align:center;font-size:15px;color:#fffdeb;text-shadow:0 0 4px #243552,0 0 4px #243552,0 1px 3px #243552}.wide .v-chip{flex-basis:auto}
+.v-act,.v-go,.v-opt,.v-bin,.v-plan,.v-close{font:inherit;color:inherit;border:2px solid #243552;border-radius:9px;background:#fff7d7;box-shadow:inset 0 -3px #eabb78;cursor:pointer;touch-action:manipulation}
+.v-act{min-height:44px;padding:0 11px 3px;font-size:15px}.v-act:first-of-type{background:#ffda58;box-shadow:inset 0 -3px #dc8130}.v-act.hot{background:#ffab86;box-shadow:inset 0 -3px #dc5948}
+#vbox{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:12px;background:#10234499}
+.v-card{position:relative;box-sizing:border-box;width:min(420px,100%);max-height:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding:0 14px 16px;border:3px solid #243552;border-radius:14px;background:#fff5d9;display:grid;gap:10px;font-size:16px;line-height:1.5}
+.v-card h2{margin:0 -14px;padding:10px 50px 9px;text-align:center;font-size:19px;line-height:1.3;background:#ffd263;border-bottom:3px solid #dda054;outline:none}
+.v-close{position:absolute;top:2px;right:3px;width:42px;height:42px;background:#ffab86;box-shadow:none;border-width:2px;font-size:16px}
+.v-hero{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}.v-hero strong{display:block;font-size:20px;line-height:1.35;color:#b03a1c}.v-hero p{font-size:15px}.v-pic{image-rendering:pixelated;display:block}
+.v-rule{font-size:15px}.v-rule.good{color:#0c6a48}.v-big{font-size:23px;text-align:center;color:#b03a1c}.v-stars{font-size:23px;text-align:center;letter-spacing:2px;color:#c26b00}
+.v-ladder{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px}.v-ladder li{display:grid;padding:5px 9px;border-radius:8px;background:#f1e1ba;color:#6b5a41;font-size:14px;line-height:1.35}.v-ladder .done{background:#cfeebf;color:#1c5a3a}.v-ladder .now{background:#243552;color:#fff}.v-ladder .now b{color:#ffda58}.v-ladder b{font-size:15px}
+.v-go{min-height:50px;font-size:18px;background:#ffda58;box-shadow:inset 0 -4px #dc8130;padding-bottom:4px}
+.v-left{text-align:center;font-size:16px}.v-now{display:grid;justify-items:center;padding:6px;border-radius:12px;background:#cdeefa}.v-now b{font-size:18px}.v-now.wet{background:#8fd0f2}.v-msg{text-align:center;min-height:24px;color:#a33a18}
+.v-bins{display:grid;grid-template-columns:1fr 1fr;gap:8px}.v-bin{min-height:54px;font-size:17px;padding-bottom:3px}.b0{background:#a7e3ff;box-shadow:inset 0 -3px #3b89cc}.b1{background:#ffc9b3;box-shadow:inset 0 -3px #dc5948}.b2{background:#fff;box-shadow:inset 0 -3px #c9a66b}.b3{background:#b4ecd6;box-shadow:inset 0 -3px #249891}.pour{grid-column:1/-1;background:#e5f5ff;box-shadow:inset 0 -3px #8cbbd9}
+.v-list{display:grid;gap:8px}.v-opt{min-height:44px;font-size:15px;padding:4px 6px 7px}.v-opt.on{background:#243552;color:#ffda58;box-shadow:none}
+.v-places,.v-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.v-place{display:grid;text-align:center;padding:7px 2px;border:2px solid #d9694b;border-radius:9px;background:#ffe3d6;font-size:14px;line-height:1.4}.v-place b{font-size:16px}.v-place.ok{border-color:#1b8a5c;background:#d3f3cd}
+.v-friend{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;padding-top:8px;border-top:2px dotted #d8b77d}.v-friend b{display:block;font-size:16px;line-height:1.3}.v-friend span{font-size:14px;line-height:1.35}.v-three{grid-column:1/-1}.v-lost{padding-left:20px;font-size:15px}
+.v-plan{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;padding:7px 10px 10px}.v-plan b,.v-plan small,.v-plan span span{display:block}.v-plan b{font-size:18px;line-height:1.35}.v-plan span span{font-size:15px;line-height:1.4}.v-plan small{font-size:14px;color:#8a3c1f}
+.v-act:active,.v-go:active,.v-opt:active,.v-bin:active,.v-plan:active{transform:translateY(2px)}#vbar :focus-visible,#vbox button:focus-visible{outline:3px solid #15618f;outline-offset:2px}
+@media (max-width:360px){.v-act{padding:0 8px 3px;font-size:14px}.v-card{padding:0 10px 12px;gap:8px}.v-card h2{margin:0 -10px}}

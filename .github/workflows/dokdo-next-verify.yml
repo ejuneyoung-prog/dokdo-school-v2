@@ -68,6 +68,7 @@ jobs:
       - run: python tests/night-browser.py ${{ matrix.engine }}
       - run: python tests/expedition-browser.py ${{ matrix.engine }}
       - run: python tests/survival-browser.py ${{ matrix.engine }}
+      - run: python tests/tycoon-browser.py ${{ matrix.engine }}
       - run: python tests/privacy-sharing-browser.py ${{ matrix.engine }}
       - run: python tests/record-sync-browser.py ${{ matrix.engine }}
       - run: python tests/door-browser.py ${{ matrix.engine }}

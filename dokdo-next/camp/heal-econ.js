@@ -63,6 +63,14 @@ function netHaul(st,list,day){let xp=0;for(const f of list){st.fish[f.id]=Math.m
 // 낚시 등급(12/21 교수님: 얼마를 달성하면 성장하는 것이 보이게): 지금까지 낚은 수(st.fT, 낚시와 그물을 합쳐)로 정해진다. 12/21 전에 낚은 것은 세어 두지 않아 0에서 시작한다.
 const RANKS=[[0,'새내기 낚시꾼'],[5,'견습 낚시꾼'],[20,'동네 낚시꾼'],[50,'솜씨 좋은 낚시꾼'],[100,'낚시 명인'],[200,'독도 낚시왕']];
 function rank(n){n=Number.isFinite(n)&&n>0?Math.floor(n):0;let i=0;while(i+1<RANKS.length&&RANKS[i+1][0]<=n)i++;const nx=RANKS[i+1]||null;return{i,name:RANKS[i][1],n,cur:RANKS[i][0],next:nx?nx[0]:null,nextName:nx?nx[1]:null}}
+// 월드 등급(1/1 교수님: "렙업 개념으로", "등급제 도입"): 레벨로만 정해진다. 레벨 공식(60×(L-1)²)과 장소가 열리는 레벨은 그대로다.
+// 등급마다 타는 배(boat, world3d.js KINDS)와 고를 수 있는 티셔츠(top, captain.js LOOKS.top 번호)가 하나씩 열린다. 이미 가진 배보다 낮아지지는 않는다.
+const GRADES=[{lv:1,name:'섬 손님',boat:'raft',boatName:'뗏목',top:0},{lv:5,name:'뱃사람',boat:'small',boatName:'돛단배',top:1},{lv:10,name:'섬 이웃',boat:'mid',boatName:'쌍돛 어선',top:2},{lv:15,name:'바다 지킴이',boat:'big',boatName:'수호선',top:3},{lv:20,name:'독코민',boat:'big',boatName:'수호선',top:3}];
+function grade(L){let i=0;while(i+1<GRADES.length&&GRADES[i+1].lv<=L)i++;return{i,...GRADES[i],next:GRADES[i+1]||null}}
+/** 탈 배: 가진 배(have)와 등급의 배 가운데 큰 쪽. */
+const BOATS=['raft','small','mid','big'];
+const boatOf=(L,...have)=>BOATS[Math.max(BOATS.indexOf(grade(L).boat),...have.map(k=>BOATS.indexOf(k)))];
+const topOpen=(i,L)=>{const g=GRADES.find(q=>q.top===i);return!g||L>=g.lv};
 // 대물: 별 4개부터(12/21 교수님: 대물이면 대물이라는 느낌을 주게).
 const BIG_STAR=4;
 // 셀 때: 물고기·조개는 마리, 해조류는 묶음
@@ -76,6 +84,6 @@ const COOK_AT=['dock','camp'];
 const menu=fire=>MENU.filter(m=>(fire|0)>=m.fire);
 function cook(st,f,dish,fire,day){if(!f||f.kind==='weed'||!dish||(fire|0)<dish.fire||!((st.fish[f.id]||0)>=dish.need))return null;st.fish[f.id]-=dish.need;if(!st.fish[f.id])delete st.fish[f.id];st.ate++;return{xp:earn(st,'game',f.star*dish.per,day),name:f.name+' '+dish.name}}
 function pickup(st,day){return earn(st,'clean',CLEAN_XP,day)}
-const api={K,CAP,GIFT,CATCH_DAY,CLEAN_XP,xpFor,levelOf,PLACES,placeLv,schoolXp,kstDay,tidy,roll,earn,level,open,nextPlace,welcome,FISH_IDS,DIRECT,unit,pool,pick,catchesLeft,land,RODS,ROD_STREAK,rod,rodAnswer,NET,netCount,netFish,netHaul,RANKS,rank,BIG_STAR,SELL,sell,MENU,COOK_AT,menu,cook,pickup};
+const api={K,CAP,GIFT,CATCH_DAY,CLEAN_XP,xpFor,levelOf,PLACES,placeLv,schoolXp,kstDay,tidy,roll,earn,level,open,nextPlace,welcome,FISH_IDS,DIRECT,unit,pool,pick,catchesLeft,land,RODS,ROD_STREAK,rod,rodAnswer,NET,netCount,netFish,netHaul,RANKS,rank,GRADES,grade,boatOf,topOpen,BIG_STAR,SELL,sell,MENU,COOK_AT,menu,cook,pickup};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.DokdoHealEcon=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -312,3 +312,13 @@ test('A save that lands after signing out is not counted twice at the next sign-
  await cut.sync();a.equal((await cut.release('A')).saved,false);let first=true;const back=pc.login(sv.as('A',{save:async()=>{if(first){first=false;await late();}}}));
  a.equal((await back.sync()).status,'saved');a.equal(pc.school().gcHit,25);a.equal(pc.school().gcSummons,1);a.equal(sv.rows.get('A').snapshot.school.gcHit,25);
 });
+
+test('두 기기에서 따로 돈 두 번째 바퀴는 합쳐지고 어느 쪽도 줄지 않는다',async()=>{
+ const sv=server(),one=device(),two=device(),C=M.Course;
+ const start=M.fresh(NOW);M.selectProfile(start,'10-11',false,NOW);for(let u=1;u<=12;u++)start.learningProfile.course.completed['primary:'+u]=new Date(NOW).toISOString();
+ one.storage.setItem(M.KEY,JSON.stringify(start));one.learn(920001);const s1=one.login(sv.as('A')),s2=two.login(sv.as('A'));await s1.sync('mine');await s2.sync();
+ const lap=(d,unit)=>{const s=d.school(),p=s.learningProfile;p.course.unit=unit;const items=C.lapQuestions(p,unit);items.forEach(q=>M.answer(s,q,true,{now:NOW}));a.equal(M.finish(s,NOW,items).lap.lapped,true);p.course.stars={'primary:1':new Date(NOW).toISOString()};d.storage.setItem(M.KEY,JSON.stringify(s));};
+ lap(one,3);lap(two,7);await s1.sync();await s2.sync();await s1.sync();
+ for(const d of [one,two])a.deepEqual(Object.keys(d.school().learningProfile.course.lap2).sort(),['primary:3','primary:7']);
+ for(const d of [one,two])a.deepEqual(Object.keys(d.school().learningProfile.course.stars),['primary:1']);
+});

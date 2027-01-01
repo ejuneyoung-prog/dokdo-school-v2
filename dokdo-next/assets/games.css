@@ -151,6 +151,7 @@
 .quick.q-gangchi{background:#1c6a63;box-shadow:0 3px 0 #0f4b46}
 .q-tycoon{background:#2f7fae;box-shadow:0 3px 0 #1d5a7e}
 .q-type{background:#3b4a52;box-shadow:0 3px 0 #252f35}
+.q-surv{background:#2f5f8f;box-shadow:0 3px 0 #1d4165}.q-exp{background:#4a6b2a;box-shadow:0 3px 0 #31491a}.q-jari{background:#1b6f87;box-shadow:0 3px 0 #0f4b5c}.q-night{background:#3a3358;box-shadow:0 3px 0 #231e38}
 .quick.q-rhythm{grid-column:1/-1;background:#14303f;box-shadow:0 3px 0 #0a1c26}
 @media (max-width:760px){.quick-play{max-width:none}.intro>div:first-child{width:100%}}
 @media (max-width:360px){.quick{padding:10px 12px}.quick b{font-size:15px}}

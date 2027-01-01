@@ -44,10 +44,10 @@ const GUESTS=[
   {q:920151,src:'decree',say:'“칙령 제41호요. 울도군이 울릉전도와 죽도, 석도를 맡는다 하였소.”',lie:'“칙령 제41호요. 울도군이 제주도와 거제도를 맡는다 하였소.”',fact:'칙령(황제의 명령) 제41호는 울도군이 울릉전도·죽도·석도를 맡는다고 적었다. 대한민국 외교부는 석도를 오늘날의 독도로 풀이한다.'},
   {q:920142,src:'decree',say:'“울릉도의 이름을 울도로 바꾼다 하였소.”',lie:'“울릉도의 이름을 거제도로 바꾼다 하였소.”',fact:'칙령 제41호는 울릉도의 이름을 울도로 바꾸었다.'}],
   thanks:'전령이 두루마리를 펼쳐 보인다. 먹 냄새가 난다. “1900년의 밤에서 달려왔소.”'},
- {id:'name',name:'바위 이름을 적는 사람',look:'coat',piece:'이름 적은 돌',hello:'돌을 두드리듯 가벼운 노크. “바위 이름을 적으러 다니는 사람입니다.”',claims:[
+ {id:'name',name:'바위 이름을 적는 사람',look:'coat',piece:'이름 적은 종이',hello:'돌을 두드리듯 가벼운 노크. “바위 이름을 적으러 다니는 사람입니다.”',claims:[
   {q:920193,src:'names',say:'“가제바위의 ‘가제’는 강치를 부르던 옛 이름이지요.”',lie:'“가제바위의 ‘가제’는 고래를 부르던 옛 이름이지요.”',fact:'가제바위의 ‘가제’는 강치의 옛 이름이다.'},
   {q:920197,src:'names',say:'“탕건봉은 서도에 있습니다. 머리에 쓰던 탕건을 닮았지요.”',lie:'“탕건봉은 동도에 있습니다. 머리에 쓰던 탕건을 닮았지요.”',fact:'탕건봉은 서도에 있고, 옛날 머리쓰개인 탕건을 닮아 붙은 이름이다.'}],
-  thanks:'그가 돌 하나를 쥐여 준다. “이름을 부르면, 사라진 것도 잠깐 돌아옵니다.”'}
+  thanks:'그가 바위 이름을 적은 종이를 쥐여 준다. “이름을 부르면, 사라진 것도 잠깐 돌아옵니다.”'}
 ];
 const LAST={id:'gangchi',name:'강치',look:'gangchi',piece:'젖은 발자국',q:920093,src:'gangchi',fact:'강치는 독도에 무리 지어 살았지만 지금은 사라진 바다 동물이다. 사람들이 지나치게 많이 잡은 일이 강치가 사라지는 데 큰 영향을 주었다.'};
 const RULES=[
@@ -198,7 +198,7 @@ function boot(){
   if(calm()){end();return;}let i=0;$('skip').hidden=false;typing=setInterval(()=>{i+=2;el.textContent=text.slice(0,i);if(i>=text.length)end();},34);type.end=end;
  }
  const finishTyping=()=>{if(typing&&type.end)type.end();};
- const panel=id=>{mark(450);for(const p of['title','play','ending'])$(p).hidden=p!==id;document.body.classList.toggle('playing',id==='play');};
+ const panel=id=>{mark(450);for(const p of['title','play','ending'])$(p).hidden=p!==id;$(id).scrollTop=0;document.body.classList.toggle('playing',id==='play');};
  function lamps(){const b=$('lamps');b.replaceChildren();for(let i=0;i<LAMP_MAX;i++){const e=document.createElement('i');e.className=i<g.lamp?'on':'';b.append(e);}b.setAttribute('aria-label','등불 '+g.lamp+'개');}
  function buttons(list){mark(400);const b=$('choices');b.replaceChildren();for(const[label,cls,fn]of list){const e=document.createElement('button');e.type='button';e.className='n-btn '+cls;e.textContent=label;e.onclick=fn;b.append(e);}}
  function cite(el,facts,lead){el.replaceChildren();if(!facts.length){el.hidden=true;return;}el.hidden=false;const h=document.createElement('b');h.textContent=lead;el.append(h);const seen=[];for(const f of facts){if(f.lie){const d=document.createElement('p');d.className='n-lie';d.textContent='✕ 그림자의 말 · '+f.lie;el.append(d);}const p=document.createElement('p');p.textContent=(f.lie?'○ 맞는 사실 · ':'')+f.fact;el.append(p);if(!seen.includes(f.src))seen.push(f.src);}
