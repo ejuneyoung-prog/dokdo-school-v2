@@ -1,5 +1,5 @@
 """게임장 첫 화면, 바다 청소의 새 규칙, 삽살개 달리기를 실제 누름으로 확인한다. 바깥 주소는 모두 막는다."""
-import functools, http.server, json, os, re, threading
+import functools, http.server, json, os, re, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
