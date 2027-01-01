@@ -269,8 +269,9 @@ test('bait: 10 a day, 2 more for each quiz question answered correctly today, an
 test('closing the no-bait card always leaves a card to press (no dead screen after Play again)',()=>{
  const src=fs.readFileSync(path.join(ROOT,'assets/fishing.js'),'utf8');
  a.match(src,/\$\('nobait-close'\)\.onclick=\(\)=>\{\$\('nobait'\)\.hidden=true;if\(\$\('end'\)\.hidden\)\$\('start'\)\.hidden=false;\};/);
- // 지나가기만 하는 생물로는 판이 끝나지 않는다: 관심을 보인 뒤에만 미끼를 확인한다.
- a.ok(src.indexOf('const a=approach(c.s);if(!a.want)')<src.indexOf('if(baitNow()<=0){noBait();break;}'));
+ // 미끼는 관심을 보인 뒤에만 쓰고, 판 도중에 떨어져도 그 판은 3분을 끝까지 한다.
+ a.ok(src.indexOf('if(!a.want){c.cool=a.ignore;continue;}')<src.indexOf('if(!isPhoto(c.s))spendBait();'));
+ const spend=src.match(/function spendBait\(\)\{.*\}/)[0];a.doesNotMatch(spend,/end\(\)|noBait\(\)/);a.match(src,/function noBait\(\)\{\$\('nobait'\)\.hidden=false;\}/);
 });
 
 test('optional fairness settings for the camp: taps during the opening wait and right after a miss are not counted, and lives can be raised',()=>{
@@ -286,4 +287,51 @@ test('optional fairness settings for the camp: taps during the opening wait and 
  a.ok(f.miss>=1&&f.miss<F.LIVES,'misses '+f.miss);a.equal(r.outcome,null);
  // lives: 한 번 더 버틴다.
  const g=F.startFight(s,100);g.lives=F.LIVES+1;for(let i=0;i<3;i++)r=F.fightStep(g,s,100,true,1/60,rnd);a.equal(r.outcome,null);r=F.fightStep(g,s,100,true,1/60,rnd);a.equal(r.outcome,'snapped');
+});
+
+// ── 바다마다 다른 노는 법 ──
+const B=require('./fishing-bot.cjs');
+test('seaweed, shellfish and young fish are photographed, never hooked, and no mission asks to gather them',()=>{
+ a.deepEqual([...F.PHOTO].sort(),F.SP.filter(s=>['weed','shell','conch','mussel'].includes(s.kind)||/어린/.test(s.name)).map(s=>s.id).sort());
+ a.ok(F.SP.filter(s=>s.zone==='B').every(F.isPhoto));
+ for(const m of F.MISSIONS){a.doesNotMatch(m.t,/거두|낚기/);if(m.k==='sp'&&F.PHOTO.includes(m.id))a.match(m.t,/살피기|사진/);}
+ a.equal(F.MISSIONS.length,10);a.equal(new Set(Object.values(F.WAYS).map(w=>w[0])).size,4);
+});
+test('kelp forest: the line falls by itself, the gaps can be reached, and standing still gets stuck',()=>{
+ for(let i=0;i<300;i++){const f=F.startForest('line',i%8,B.rng(i));a.equal(f.rows.length,F.ROWS);a.equal(f.items.length,3);
+  for(let k=1;k<f.rows.length;k++)a.ok(Math.abs(f.rows[k]-f.rows[k-1])<=.4+1e-9);
+  // 줄 사이를 지나는 동안 틈 가장자리까지 닿을 수 있다.
+  a.ok(.72/f.v>=.4);for(const c of f.rows)a.ok(c-f.gap/2>=.04&&c+f.gap/2<=.96);}
+ const f=F.startForest('line',0,B.rng(1));a.equal(F.startForest('reel',0,B.rng(1)).lives,f.lives-1);f.wait=0;f.rows[0]=.9;f.x=.1;let hit=false;for(let i=0;i<90&&!hit;i++)hit=F.forestStep(f,0,1/60).snag;a.ok(hit);const d=f.d;F.forestStep(f,1,1/60);a.equal(f.d,d,'the line stops for a moment');
+});
+test('Gajicho reef: pulling while it runs breaks the line, letting go and pulling when tired lands it',()=>{
+ const s=sp('bangeo'),f=F.startTug(s,'reel',()=>.5);f.run=true;f.t=5;f.ten=.5;for(let i=0;i<60;i++)F.tugStep(f,true,1/60,()=>.5);a.ok(f.miss>=1);
+ const g=F.startTug(s,'reel',()=>.5);g.run=true;g.t=5;g.ten=.9;for(let i=0;i<60;i++)F.tugStep(g,false,1/60,()=>.5);a.ok(g.ten<.6&&g.miss===0);
+});
+test('Dokdo shrimp sea: a few lights only, the trap needs the right place, and the light shows it',()=>{
+ const f=F.startDark('reel',1.14,B.rng(3));a.equal(f.lights,3);for(let i=0;i<3;i++){a.equal(F.darkLight(f),true);a.equal(F.darkLight(f),false,'one at a time');f.lit=null;}a.equal(F.darkLight(f),false);
+ a.equal(F.darkTrap(F.startDark('line',1.14,B.rng(5))).early,true);const q=f.shrimp[0];f.x=q.x;f.y=q.y;a.equal(F.darkTrap(f).got.zone,'D');
+ const g=F.startDark('reel',1.14,B.rng(4));g.x=g.y=-5;F.darkLight(g);a.equal(F.darkTrap(g).outcome,null);a.equal(F.darkTrap(g).outcome,'empty');
+ a.equal(F.startDark('lamp',1.14,B.rng(4)).lights,4);a.equal(F.startDark('line',1.14,B.rng(4)).traps,3);
+});
+test('difficulty climbs without a cliff, tricks fail, and deeper seas pay more for the same hands',()=>{
+ const N=300,r=fn=>B.rate(fn,N).ok,tool='lamp',p=[r(R=>B.ball(sp('damchi'),'poor',R)),r(R=>B.ball(sp('jari'),'poor',R)),r(R=>B.ball(sp('bengae'),'poor',R)),r(R=>B.tug(sp('bangeo'),'poor',R,tool)),r(R=>B.tug(sp('hokdom'),'poor',R,tool))],label=p.join();
+ a.ok(p[0]>=.95&&p[1]>=.9,label);for(let i=1;i<5;i++){a.ok(p[i]<=p[i-1]+.04,label);a.ok(p[i-1]-p[i]<=.4,'no cliff '+label);}a.ok(p[4]>=.35&&p[4]<=.65,label);
+ for(const s of ['bangeo','hokdom']){a.ok(r(R=>B.tug(sp(s),'good',R,tool))>=.9);for(const k of ['hold','mash','none'])a.ok(r(R=>B.tug(sp(s),k,R,'line'))<=.1,s+' '+k);}
+ const shrimp=r(R=>B.dark('poor',R));a.ok(shrimp>=.35&&shrimp<=.65);a.ok(r(R=>B.dark('random',R))<shrimp-.15);
+ for(const k of ['good','poor']){const v=['A','B','C','D'].map(z=>B.avg(z,k,40,'line').score);for(let i=1;i<4;i++)a.ok(v[i]>v[i-1],k+' '+v.join());}
+ const poor=z=>B.avg(z,'poor',40,'line').score;a.ok(B.avg('B','still',40,'line').score<poor('B')*.7,'still');a.ok(B.avg('B','mash',40,'line').score<poor('B')*.7,'mash');a.ok(B.avg('C','mash',40,'line').score<poor('C')*.2);a.ok(B.avg('D','random',40,'line').score<poor('D')*.8,'random '+B.avg('D','random',40,'line').score+' '+poor('D'));
+});
+test('the ball game itself is unchanged for the camp, and deep-sea points are a separate line',()=>{
+ const f=F.startFight(sp('jari'),100);a.equal(f.speed,F.SPEED[2]);a.equal(f.lives,undefined);
+ const n={key:'normal',mult:1};a.equal(F.scoreCatch({pts:80,size:n,first:false,perfect:false,combo:1,gold:false}).total,80);
+ const d=F.scoreCatch({pts:80,size:n,first:false,perfect:false,combo:1,gold:false,deep:90});a.equal(d.total,170);a.ok(d.lines.some(l=>l.id==='deep'&&l.v===90));
+});
+test('an old save opens with every record kept, and a new tool or sea choice is only added',()=>{
+ const ls=memory({'dk-fish-dex':'{"jari":7,"jeonbok":2,"hokdom":1}','dk-fish-hall':'[{"name":"가","score":649,"kinds":5,"date":"12/1"}]','dk-fish-prog':'{"xp":2600,"unlocked":["A","B","C","D"],"badges":{"first":"2026-11-1"},"mission":{"2026-11-1":true},"bait":{"day":"2026-12-30","used":3}}'});
+ const s=F.loadSaved(F.createStore(ls));a.deepEqual(s.dex,{jari:7,jeonbok:2,hokdom:1});a.equal(s.hall[0].score,649);a.equal(s.prog.xp,2600);a.deepEqual(s.prog.unlocked,['A','B','C','D']);a.equal(F.levelOf(s.prog.xp),4);a.equal(s.prog.tool,undefined);
+});
+test('after losing a catch the big button goes back to Drop once the line is up',()=>{
+ const src=fs.readFileSync(path.join(ROOT,'assets/fishing.js'),'utf8');a.match(src,/if\(autoUp&&hookY<=0\)\{autoUp=false;mainLabel\(\);\}/);
+ a.match(fs.readFileSync(path.join(ROOT,'fishing.html'),'utf8'),/id="nick"[^>]*placeholder="이름 적기"/);
 });

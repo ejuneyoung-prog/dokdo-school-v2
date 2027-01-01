@@ -6,7 +6,7 @@ const scalar=x=>x===null||['string','number','boolean'].includes(typeof x);
 const keys=new Set(('name nick flag school schoolCat introDay introOff grade xp streak gcHit gcSummons run best started passed badgesEver recent recentG lastDay schemaVersion seenLevel topReported shelter sheltered seaDensity m visual scene gangchiVisits weekly learningProfile '+
 'lv att cor seen earned lightBest courseFirstDay courseIndependentDays courseLearned courseRewardDay due lastAdvancedDay lastAnsweredAt pilotIndependentDays '+
 'version unlocks at species birdVisit remainingMs event birdsEnabled reduceMotion language geometry birdFlock journey legacy inviteRemainder importedFrom '+
-'order beaconSlots timeSec id seat key correct eligible credits history since partial ageBand easy stage readingMax practiceStage completed placement answers total track min max streak used unitPlan skipped unit course lap2 '+
+'order beaconSlots timeSec id seat key correct eligible credits history since partial ageBand easy stage readingMax practiceStage completed placement answers total track min max streak used unitPlan skipped unit course lap2 climb step right asked doneAt sent '+
 'revision day bonus answered credited equipped growth cleared cleanup seals quizFlowers runnerScore gardenVersion gardenLegacy active sequence blocks runner rounds kind awarded creditedClears game '+
 'score lines moves combo endReason over seeded missionVersion hammers rescued clears mission phase missionCleared missionCombo missionRescued board pieces pieceTrash net '+
 'round roundElapsed roundStartScore roundStartStars roundCleared transition bag lastKind hitKind elapsed distance y vy speed spawn objects stars collected showed passed won nextKind from progress x w h got').split(/\s+/));

@@ -435,7 +435,7 @@ def card(context, label):
     assert entry.get_attribute('href') == './camp/'
     assert page.locator('#v3-entry .v3-choice-grid > *').count() == 3
     assert page.locator('#together-entry').count() == 0  # 11/20 교수님: 첫 화면 DOKDO TOGETHER 띠 삭제
-    assert page.locator('#v3-entry-title').inner_text() == '내 독도 학력은 몇 학년?'
+    assert page.locator('#v3-entry-title').inner_text() == '독도 문제, 한번 풀어 볼까요?'
     biggest = page.evaluate("""()=>{const r=e=>{const b=document.querySelector(e).getBoundingClientRect();return b.width*b.height};return {start:r('#v3-first-class'),login:r('#account-link'),live:r('#v3-live-entry'),lang:r('#v3-main-language')}}""")
     assert biggest['start'] == max(biggest.values()), biggest
     assert entry.locator('.v3-choice-name > span').all_inner_texts() == ['독도 코리아', '월드']
@@ -478,15 +478,16 @@ def card(context, label):
     first.locator('#age-form button[type=submit]').click()
     first.locator('#read-done').click()
     for _ in range(80):
-        if first.locator('#lesson-result .result-grade').count():
+        if first.locator('#lesson-result .result-again').count():
             break
         first.evaluate("""()=>{const seen=e=>e&&e.offsetParent&&!e.disabled;
           const next=[document.querySelector('#read-done'),document.querySelector('#next-question')].find(seen);
           if(next){next.click();return}
           const option=[...document.querySelectorAll('.answer-option')].find(seen);if(option)option.click()}""")
         first.wait_for_timeout(250)
-    expect(first.locator('#lesson-result .result-grade strong')).to_contain_text('내 독도 학력은')
-    expect(first.locator('#lesson-result .result-grade')).to_be_visible()
+    # 2027-01-01 교수님: 학년으로 부르는 등급은 고학년 아이가 자괴감을 느껴 화면에서 뺐다.
+    expect(first.locator('#lesson-result .result-again')).to_be_visible()
+    assert '학력' not in first.locator('#lesson-result').inner_text()
     first.screenshot(path=os.environ.get('RESULT_SHOT') or '/dev/null') if os.environ.get('RESULT_SHOT') else None
     fresh.close()
     print('ok card', label)

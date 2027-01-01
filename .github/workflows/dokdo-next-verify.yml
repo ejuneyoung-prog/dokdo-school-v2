@@ -62,13 +62,16 @@ jobs:
       - run: python -m playwright install --with-deps ${{ matrix.engine }}
       - run: python tests/gangchi-stages.py ${{ matrix.engine }}
       - run: python tests/rhythm-browser.py ${{ matrix.engine }}
+      - run: python tests/typing-browser.py ${{ matrix.engine }}
       - run: python tests/jaridom-browser.py ${{ matrix.engine }}
+      - run: python tests/fishing-browser.py ${{ matrix.engine }}
       - run: python tests/joystick-browser.py ${{ matrix.engine }}
       - run: python tests/room-browser.py ${{ matrix.engine }}
       - run: python tests/night-browser.py ${{ matrix.engine }}
       - run: python tests/expedition-browser.py ${{ matrix.engine }}
       - run: python tests/survival-browser.py ${{ matrix.engine }}
       - run: python tests/tycoon-browser.py ${{ matrix.engine }}
+      - run: python tests/games-browser.py ${{ matrix.engine }}
       - run: python tests/privacy-sharing-browser.py ${{ matrix.engine }}
       - run: python tests/record-sync-browser.py ${{ matrix.engine }}
       - run: python tests/door-browser.py ${{ matrix.engine }}

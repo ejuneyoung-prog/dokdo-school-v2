@@ -84,6 +84,7 @@ function answer(s,item,ok,{mode='daily',retry=false,skipped=false,helped=false,n
  ensure(s,now);
  if(!Course.isActive(item.id))throw Error('This question is not part of the active curriculum.');
  if(mode==='placement'||skipped)return {xp:0,independent:false};
+ if(mode==='climb'&&!retry)Course.climbAnswer(s.learningProfile,ok);
  const day=Core.dayKey(now),family=Course.getQuestion(item.id).familyId;
  const prior=Course.groupRecords(s.m,family);
  if(retry){
@@ -118,11 +119,12 @@ function unlock(s,key,now=Date.now()){
  Core.celebrateVisit(s,now);
  return true;
 }
-function finish(s,now=Date.now(),items=[],mode='daily'){
+function finish(s,now=Date.now(),items=[],mode='daily',first=0){
  if(!Course.valid(s.learningProfile))throw Error('Age selection required.');
  Course.ensureProfile(s.learningProfile);const p=s.learningProfile;
  let completed=false,unit=null,lapped=false,star=false;
  if(mode==='star')star=Course.completeStar(p,now);
+ const climbed=mode==='climb'&&Course.climbFinish(p,first,now);
  if(items.length){
   items=items.map(q=>Course.getQuestion(q.id));
   if(items.length!==5||new Set(items.map(q=>q.familyId)).size!==5||new Set(items.map(q=>q.unit)).size!==1||items.some(q=>!Course.isActive(q.id)))throw Error('Five questions from one unit are required.');
@@ -140,7 +142,7 @@ function finish(s,now=Date.now(),items=[],mode='daily'){
  if(completed&&tier>0)advanced=unlock(s,'stage-'+tier,now)||advanced;
  if(completed&&(unit===4||unit===5))unlock(s,'ecology-1',now);
  p.stage=Math.max(p.stage,Math.max(1,tier));activity(s,now);
- return {advanced,stage:p.stage,evidence:e,unit,completed,nextUnit:p.course.unit,lap:{...Course.lapState(p),lapped,star}};
+ return {advanced,stage:p.stage,evidence:e,unit,completed,nextUnit:p.course.unit,lap:{...Course.lapState(p),lapped,star},climb:{...Course.climbState(p),climbed}};
 }
 function tick(s,ms,visible){
  if(!visible||!Number.isFinite(ms)||ms<=0)return;
@@ -182,6 +184,7 @@ function parseImport(text,current,now=Date.now(),allowRaw=false){
   const old=current.learningProfile.course, fresh=incoming.learningProfile?.course;
   if(!fresh)throw Error('This backup would lose the course record.');
   for(const k of Object.keys(old.completed))if(!fresh.completed[k])throw Error('This backup would lose a completed unit.');
+  if(old.climb&&(!fresh.climb||fresh.climb.step<old.climb.step))throw Error('This backup would lose a challenge step.');
   for(const map of ['lap2','stars'])for(const k of Object.keys(old[map]||{}))if(!fresh[map]?.[k])throw Error('This backup would lose a second-lap unit.');
  }
  if(current)for(const [id,r] of Object.entries(current.m)){

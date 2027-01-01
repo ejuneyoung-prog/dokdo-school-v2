@@ -167,14 +167,14 @@ test('A save that arrived without its answer is not counted twice',async()=>{
  a.equal(pc.school().gcHit,11);a.equal(pc.school().gcSummons,2);a.equal(sv.rows.get('A').snapshot.school.gcHit,11);
 });
 test('A game finished on one device does not come back to life on another',async()=>{
- const {ds:[pc,ph],ss:[one,two]}=await linked();pc.play(0,g=>G.begin(g,'runner',NOW));await one.sync();await two.sync();
+ const {ds:[pc,ph],ss:[one,two]}=await linked();pc.play(0,g=>{g.started=3;G.begin(g,'runner',NOW);});await one.sync();await two.sync();
  run(ph,1200);await two.sync();const xp=ph.game().xp;pc.play(0,g=>G.earnTicket(g,'dk-q',true,NOW));await one.sync();
  a.equal(pc.game().active,null);a.ok(pc.game().xp>=xp);a.equal(pc.game().used,1);
  for(const pair of [[ph.view(),{...pc.view(),game:G.fresh(NOW)}]])a.equal(S.reconcile(...pair,NOW).game.active,null);
- pc.play(0,g=>G.begin(g,'runner',NOW));ph.learn(920005);await one.sync();await two.sync();a.equal(ph.game().active.id,pc.game().active.id,'새로 시작한 놀이는 이어진다');a.equal(ph.game().used,2);
+ pc.play(0,g=>{g.started=3;G.begin(g,'runner',NOW);});ph.learn(920005);await one.sync();await two.sync();a.equal(ph.game().active.id,pc.game().active.id,'새로 시작한 놀이는 이어진다');a.equal(ph.game().used,2);
 });
 test('Tickets used on two devices on the same day are both counted',async()=>{
- const {ds:[pc,ph],ss:[one,two]}=await linked();pc.play(1);await one.sync();await two.sync();for(const d of [pc,ph])d.play(0,g=>{G.begin(g,'runner',NOW);g.active=null;});
+ const {ds:[pc,ph],ss:[one,two]}=await linked();pc.play(1);await one.sync();await two.sync();for(const d of [pc,ph])d.play(0,g=>{g.started=3;G.begin(g,'runner',NOW);g.active=null;});
  await one.sync();await two.sync();a.equal(ph.game().used,2);
 });
 test('More than sixty quiz families in one day still combine',async()=>{
@@ -321,4 +321,11 @@ test('두 기기에서 따로 돈 두 번째 바퀴는 합쳐지고 어느 쪽�
  lap(one,3);lap(two,7);await s1.sync();await s2.sync();await s1.sync();
  for(const d of [one,two])a.deepEqual(Object.keys(d.school().learningProfile.course.lap2).sort(),['primary:3','primary:7']);
  for(const d of [one,two])a.deepEqual(Object.keys(d.school().learningProfile.course.stars),['primary:1']);
+});
+
+test('두 기기의 독도 도전은 더 높이 오른 쪽으로 모이고 섞어 더하지 않는다',async()=>{
+ const sv=server(),one=device(),two=device();one.learn(920001);const s1=one.login(sv.as('A')),s2=two.login(sv.as('A'));await s1.sync('mine');await s2.sync();
+ const put=(d,climb)=>{const s=d.school();s.learningProfile.course.climb=climb;d.storage.setItem(M.KEY,JSON.stringify(s));};
+ put(one,{step:1,right:18,asked:30});put(two,{step:2,right:17,asked:20});await s1.sync();await s2.sync();await s1.sync();
+ for(const d of [one,two])a.deepEqual(d.school().learningProfile.course.climb,{step:2,right:17,asked:20});
 });
