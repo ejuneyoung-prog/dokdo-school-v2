@@ -1,23 +1,25 @@
-/* 독도에서 살아남기: 떠내려온 뗏목에서 일곱 밤을 버티고 무전기를 고쳐 구조선을 부르는 놀이.
+/* 독도에서 살아남기: 떠내려온 뗏목에서 다섯 밤을 버티고 무전기를 고쳐 구조선을 부르는 놀이.
    낮에는 떠내려오는 것 셋 가운데 하나를 건지고, 밤에는 낮에 준비한 것으로 버틴다.
    위쪽은 화면 없이도 도는 규칙(검사와 모의 실행에서 그대로 쓴다), 아래쪽 boot는 그림·글·소리다.
    표류, 예보, 밤에 생기는 일은 모두 상상이다. 돌·풀·동물을 가져가는 행동은 넣지 않는다. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else{root.DokdoSurvival=api;api.boot();}})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const KEY='dokdo-survival-v1',DAYS=7,ACTS=4,HP=10,PARTS=6;
+const KEY='dokdo-survival-v1',DAYS=5,ACTS=2,HP=10,PARTS=3,SHOW=2;
+/* 1/1 교수님: "좀 어려워", "너무 많은 선택을 강요해". 하루에 두 번만 건지고, 떠내려오는 것도 둘 가운데 하나만 고른다.
+   저녁은 저절로 밤이 되고, 밤에는 막아 줄 것이 있으면 고르지 않아도 된다. 재료는 한 가지만 든다. */
 const ITEMS={food:['식량','🍙'],water:['물','💧'],wood:['나무','🪵'],rope:['밧줄','🪢'],part:['부품','⚙️']};
 /* 떠내려오는 것. far는 멀리 있어 다칠 수 있는 것, risk는 그 확률(%) */
 const DRIFT={
- plank:{name:'떠밀려 온 나무',icon:'🪵',w:16,gain:{wood:2}},
+ plank:{name:'떠밀려 온 나무',icon:'🪵',w:18,gain:{wood:2}},
  logs:{name:'나무 한 무더기',icon:'🪵',w:9,far:1,risk:40,gain:{wood:4,rope:1}},
  rope:{name:'엉킨 밧줄',icon:'🪢',w:14,gain:{rope:2}},
  net:{name:'버려진 그물',icon:'🕸️',w:9,far:1,risk:35,gain:{rope:4}},
  jug:{name:'뚜껑 닫힌 보급 물통',icon:'💧',w:14,gain:{water:3}},
  buoy:{name:'가까운 보급 부표',icon:'🟠',w:13,gain:{food:2,water:1}},
  buoy2:{name:'먼 보급 부표',icon:'🟠',w:9,far:1,risk:40,gain:{food:3,water:3}},
- part:{name:'반짝이는 기계 부품',icon:'⚙️',w:16,far:1,risk:35,gain:{part:1}},
- part2:{name:'기계 부품 꾸러미',icon:'⚙️',w:4,far:1,risk:65,gain:{part:2}},
- bird:{name:'줄에 걸린 바닷새',icon:'🐦',w:6,gain:{},bird:1},
+ part:{name:'반짝이는 기계 부품',icon:'⚙️',w:30,far:1,risk:25,gain:{part:1}},
+ part2:{name:'기계 부품 꾸러미',icon:'⚙️',w:6,far:1,risk:50,gain:{part:2}},
+ bird:{name:'줄에 걸린 바닷새',icon:'🐦',w:10,gain:{},bird:1},
  blur:{name:'안개 속 무언가',icon:'❔',w:7,far:1,risk:0,gain:{},blur:1}
 };
 const THREATS={
@@ -26,10 +28,10 @@ const THREATS={
  calm:{name:'잔잔한 밤',icon:'🌙',by:'',text:'오늘 밤은 바다가 조용해요.',cost:'',use:''}
 };
 const CRAFT={
- roof:{name:'지붕',icon:'⛺',cost:{wood:3,rope:1},text:'차가운 비에 덜 다쳐요',last:2},
- anchor:{name:'닻줄',icon:'⚓',cost:{rope:3,wood:1},text:'강풍과 큰 물결에 덜 다쳐요',last:2},
- barrel:{name:'빗물통',icon:'🪣',cost:{wood:2,rope:1},text:'아침마다 물 1, 비 온 다음 날은 물 3',last:0},
- radio:{name:'무전기',icon:'📡',cost:{part:PARTS,wood:1},text:'일곱째 밤부터, 밤을 넘기면 구조선이 와요',last:0}
+ roof:{name:'지붕',icon:'⛺',cost:{wood:2},text:'차가운 비를 막아 줘요',last:2},
+ anchor:{name:'닻줄',icon:'⚓',cost:{rope:2},text:'강풍과 큰 물결을 막아 줘요',last:2},
+ barrel:{name:'빗물통',icon:'🪣',cost:{wood:2},text:'아침마다 물 1, 비 온 다음 날은 물 3',last:0},
+ radio:{name:'무전기',icon:'📡',cost:{part:PARTS,wood:1},text:'다섯째 밤을 넘기면 구조선이 와요',last:0}
 };
 /* 지난 도전에서 버틴 밤이 쌓이면 열린다. 떠날 때 하나만 고른다. */
 const PERKS={
@@ -37,7 +39,7 @@ const PERKS={
  jug:{name:'빗물통',icon:'🪣',at:3,text:'빗물통을 달고 시작해요'},
  rope:{name:'튼튼한 닻줄',icon:'⚓',at:8,text:'닻줄을 달고 시작해요'},
  body:{name:'튼튼한 몸',icon:'💪',at:15,text:'체력이 13칸이에요'},
- note:{name:'고장 난 무전기',icon:'📡',at:25,text:'부품 2를 가지고 시작해요'}
+ note:{name:'고장 난 무전기',icon:'📡',at:25,text:'부품 1을 가지고 시작해요'}
 };
 /* 두 번째로 생기는 밤의 일. a·b 가운데 고른다. need는 a에 드는 재료 */
 const NIGHTS=[
@@ -58,16 +60,16 @@ const maxHp=g=>HP+(g.perk==='body'?3:0);
 function start(s,perk,seed){
  if(s.run||!open(s,perk))return false;s.perk=perk;
  s.run={rng:seed|0,perk,day:1,acts:ACTS,hp:HP,bag:{food:3,water:3,wood:1,rope:1,part:0},made:{roof:0,anchor:0,barrel:0,radio:0},drift:[],sky:[],threat:'',tip:0,birds:0,quiz:1,phase:'day',step:'',scene:'',tired:0,wet:0,last:null,end:'',lastScene:''};
- const g=s.run;g.hp=maxHp(g);if(perk==='jug')g.made.barrel=1;if(perk==='rope')g.made.anchor=2;if(perk==='note')g.bag.part+=2;
+ const g=s.run;g.hp=maxHp(g);if(perk==='jug')g.made.barrel=1;if(perk==='rope')g.made.anchor=2;if(perk==='note')g.bag.part+=1;
  forecast(g);deal(g);return true;
 }
 /* 예보: 두 가지 가능성을 알려 준다. 실제 밤은 그 확률대로 정해진다. */
 function forecast(g){
- const main=rnd(g)<.5?'rain':'wind',other=g.day>1&&g.day<DAYS&&rnd(g)<.3?'calm':main==='rain'?'wind':'rain',p=55+Math.floor(rnd(g)*6)*5;
+ const main=rnd(g)<.5?'rain':'wind',other=g.day>1&&g.day<DAYS&&rnd(g)<.3?'calm':main==='rain'?'wind':'rain',p=75+Math.floor(rnd(g)*4)*5;
  g.sky=[[main,p],[other,100-p]];g.threat=rnd(g)*100<p?main:other;g.tip=0;
 }
-const power=g=>g.day<=2?2:g.day<=4?3:g.day<=6?4:g.day-2;
-function deal(g){const ids=Object.keys(DRIFT).filter(k=>!(g.made.radio&&DRIFT[k].gain.part)),out=[];while(out.length<3){const left=ids.filter(k=>!out.includes(k));let x=rnd(g)*left.reduce((a,k)=>a+DRIFT[k].w,0);out.push(left.find(k=>(x-=DRIFT[k].w)<0)||left[left.length-1]);}g.drift=out;}
+const power=g=>g.day<=2?1:g.day<=4?2:3;
+function deal(g){const ids=Object.keys(DRIFT).filter(k=>!(DRIFT[k].gain.part&&(g.made.radio||g.bag.part>=PARTS))),out=[];/* 부품이 뒤처지면 하나는 꼭 떠내려온다 */if(!g.made.radio&&g.bag.part<Math.min(PARTS,g.day-1))out.push('part');while(out.length<SHOW){const left=ids.filter(k=>!out.includes(k));let x=rnd(g)*left.reduce((a,k)=>a+DRIFT[k].w,0);out.push(left.find(k=>(x-=DRIFT[k].w)<0)||left[left.length-1]);}g.drift=out;}
 const add=(g,o)=>{for(const k in o)g.bag[k]=Math.max(0,Math.min(99,g.bag[k]+o[k]));};
 const heal=(g,n)=>{const b=g.hp;g.hp=Math.max(0,Math.min(maxHp(g),g.hp+n));return g.hp-b;};
 const covers=(g,cost)=>Object.keys(cost).every(k=>g.bag[k]>=cost[k]);
@@ -77,7 +79,7 @@ function grab(s,i){
  const g=s.run;if(!g||g.phase!=='day'||!g.drift[i])return null;const d=DRIFT[g.drift[i]],id=g.drift[i];let gain={...d.gain},hp=0,k='good';
  if(d.blur){const x=rnd(g);if(x<.3)gain=g.made.radio?{wood:2}:{part:1,wood:1};else if(x<.55)gain={food:2,water:2};else if(x<.75){gain={};k='none';}else{gain={};hp=-2;}}
  if(d.bird){g.birds++;g.tip=1;k='bird';}
- if(d.risk&&rnd(g)*100<d.risk)hp=-(g.day>=5?2:1);
+ if(d.risk&&rnd(g)*100<d.risk)hp=-1;
  add(g,gain);hp=hp?heal(g,hp):0;if(hp<0)k=Object.keys(gain).length?'hurt':'bad';
  g.last={k,id,gain,hp};used(s);return g.last;
 }
@@ -90,16 +92,16 @@ function radioCall(s,ok,pick){const g=s.run;if(!g||!g.quiz||!['day','dusk'].incl
 /* ───────── 밤 ───────── */
 function sleep(s){const g=s.run;if(!g||(g.phase!=='dusk'&&g.phase!=='day'))return false;g.phase='night';g.step='threat';g.quiz=0;g.wet=0;return true;}
 const guard=g=>{const by=THREATS[g.threat].by;return by&&g.made[by]>0?by:'';};
-/* a 버틴다 · b 재료 2를 쓴다 · c 밤을 새워 지킨다(내일 행동이 하나 준다) */
-const canNight=(g,c)=>g.step==='threat'?c==='a'||(g.threat!=='calm'&&(c==='c'||c==='b'&&g.bag[THREATS[g.threat].cost]>=2)):c==='b'||c==='a'&&covers(g,(NIGHTS.find(e=>e.id===g.scene)||{}).need||{});
+/* a 버틴다 · b 재료 2를 쓴다 */
+const canNight=(g,c)=>g.step==='threat'?c==='a'||(g.threat!=='calm'&&c==='b'&&!guard(g)&&g.bag[THREATS[g.threat].cost]>=2):c==='b'||c==='a'&&covers(g,(NIGHTS.find(e=>e.id===g.scene)||{}).need||{});
 function night(s,c){
  const g=s.run;if(!g||g.phase!=='night'||!canNight(g,c))return null;let hp=0,gain={},k='good',text='';
  if(g.step==='threat'){
   if(g.threat==='calm'){hp=heal(g,2);text='물결 소리를 들으며 푹 잤어요.';k='rest';}
-  else{const by=guard(g);let hit=power(g)+(rnd(g)<.4?1:0);if(by){hit-=3;g.made[by]--;}if(c==='b'){gain={[THREATS[g.threat].cost]:-2};hit-=2;}if(c==='c'){g.tired=1;hit-=2;}
+  else{const by=guard(g);let hit=power(g)+(rnd(g)<.4?1:0);if(by){hit-=3;g.made[by]--;}if(c==='b'){gain={[THREATS[g.threat].cost]:-2};hit-=2;}
    hit=Math.max(0,hit);if(g.threat==='rain')g.wet=1;add(g,gain);hp=hit?heal(g,-hit):0;k=hit>=2?'bad':'good';
-   text=(by?CRAFT[by].name+(g.threat==='rain'?'이 비를 막아 줬어요. ':'이 뗏목을 붙잡아 줬어요. '):c==='b'?(g.threat==='rain'?'나무로 비막이를 덧댔어요. ':'밧줄로 짐을 단단히 묶었어요. '):c==='c'?'밤을 새워 지켰어요. ':'막아 줄 것이 없었어요. ')+(hit?'그래도 체력이 줄었어요.':'다친 곳이 없어요!')+(by&&!g.made[by]?' '+CRAFT[by].name+'은 다 해졌어요.':'');}
-  const list=NIGHTS.filter(e=>e.id!==g.lastScene&&(e.id!=='stars'||g.threat==='calm')&&(e.id!=='light'||!g.tired)&&(e.id!=='jug'||g.bag.water>0));g.scene=g.lastScene=list[Math.floor(rnd(g)*list.length)].id;g.step='scene';
+   text=(by?CRAFT[by].name+(g.threat==='rain'?'이 비를 막아 줬어요. ':'이 뗏목을 붙잡아 줬어요. '):c==='b'?(g.threat==='rain'?'나무로 비막이를 덧댔어요. ':'밧줄로 짐을 단단히 묶었어요. '):'꼭 붙잡고 버텼어요. ')+(hit?'그래도 체력이 줄었어요.':'다친 곳이 없어요!')+(by&&!g.made[by]?' '+CRAFT[by].name+'은 다 해졌어요.':'');}
+  const list=NIGHTS.filter(e=>e.id!==g.lastScene&&(e.id!=='stars'||g.threat==='calm')&&(e.id!=='light'||!g.tired)&&(e.id!=='jug'||g.bag.water>0));g.scene=g.lastScene=list[Math.floor(rnd(g)*list.length)].id;g.step=g.day%2?'dawn':'scene';/* 밤에 한 번 더 고르는 일은 이틀에 한 번만 */
  }else{
   const x=rnd(g);
   if(g.scene==='jug'){if(c==='a'){if(x<.6)text='꽉 잡았어요! 물을 지켰어요.';else{hp=heal(g,-1);k='bad';text='물은 지켰지만 무릎을 찧었어요.';}}else{gain={water:-Math.min(2,g.bag.water)};k='bad';text='물이 쏟아졌어요.';}}
@@ -114,7 +116,7 @@ function night(s,c){
 /* 아침: 먹고 마시고, 모자라면 그만큼 체력이 준다. */
 function dawn(s){
  const g=s.run;if(!g||g.phase!=='night'||g.step!=='dawn')return null;
- const lack=Math.max(0,2-g.bag.food)+Math.max(0,2-g.bag.water);add(g,{food:-2,water:-2});const hp=lack?heal(g,-lack):0,gain={};
+ const lack=Math.max(0,1-g.bag.food)+Math.max(0,1-g.bag.water);add(g,{food:-1,water:-1});const hp=lack?heal(g,-lack):0,gain={};
  if(g.made.barrel){gain.water=g.wet?3:1;add(g,gain);}
  s.nights++;s.best=Math.max(s.best,g.day);
  if(g.hp<=0){finish(s,'down');return g.last={k:'bad',id:'dawn',gain,hp,lack};}
@@ -131,7 +133,7 @@ function cleanSave(o){
  for(const k of['nights','plays','wins'])s[k]=int(o[k],99999);s.stars=int(o.stars,3);s.best=int(o.best,999);s.perk=one(o.perk,Object.keys(PERKS),'none');if(!open(s,s.perk))s.perk='none';s.sound=o.sound!==false;s.asked=Array.isArray(o.asked)?o.asked.filter(Number.isInteger).slice(-60):[];
  const r=o.run;if(!r||typeof r!=='object'||typeof r.rng!=='number'||!['day','dusk','night','end'].includes(r.phase))return s;
  const T=Object.keys(THREATS),sky=Array.isArray(r.sky)?r.sky.filter(x=>Array.isArray(x)&&T.includes(x[0])&&int(x[1],100)).map(x=>[x[0],int(x[1],100)]):[],drift=Array.isArray(r.drift)?r.drift.filter(x=>typeof x==='string'&&Object.hasOwn(DRIFT,x)):[],scene=one(r.scene,NIGHTS.map(e=>e.id),''),step=one(r.step,['threat','scene','dawn'],''),end=one(r.end,['down','saved'],'');
- if(sky.length!==2||!T.includes(r.threat)||drift.length!==3||(r.phase==='night'&&(!step||step==='scene'&&!scene))||(r.phase==='end'&&!end))return s;
+ if(sky.length!==2||!T.includes(r.threat)||drift.length!==SHOW||(r.phase==='night'&&(!step||step==='scene'&&!scene))||(r.phase==='end'&&!end))return s;
  const g={rng:r.rng|0,perk:one(r.perk,Object.keys(PERKS),'none'),day:Math.max(1,int(r.day,999)),acts:int(r.acts,ACTS),hp:0,bag:{},made:{},drift,sky,threat:r.threat,tip:r.tip?1:0,birds:int(r.birds,99),quiz:r.quiz?1:0,phase:r.phase,step:r.phase==='night'?step:'',scene,tired:r.tired?1:0,wet:r.wet?1:0,last:null,end:r.phase==='end'?end:'',lastScene:one(r.lastScene,NIGHTS.map(e=>e.id),'')};
  g.hp=int(r.hp,maxHp(g));for(const k in ITEMS)g.bag[k]=int(r.bag&&r.bag[k],99);for(const k in CRAFT)g.made[k]=int(r.made&&r.made[k],CRAFT[k].last||1);
  if(g.phase!=='end'&&g.hp<1)g.hp=1;if(g.phase==='day'&&g.acts<1)g.phase='dusk';s.run=g;return s;
@@ -142,6 +144,34 @@ function pickQuestion(data,asked,R){
  const left=ok.filter(q=>!asked.includes(q.id)),pool=left.length?left:ok,q=pool[Math.floor(R()*pool.length)];
  return{id:q.id,q:q.ko.q,explain:q.ko.explain,choices:shuffle(q.ko.choices.map((_,i)=>i),R).map(i=>({text:q.ko.choices[i],right:i===q.answer})),src:q.sourceIds.map(id=>data.sources[id]).filter(Boolean)};
 }
+/* ───────── 배경음 ─────────
+   낮고 느린 단조 음을 그 자리에서 만들어 낸다(받아 오는 파일 없음). 낮에는 옅고 밤에는 짙어진다.
+   갑자기 커지는 소리는 넣지 않는다. 초등학생이 하는 놀이다. */
+const TUNE=[[220,0],[261.63,3.2],[233.08,6.4],[164.81,10.4],[220,15.2],[329.63,18.4],[311.13,21.6],[233.08,25.6]],TUNE_LEN=32;
+function makeMusic(ac,dest){
+ const G=v=>{const g=ac.createGain();g.gain.value=v;return g;},O=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start();return o;};
+ const master=G(0),pad=G(.5),sea=G(.12),wind=G(0),bell=G(.25);master.connect(dest);
+ // 낮게 깔리는 음: 라와 미, 아주 조금 어긋난 라가 천천히 울렁인다
+ const low=ac.createBiquadFilter();low.type='lowpass';low.frequency.value=420;pad.connect(low).connect(master);
+ for(const[f,v,type]of[[110,.16,'triangle'],[110.7,.13,'triangle'],[164.81,.07,'sine'],[55,.12,'sine']]){const g=G(v);O(type,f).connect(g).connect(pad);}
+ const slow=G(.12);O('sine',.07).connect(slow).connect(pad.gain);
+ // 파도와 바람: 잡음 하나를 다르게 거른다
+ const n=ac.sampleRate*4,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);let b=0,seed=7;for(let i=0;i<n;i++){seed=(seed*16807)%2147483647;b=(b+.02*(seed/1073741823.5-1))/1.02;d[i]=b*3.2;}for(let i=0;i<4000;i++){const k=i/4000;d[i]=d[i]*k+d[n-4000+i]*(1-k);}
+ const src=ac.createBufferSource();src.buffer=buf;src.loop=true;src.loopEnd=(n-4000)/ac.sampleRate;src.start();
+ const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;src.connect(lp).connect(sea).connect(master);const swell=G(.07);O('sine',.11).connect(swell).connect(sea.gain);
+ const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=640;bp.Q.value=3;src.connect(bp).connect(wind).connect(master);const sweep=G(190);O('sine',.17).connect(sweep).connect(bp.frequency);
+ // 드문드문 떠오르는 음과 긴 메아리
+ const echo=ac.createDelay(1.5),fb=G(.46),wet=G(.5);echo.delayTime.value=.78;bell.connect(master);bell.connect(echo);echo.connect(fb).connect(echo);echo.connect(wet).connect(master);
+ const t0=ac.currentTime+1;let i=0;
+ const note=(f,t)=>{for(const[m,v]of[[1,.2],[2.005,.035]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+4.4);o.connect(g).connect(bell);o.start(t);o.stop(t+4.5);}};
+ // 멀리서 부르는 듯한 소리: 천천히 미끄러지며 떨리는 가는 음. 한 바퀴(32초)에 두 번, 메아리 속으로 사라진다
+ const call=(a,b,t)=>{const o=ac.createOscillator(),v=ac.createOscillator(),vg=ac.createGain(),g=ac.createGain();o.type='sine';v.frequency.value=4.6;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(5,t+2);v.connect(vg).connect(o.frequency);o.frequency.setValueAtTime(a,t);o.frequency.setValueAtTime(a,t+1.4);o.frequency.exponentialRampToValueAtTime(b,t+3.6);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.11,t+1.5);g.gain.linearRampToValueAtTime(.07,t+3.4);g.gain.exponentialRampToValueAtTime(.0001,t+5.6);o.connect(g).connect(bell);for(const x of[o,v]){x.start(t);x.stop(t+5.7);}};
+ return{count:()=>i,
+  /** 다음 음을 미리 걸어 둔다. */
+  tick(until){for(;;){const t=t0+Math.floor(i/TUNE.length)*TUNE_LEN+TUNE[i%TUNE.length][1];if(t>until)return;if(t>=ac.currentTime){note(TUNE[i%TUNE.length][0],t);if(i%8===3)call(622.25,440,t+1.6);if(i%8===7)call(466.16,554.37,t+1.6);}i++;}},
+  /** deep 0(낮)~1(밤), gale 0~1(바람), on 소리 켜짐 */
+  set(deep,gale,on){const t=ac.currentTime,to=(p,v,k)=>p.setTargetAtTime(v,t,k);to(master.gain,on?.62+.1*deep:0,on?1.6:.12);to(pad.gain,.45+.4*deep,1.5);to(bell.gain,.26+.2*deep,1.5);to(wind.gain,.05+.75*gale,1.2);to(low.frequency,520-170*deep,1.5);}};
+}
 /* ───────── 화면 ───────── */
 const TIMES=['day','dusk','night'],IW=780,IH=1688;
 // 만든 것이 있는 자리만 물건이 모두 달린 그림(1번)으로 바꿔 보여 준다. 좌표는 780×1688 그림 기준.
@@ -151,10 +181,12 @@ function boot(){
  const $=id=>document.getElementById(id),cv=$('scene');if(!cv)return;const c=cv.getContext('2d');
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,mark=ms=>window.DokdoTapGuard&&window.DokdoTapGuard.mark(ms),newSeed=()=>(Math.random()*2**32)|0;
  const read=()=>{try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null;}catch(e){return null;}};
- let raw=read(),begun=!!(raw&&raw.v===1),s=cleanSave(raw),view='title',vw=0,vh=0,raf=0,clock=0,storm=0,wetness=0,flash=0,data=null,pops=[];
+ let raw=read(),begun=!!(raw&&raw.v===1),s=cleanSave(raw),view='title',vw=0,vh=0,raf=0,clock=0,storm=0,wetness=0,flash=0,data=null,pops=[],deck=null;
  const keep=()=>{begun=true;try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}};
  const img={};const load=n=>{const i=new Image();i.decoding='async';i.src='./assets/survival/'+n+'.webp';img[n]=i;i.onload=()=>{if(!raf)draw(0);};};for(const t of TIMES)load(t);const later=()=>{if(!img.day1)for(const t of TIMES)load(t+'1');};
- let ac=null;const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});};
+ let ac=null;const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});if(ac&&!mus)try{mus=makeMusic(ac,ac.destination);}catch(e){}};
+ let mus=null,musAt=0;// 배경음은 처음 누른 뒤에 시작하고, 소리를 끄거나 화면을 벗어나면 멈춘다
+ const music=n=>{if(!mus||n-musAt<400)return;musAt=n;mus.set(Math.max(0,Math.min(1,(clock-.2)/1.6)),storm,s.sound);mus.tick(ac.currentTime+1.5);};
  const tone=(f,d,v,type,to,at)=>{if(!s.sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(at||0);o.type=type||'triangle';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);};
  const run=(a,gap)=>a.forEach((f,i)=>tone(f,.22,.06,'triangle',0,i*(gap||.08)));
  const SFX={good:()=>run([523,659]),made:()=>run([392,523,659,784]),call:()=>run([880,1175],.12),bird:()=>run([1047,1319,1568],.1),rest:()=>tone(330,.5,.05,'sine',440),none:()=>tone(220,.2,.03,'sine',180),hurt:()=>{run([523]);tone(120,.3,.1,'sawtooth',55,.1);},bad:()=>tone(110,.5,.13,'sawtooth',45),dawn:()=>run([392,494,587,784],.14)};
@@ -163,21 +195,26 @@ function boot(){
  const list=(o,sign)=>Object.keys(ITEMS).filter(k=>o[k]).map(k=>ITEMS[k][1]+' '+ITEMS[k][0]+' '+(o[k]>0?sign||'':'−')+Math.abs(o[k])).join('  ');
 
  /* ── 그림 ── */
- function want(){const g=s.run;if(!g||view==='title'||view==='pick')return .55;if(g.phase==='end')return g.end==='saved'?0:2;if(g.phase==='night')return g.step==='dawn'?1.6:2;if(g.phase==='dusk')return 1.15;return[1.15,.85,.55,.25,0][Math.min(4,g.acts)];}
+ function want(){const g=s.run;if(!g||view==='title'||view==='pick')return .55;if(g.phase==='end')return g.end==='saved'?0:2;if(g.phase==='night')return g.step==='dawn'?1.6:1.85;if(g.phase==='dusk')return 1.15;return[1.15,.7,.05][Math.min(2,g.acts)];}
  function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);if(!r.width)return;vw=r.width;vh=r.height;cv.width=Math.round(vw*d);cv.height=Math.round(vh*d);c.setTransform(d,0,0,d,0,0);draw(performance.now()/1000);}
  function draw(t){
-  if(!vw)return;const g=s.run,rough=storm,panel=$('panel'),free=view==='play'&&panel.offsetTop>120?panel.offsetTop:view==='play'?vh:vh*.5;
-  const wide=vw>vh*.9,k=Math.max(vw/IW,vh/IH)*(wide?1:1.12),mid=wide?vh*.6:Math.min(vh*.62,free-vh*.13);
+  if(!vw)return;const g=s.run,rough=storm,side=cv.parentElement.clientWidth-vw>40,top=!side&&view==='play'?$('hud').offsetHeight:0,free=side?vh:view==='play'?$('panel').offsetTop:vh*.5;
+  // 돛 끝(700)에서 통나무 밑(1190)까지가 뗏목이다. 가리는 것 없는 칸(top~free) 한가운데에 둔다. 넓은 화면은 옆 칸으로 나누므로 전체가 빈칸이다.
+  const k=Math.max(vw/IW,vh/IH),mid=Math.min((top+free)/2+65*k,side||view!=='play'?1e9:free-184*k);// 작은 휴대폰에서는 통나무가 가리지 않는 쪽을 먼저 지킨다
   c.fillStyle='#12202b';c.fillRect(0,0,vw,vh);c.save();
   // 뗏목 한가운데(445, 1010)를 화면의 mid 높이에 둔다. 그림이 끊기지 않게 가장자리를 지킨다.
-  let ox=Math.min(0,Math.max(vw-IW*k,vw/2-445*k)),oy=Math.min(0,Math.max(vh-IH*k,mid-1010*k));
-  c.translate(vw/2,vh);if(!calm){c.rotate(Math.sin(t*.7)*(.004+rough*.012));c.translate(0,Math.sin(t*1.1)*(2+rough*7));const z=1.03+rough*.03;c.scale(z,z);}c.translate(-vw/2,-vh);c.translate(ox,oy);c.scale(k,k);
+  let ox=Math.min(0,Math.max(vw-IW*k,vw/2-445*k)),oy=Math.min(0,Math.max((side||view!=='play'?vh:Math.min(vh,free+24))-IH*k,mid-1010*k));deck={top:oy+700*k,bottom:oy+1190*k,free,hud:top};
+  c.translate(vw/2,vh);if(!calm){const e=Math.min(vw,vh)/500;c.translate((Math.sin(t*.11)*9+Math.sin(t*.37)*3)*e,(Math.sin(t*.62)*(4.5+rough*8)+Math.sin(t*.23)*3)*e);c.rotate(Math.sin(t*.47)*(.0085+rough*.013)+Math.sin(t*.19)*.003);const z=1.06+Math.sin(t*.083)*.018+rough*.03;c.scale(z,z);}c.translate(-vw/2,-vh);c.translate(ox,oy);c.scale(k,k);
   const a=Math.min(1,Math.floor(clock)),f=Math.max(0,Math.min(1,clock-a));
   const pair=(suffix,x,y,w,h)=>{const p=img[TIMES[a]+suffix],q=img[TIMES[a+1]+suffix];if(p&&p.naturalWidth)c.drawImage(p,x,y,w,h);if(f>0&&q&&q.naturalWidth){c.globalAlpha=f;c.drawImage(q,x,y,w,h);c.globalAlpha=1;}};
   pair('',0,0,IW,IH);
+  // 앞쪽 바다(통나무 밑 1215부터)를 가는 띠로 나누어 물결처럼 옆으로 흔든다. 뗏목에 닿는 곳은 0에서 시작해 이음매가 없다.
+  if(!calm)for(let y=1215;y<IH&&oy+y*k<vh+20;y+=6){const m=Math.min(1,(y-1215)/160),dx=(Math.sin(y*.045-t*1.15)*5+Math.sin(y*.021+t*.7)*4)*m*(1+rough);const strip=(p,al)=>{if(!p||!p.naturalWidth)return;c.globalAlpha=al;c.drawImage(p,0,y,IW,7,dx-10*m,y,IW+20*m,7);c.globalAlpha=1;};strip(img[TIMES[a]],1);if(f>0)strip(img[TIMES[a+1]],f);}
   if(g)for(const id in SPOT)if(g.made[id]){c.save();c.beginPath();SPOT[id].forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.clip();pair('1',FULL.x,FULL.y,FULL.w,FULL.h);c.restore();}
   const dark=Math.max(0,clock-.4)/1.6;if(dark>0){const R=150*(1+(calm?0:Math.sin(t*9)*.03+Math.sin(t*21)*.02)),w=c.createRadialGradient(LAMP[0],LAMP[1],4,LAMP[0],LAMP[1],R);w.addColorStop(0,'rgba(255,190,90,'+(.5*dark).toFixed(3)+')');w.addColorStop(1,'rgba(255,150,50,0)');c.fillStyle=w;c.fillRect(LAMP[0]-R,LAMP[1]-R,R*2,R*2);}
   if(!calm){c.lineCap='round';for(let i=0;i<26;i++){const y=720+((i*97)%900),x=((i*211+t*(8+i%5*3))%(IW+80))-40,o=.05+.13*Math.max(0,Math.sin(t*1.7+i*2.1));if(y>850&&y<1150&&x>120&&x<750)continue;c.strokeStyle=dark>.5?'rgba(150,190,220,'+o*.6+')':'rgba(255,255,255,'+o+')';c.lineWidth=2+y/700;c.beginPath();c.moveTo(x,y);c.lineTo(x+14+y/60,y);c.stroke();}}
+  // 섬 앞을 지나는 옅은 안개
+  if(!calm)for(let i=0;i<3;i++){const x=((i*430+t*(7+i*3))%(IW+700))-450,y=585+i*46,q=c.createRadialGradient(x+210,y,10,x+210,y,230),al=(.10+.05*Math.sin(t*.2+i*2))*(clock>1.2?.55:1);q.addColorStop(0,'rgba(222,232,240,'+al.toFixed(3)+')');q.addColorStop(1,'rgba(222,232,240,0)');c.save();c.translate(0,y*.72);c.scale(1,.28);c.fillStyle=q;c.fillRect(x-30,y-240,480,480);c.restore();}
   c.restore();
   if(rough>.02){c.fillStyle='rgba(14,22,32,'+(.2*rough).toFixed(3)+')';c.fillRect(0,0,vw,vh);}
   if(!calm&&rough>.02)for(let i=0;i<4;i++){const y=vh*(.16+i*.09),x=((i*260+t*(60+rough*260))%(vw+500))-300,q=c.createLinearGradient(x,0,x+260,0);q.addColorStop(0,'rgba(220,232,240,0)');q.addColorStop(.5,'rgba(220,232,240,'+(.13*rough)+')');q.addColorStop(1,'rgba(220,232,240,0)');c.fillStyle=q;c.fillRect(x,y,260,3+i%2*2);}
@@ -187,7 +224,7 @@ function boot(){
  }
  let last=0;function loop(n){raf=0;const dt=Math.min(.05,(n-last)/1000||0),g=s.run,w=want();last=n;clock+=calm?w-clock:Math.sign(w-clock)*Math.min(Math.abs(w-clock),dt*1.1);
   const ng=g&&g.phase==='night'&&g.step!=='dawn'&&view==='play',ss=ng&&g.threat==='wind'?1:ng&&g.threat==='rain'?.45:0,ws=ng&&g.threat==='rain'?1:0;storm+=(ss-storm)*Math.min(1,dt*2);wetness+=(ws-wetness)*Math.min(1,dt*2);flash=Math.max(0,flash-dt*1.6);
-  for(let i=pops.length-1;i>=0;i--)if((pops[i].t-=dt)<=0)pops.splice(i,1);draw(n/1000);if(!document.hidden)raf=requestAnimationFrame(loop);}
+  for(let i=pops.length-1;i>=0;i--)if((pops[i].t-=dt)<=0)pops.splice(i,1);music(n);draw(n/1000);if(!document.hidden)raf=requestAnimationFrame(loop);}
  const go=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(loop);}};
 
  /* ── 화면 바꾸기 ── */
@@ -200,20 +237,20 @@ function boot(){
  function pop(o){pops=[];let i=0;for(const k in o.gain||{})if(o.gain[k])pops.push({text:ITEMS[k][0]+' '+(o.gain[k]>0?'+':'−')+Math.abs(o.gain[k]),col:o.gain[k]>0?'#d9f25a':'#ffb09a',t:1.8,i:i++});if(o.hp)pops.push({text:'체력 '+(o.hp>0?'+':'−')+Math.abs(o.hp),col:o.hp>0?'#a9e4f2':'#ffb09a',t:1.8,i:i++});if(o.hp<0)flash=1;}
  function hud(){const g=s.run,m=maxHp(g);$('h-day').textContent=g.day+'일째';const b=$('h-hp');b.replaceChildren();for(let i=0;i<m;i++)b.append(el('i',i<g.hp?'on':''));b.classList.toggle('low',g.hp<=3);b.setAttribute('aria-label','체력 '+m+'칸 가운데 '+g.hp+'칸');
   const r=$('h-bag');r.replaceChildren();for(const k in ITEMS){const d=el('div',(k==='food'||k==='water')&&g.bag[k]<2?'low':'');d.append(el('small','',ITEMS[k][1]+' '+ITEMS[k][0]),el('b','',k==='part'?(g.made.radio?'완성':g.bag[k]+'/'+PARTS):String(g.bag[k])));r.append(d);}
-  const f=$('h-sky');f.hidden=g.phase==='night'||g.phase==='end';f.textContent=g.tip?'🐦 바닷새가 알려 줬어요 · 오늘 밤은 '+THREATS[g.threat].icon+' '+THREATS[g.threat].name:'오늘 밤 예보 · '+g.sky.map(x=>THREATS[x[0]].icon+' '+THREATS[x[0]].name+' '+x[1]+'%').join(' · ');}
+  const f=$('h-sky');f.hidden=g.phase==='night'||g.phase==='end';f.textContent=g.tip?'🐦 바닷새가 알려 줬어요 · 오늘 밤은 '+THREATS[g.threat].icon+' '+THREATS[g.threat].name:'오늘 밤 예보 · '+THREATS[g.sky[0][0]].icon+' '+THREATS[g.sky[0][0]].name+' '+g.sky[0][1]+'%';}
  function scene(text,cls){
-  const g=s.run;if(!g)return;if(g.phase==='end'){ending();return;}hud();const st=$('story'),box=$('choices'),lines=[];box.replaceChildren();box.className='v-choices';if(text)lines.push(el('p','v-line '+(cls||''),text));
+  const g=s.run;if(!g)return;if(g.phase==='end'){ending();return;}if(g.phase==='dusk'&&sleep(s)){keep();text=(text?text+' ':'')+'해가 지고 밤이 됐어요.';}hud();const st=$('story'),box=$('choices'),lines=[];box.replaceChildren();box.className='v-choices';if(text)lines.push(el('p','v-line '+(cls||''),text));
   if(g.phase==='day'){
    lines.push(el('p','v-ask','무엇을 건질까요? 나머지는 떠내려가요.'));$('h-act').textContent='남은 행동 '+g.acts;
-   const row=el('div','v-drift');g.drift.forEach((id,i)=>{const d=DRIFT[id],x=btn('v-card','',()=>{const o=grab(s,i);if(!o)return;keep();done(o);});x.dataset.drift=id;x.append(el('i','',d.icon),el('b','',d.name),el('span','',d.blur?'좋은 것? 위험한 것?':d.bird?'본부에 알려요':list(d.gain,'+').replace(/  /g,'\n')),el('small',d.far?'far':'',d.blur?'알 수 없어요':d.far?'멀어요 · 다칠 확률 '+d.risk+'%':'가까워요'));row.append(x);});box.append(row,tools(true));
-  }else if(g.phase==='dusk'){$('h-act').textContent='해가 져요';lines.push(el('p','v-ask','오늘 할 일을 다 했어요. 밤을 맞을 준비가 됐나요?'));box.append(tools(false),btn('v-btn lime','밤을 맞는다',()=>{if(!sleep(s))return;keep();SFX.none();scene();}));}
-  else if(g.step==='threat'){const T=THREATS[g.threat],by=guard(g);$('h-act').textContent=g.day+'일째 밤';lines.push(el('p','v-ask',T.icon+' '+T.text));if(T.by)lines.push(el('p','v-hint',by?CRAFT[by].name+'이 있어서 든든해요.':CRAFT[T.by].name+'이 없어요. 어떻게 버틸까요?'));
-   if(g.threat==='calm')box.append(btn('v-btn lime','푹 잔다',()=>pickNight('a')));else{box.append(btn('v-btn','그대로 버틴다',()=>pickNight('a')));const b=btn('v-btn',T.use+' · '+ITEMS[T.cost][1]+' −2',()=>pickNight('b'));b.disabled=!canNight(g,'b');box.append(b,btn('v-btn','밤을 새워 지킨다 · 내일 행동 −1',()=>pickNight('c')));}}
+   const row=el('div','v-drift');g.drift.forEach((id,i)=>{const d=DRIFT[id],x=btn('v-card','',()=>{const o=grab(s,i);if(!o)return;keep();done(o);});x.dataset.drift=id;x.append(el('i','',d.icon),el('b','',d.name),el('span','',d.blur?'좋은 것? 위험한 것?':d.bird?'본부에 알려요':list(d.gain,'+').replace(/  /g,'\n')),el('small',d.far?'far':'',d.blur?'알 수 없어요':d.far?'멀어요 · 다칠 수 있어요':'가까워요'));row.append(x);});box.append(row,tools(true));
+  }
+  else if(g.step==='threat'){const T=THREATS[g.threat],by=guard(g);$('h-act').textContent=g.day+'일째 밤';lines.push(el('p','v-ask',T.icon+' '+T.text));if(T.by)lines.push(el('p','v-hint',by?CRAFT[by].name+'이 있어서 든든해요. 마음 놓고 자요.':canNight(g,'b')?'어떻게 버틸까요?':CRAFT[T.by].name+'이 있으면 덜 다쳐요.'));
+   if(!canNight(g,'b'))box.append(btn('v-btn lime',g.threat==='calm'||by?'푹 잔다':'꼭 붙잡고 버틴다',()=>pickNight('a')));else box.append(btn('v-btn lime',T.use+' · '+ITEMS[T.cost][1]+' −2',()=>pickNight('b')),btn('v-btn','아껴 두고 버틴다',()=>pickNight('a')));}
   else if(g.step==='scene'){const e=NIGHTS.find(x=>x.id===g.scene);$('h-act').textContent=g.day+'일째 밤';lines.push(el('p','v-ask',e.text));for(const k of['a','b']){const b=btn('v-btn',e[k]+(e.id==='light'&&k==='a'?' · 내일 행동 −1':''),()=>pickNight(k));b.disabled=!canNight(g,k);box.append(b);}}
-  else{$('h-act').textContent='새벽';box.append(btn('v-btn lime','아침을 맞는다',()=>{const day=g.day,o=dawn(s);if(!o)return;keep();if(s.run.phase==='end'){pop(o);ending();return;}SFX[o.lack?'bad':'dawn']();pop({hp:o.hp,gain:{}});scene((o.lack?'먹을 것이나 물이 모자라 체력이 '+o.lack+' 줄었어요.':'식량 2와 물 2를 먹고 하루를 시작해요.')+(o.gain.water?' 빗물통에서 물 '+o.gain.water+'을 얻었어요.':'')+(day>=DAYS&&!g.made.radio?' 구조선이 우리를 찾지 못했어요. 무전기를 꼭 고쳐요!':'')+(g.acts<ACTS?' 밤을 새워서 오늘은 행동이 하나 적어요.':''),o.lack?'bad':'good');}));}
+  else{$('h-act').textContent='새벽';box.append(btn('v-btn lime','아침을 맞는다',()=>{const day=g.day,o=dawn(s);if(!o)return;keep();if(s.run.phase==='end'){pop(o);ending();return;}SFX[o.lack?'bad':'dawn']();pop({hp:o.hp,gain:{}});scene((o.lack?'먹을 것이나 물이 모자라 체력이 '+o.lack+' 줄었어요.':'식량 1과 물 1을 먹고 하루를 시작해요.')+(o.gain.water?' 빗물통에서 물 '+o.gain.water+'을 얻었어요.':'')+(day>=DAYS&&!g.made.radio?' 구조선이 우리를 찾지 못했어요. 무전기를 꼭 고쳐요!':'')+(g.acts<ACTS?' 밤을 새워서 오늘은 행동이 하나 적어요.':''),o.lack?'bad':'good');}));}
   st.replaceChildren(...lines);st.scrollTop=0;say(lines.map(x=>x.textContent).join(' '));mark(330);size();
  }
- function tools(day){const g=s.run,row=el('div','v-row');if(day){const n=Object.keys(CRAFT).filter(k=>canMake(g,k)).length;row.append(btn('v-btn'+(n?' hot':''),'🔨 만들기'+(n?' '+n:''),craft),btn('v-btn','😴 쉬기 +2',()=>{const o=rest(s);if(o){keep();done(o);}}));}if(g.quiz)row.append(btn('v-btn','📻 본부 교신',ask));return row;}
+ function tools(day){const g=s.run,row=el('div','v-row');if(day){const n=Object.keys(CRAFT).filter(k=>canMake(g,k)).length;if(n)row.append(btn('v-btn hot','🔨 만들기',craft));if(g.hp<=maxHp(g)-3)row.append(btn('v-btn','😴 쉬기 +2',()=>{const o=rest(s);if(o){keep();done(o);}}));}/* 할 수 있는 것만 보인다 */if(g.quiz){const b=btn('v-btn','📻 본부 교신',ask);b.dataset.radio='';row.append(b);}return row;}
  function done(o){(SFX[o.k]||SFX.none)();pop(o);const n=o.id&&DRIFT[o.id]?DRIFT[o.id].name:'';
   scene(o.k==='made'?CRAFT[o.id].name+' 완성! '+CRAFT[o.id].text+'.':o.k==='rest'?(o.hp?'잠깐 눈을 붙였어요. 기운이 나요.':'이미 기운이 넘쳐요.'):o.k==='bird'?'본부에 알렸더니 구조대가 바닷새를 도와줬어요. 바닷새가 고맙다며 오늘 밤 날씨를 알려 줬어요!':o.k==='none'?'안개뿐이었어요. 허탕이에요.':o.k==='bad'?'안개 속에서 바위에 부딪혔어요!':o.k==='hurt'?'장대로 건졌지만 뗏목이 흔들려 부딪혔어요. '+list(o.gain,'+'):(n?n+'에서 ':'')+list(o.gain,'+')+' 얻었어요!',o.k==='bad'||o.k==='hurt'?'bad':o.k==='none'?'':'good');}
  function pickNight(k){const o=night(s,k);if(!o)return;keep();(SFX[o.k]||SFX.none)();pop(o);scene(o.text,o.k==='bad'?'bad':o.k==='none'?'':'good');}
@@ -237,10 +274,10 @@ function boot(){
   const next=Object.values(PERKS).find(p=>p.at>s.nights);$('e-next').textContent=next?'모두 합쳐 '+s.nights+'밤 · '+(next.at-s.nights)+'밤 더 버티면 열리는 것 · '+next.name:'준비물을 모두 열었어요 · 모두 합쳐 '+s.nights+'밤';$('e-more').hidden=!ok;if(ok)SFX.made();else SFX.none();show('end','e-title');
  }
  $('start').onclick=()=>{wake();bank();forward();};$('leave').onclick=title;$('again').onclick=()=>{close(s);keep();pick();};$('e-home').onclick=()=>{close(s);keep();title();};$('p-home').onclick=title;
- $('sound').onclick=()=>{s.sound=!s.sound;if(begun)keep();sounds();if(s.sound){wake();SFX.good();}};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)go();});window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
- clock=.55;title();go();api.test={get save(){return s;},set save(v){s=v;keep();title();},forward,scene,settle(){clock=want();}};
+ $('sound').onclick=()=>{s.sound=!s.sound;if(begun)keep();sounds();if(s.sound){wake();SFX.good();}musAt=0;};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ac)ac.suspend().catch(()=>{});return;}if(ac)ac.resume().catch(()=>{});go();});window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
+ clock=.55;title();go();api.test={get save(){return s;},set save(v){s=v;keep();title();},forward,scene,settle(){clock=want();},deck:()=>deck,music:()=>mus?{notes:mus.count(),state:ac.state}:null};
 }
-const api={KEY,DAYS,ACTS,PARTS,ITEMS,DRIFT,THREATS,CRAFT,PERKS,NIGHTS,fresh,open,maxHp,start,grab,canMake,make,rest,radioCall,sleep,guard,canNight,night,dawn,starsOf,close,cleanSave,pickQuestion,boot};
+const api={KEY,DAYS,ACTS,PARTS,ITEMS,DRIFT,SHOW,THREATS,CRAFT,PERKS,NIGHTS,fresh,open,maxHp,start,grab,canMake,make,rest,radioCall,sleep,guard,canNight,night,dawn,starsOf,close,cleanSave,pickQuestion,makeMusic,TUNE,TUNE_LEN,boot};
 return api;
 });
