@@ -23,8 +23,39 @@ function start(cv,opt){
  const C=V(...CAMP),F=V(Math.sin(VIEW),0,-Math.cos(VIEW)),R=V(-F.z,0,F.x),U=V(0,1,0),at=(r_,f,y)=>C.clone().addScaledVector(R,r_).addScaledVector(F,f).add(V(0,y||0,0));
  const std=(c,ro,extra)=>new T.MeshStandardMaterial({color:c,roughness:ro==null?.85:ro,...extra}),yaw=Math.atan2(F.x,F.z);
  const camp=new T.Group();s.add(camp);
- {const slab=new T.Mesh(new T.BoxGeometry(34,7,46),std(0x8f8f8a,.95));slab.position.copy(at(0,-11,-3.5));slab.rotation.y=yaw;camp.add(slab);const way=new T.Mesh(new T.BoxGeometry(14,7,120),std(0x86867f,.95));way.position.copy(at(0,-90,-3.6));way.rotation.y=yaw;camp.add(way);
-  for(let i=-2;i<=2;i++){const b=new T.Mesh(new T.CylinderGeometry(.32,.38,.9,10),std(0x2c2f33,.6));b.position.copy(at(i*6.5,10.6,.45));camp.add(b);}}
+ /* 폭풍에 부서진 선착장(1/2 교수님: "바닥이 폐허처럼 돼 있어야 되는데 너무 깨끗해, 콘크리트가"). 금, 얼룩, 떨어져 나간 자리, 젖은 웅덩이를 그리고 그 위에 떠밀려 온 것을 흩어 놓는다. 이야기 속 모습이다 */
+ const rnS=(sd=>()=>{sd=(sd*16807)%2147483647;return sd/2147483647;})(77);
+ const ground=(()=>{const q=document.createElement('canvas'),N=q.width=q.height=1024,c=q.getContext('2d'),k=N/46;if(!c)return null;c.fillStyle='#7d7a70';c.fillRect(0,0,N,N);
+  const blob=(x,y,rr,col)=>{c.fillStyle=col;c.beginPath();const m=9+Math.floor(rnS()*5);for(let i=0;i<m;i++){const a=i/m*6.283,d=rr*(.62+rnS()*.5);c[i?'lineTo':'moveTo'](x+Math.cos(a)*d,y+Math.sin(a)*d);}c.closePath();c.fill();};
+  for(let i=0;i<260;i++)blob(rnS()*N,rnS()*N,10+rnS()*70,['#8d897c18','#5c584e22','#4f555022','#9a958626','#6b5a4320','#3f4a3a1c'][i%6]);
+  for(let i=0;i<2600;i++){c.fillStyle=i%3?'#4b483f55':'#b5b0a144';const z=1+rnS()*3;c.fillRect(rnS()*N,rnS()*N,z,z);}
+  c.strokeStyle='#4a473f';c.lineWidth=3;for(let i=1;i<6;i++){c.beginPath();c.moveTo(0,i*N/6);c.lineTo(N,i*N/6+(rnS()-.5)*8);c.moveTo(i*N/6,0);c.lineTo(i*N/6+(rnS()-.5)*8,N);c.stroke();}
+  const crack=(x,y,a,len,w)=>{while(len>0){const d=8+rnS()*16,nx=x+Math.cos(a)*d,ny=y+Math.sin(a)*d;c.strokeStyle='#262420';c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(nx,ny);c.stroke();c.strokeStyle='#a9a39455';c.lineWidth=1;c.beginPath();c.moveTo(x+w,y+w);c.lineTo(nx+w,ny+w);c.stroke();x=nx;y=ny;a+=(rnS()-.5)*1.1;len-=d;if(w>1.2&&rnS()<.16)crack(x,y,a+(rnS()<.5?-1:1)*(.6+rnS()*.6),len*.5,w*.6);}};
+  for(let i=0;i<48;i++)crack(rnS()*N,rnS()*N,rnS()*6.283,150+rnS()*300,1.3+rnS()*1.3);
+  for(let i=0;i<30;i++){const x=rnS()*N,y=rnS()*N,z=9+rnS()*26;blob(x,y,z*1.25,'#3b382fcc');blob(x+2,y+2,z,'#5e5647');for(let j=0;j<12;j++){c.fillStyle=j%2?'#8d8472':'#39362e';c.fillRect(x+(rnS()-.5)*z,y+(rnS()-.5)*z,2+rnS()*3,2+rnS()*3);}}/* 겉이 떨어져 자갈이 드러난 자리 */
+  const g=c.createRadialGradient(N/2,N*.5,0,N/2,N*.5,k*3.2);g.addColorStop(0,'#15120fdd');g.addColorStop(.35,'#2a241ccc');g.addColorStop(1,'#2a241c00');c.fillStyle=g;c.fillRect(0,0,N,N);/* 모닥불 그을음 */
+  const x=new T.CanvasTexture(q);x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;return x;})();
+ {/* 윗면은 바닥 그림, 옆면은 어두운 콘크리트. 불이 그림 한가운데에 오게 놓는다 */
+  const gm=ground?new T.MeshStandardMaterial({map:ground,bumpMap:ground,bumpScale:2.2,roughness:.97}):std(0x77746a,.95),sideM=std(0x5d5a52,1),slab=new T.Mesh(new T.BoxGeometry(34,7,46),sideM);slab.position.copy(at(0,-11,-3.6));slab.rotation.y=yaw;camp.add(slab);
+  const face=new T.Mesh(new T.PlaneGeometry(34,46).rotateX(-Math.PI/2),gm),uv=face.geometry.attributes.uv,ps=face.geometry.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,.5+ps.getX(i)/46,.5+(ps.getZ(i)-11)/46);if(ground)ground.wrapS=ground.wrapT=T.RepeatWrapping;face.position.copy(at(0,-11,-.01));face.rotation.y=yaw;camp.add(face);
+  const way=new T.Mesh(new T.BoxGeometry(14,7,120),std(0x6f6c62,1));way.position.copy(at(0,-90,-3.6));way.rotation.y=yaw;camp.add(way);
+  /* 배를 묶는 기둥: 둘은 기울고 하나는 부러졌다 */
+  for(let i=-2;i<=2;i++){const b=new T.Mesh(new T.CylinderGeometry(.32,.38,i===1?.4:.9,10),std(i%2?0x5a3a28:0x2c2f33,.8));b.position.copy(at(i*6.5,10.6,i===1?.16:.42));b.rotation.z=i===-1?.34:i===2?-.22:0;camp.add(b);}
+  /* 앉을 자리(불 둘레)는 비워 둔다 */
+  const free=(a,b)=>Math.hypot(a,b)>4.4&&!(a<-2&&a>-7&&b>3.6&&b<9),spot=(w,f0,f1)=>{for(let n=0;n<40;n++){const a=(rnS()-.5)*w,b=f0+rnS()*(f1-f0);if(free(a,b))return[a,b];}return[9,9];};
+  const M=new T.Matrix4(),Q=new T.Quaternion(),Eu=new T.Euler(),many=(geo,mat,n,put)=>{const m=new T.InstancedMesh(geo,mat,n);for(let i=0;i<n;i++){const[p,e,z]=put(i);M.compose(p,Q.setFromEuler(Eu.set(e[0],e[1],e[2])),tmp0.set(z[0],z[1],z[2]));m.setMatrixAt(i,M);}m.frustumCulled=false;camp.add(m);return m;},tmp0=V(1,1,1),six=()=>rnS()*6.283;
+  many(new T.DodecahedronGeometry(.5,0),std(0x7a766b,1,{flatShading:true}),110,i=>{const[a,b]=spot(30,-7,11.4),z=i<14?.45+rnS()*.55:.07+rnS()*.22;return[at(a,b,z*.16),[six(),six(),six()],[z*1.3,z*.75,z]];});/* 깨진 콘크리트 조각 */
+  many(new T.BoxGeometry(1,1,1),std(0x6b4e33,1),22,i=>{const[a,b]=spot(28,-5,11),l=1.1+rnS()*1.9;return[at(a,b,.07+(i%4===0?.16:0)),[(rnS()-.5)*.14,six(),i%4===0?.2:.02],[l,.08,.17+rnS()*.13]];});/* 부러진 널빤지 */
+  many(new T.TorusKnotGeometry(.34,.06,40,5,3,7),std(0x2f4a2c,.75),12,()=>{const[a,b]=spot(28,-4,11);return[at(a,b,.05),[Math.PI/2+(rnS()-.5)*.3,six(),six()],[1+rnS()*1.1,1+rnS(),.45]];});/* 떠밀려 온 바닷말 */
+  /* 바다 쪽 턱: 군데군데 떨어져 나가 조각이 기울어 있다 */
+  for(const[a,w,tl]of[[-9.5,3.2,.32],[2.2,2.4,-.26],[11.5,3.8,.38]]){const e=new T.Mesh(new T.BoxGeometry(w,.7,1.7),sideM);e.position.copy(at(a,11.7,-.12));e.rotation.set(tl,yaw,tl*.5,'YXZ');camp.add(e);for(const x of[-.3,.1,.34]){const q=new T.Mesh(new T.CylinderGeometry(.035,.035,1.1,5),std(0x8a4a2a,.8));q.position.copy(at(a+x*w,12.3,.25));q.rotation.set(1.1+x,yaw,x,'YXZ');camp.add(q);}}/* 드러난 철근 */
+  /* 웅덩이: 얇고 매끈해서 하늘과 불빛이 비친다 */
+  const wm=new T.MeshStandardMaterial({color:0x2f3f47,roughness:.08,metalness:.35,transparent:true,opacity:.72,depthWrite:false});for(const[a,b,z]of[[5.3,2.4,1.5],[-5.2,.6,1.2],[1.5,4.9,1.25],[9.5,7,2]]){const h=new T.Shape(),m=12;for(let i=0;i<m;i++){const g=i/m*6.283,d=z*(.7+rnS()*.45);h[i?'lineTo':'moveTo'](Math.cos(g)*d*1.35,Math.sin(g)*d*.75);}const w=new T.Mesh(new T.ShapeGeometry(h).rotateX(-Math.PI/2),wm);w.position.copy(at(a,b,.012));w.rotation.y=yaw;camp.add(w);}
+  /* 부서진 우리 배의 앞머리와 그물 */
+  {const g=new T.Group(),sh=(r0,c,ph)=>{const q=new T.Mesh(new T.SphereGeometry(r0,18,7,.5,ph,Math.PI/2,Math.PI/2),std(c,.9,{side:T.DoubleSide,flatShading:true}));q.scale.set(2.3,.95,.95);g.add(q);};sh(1,0x8fa3aa,5.1);sh(.94,0x5a432e,4.9);/* 옆구리가 뚫린 쪽배 */
+   for(const x of[-.9,.25]){const k=new T.Mesh(new T.BoxGeometry(.34,.07,1.65),std(0x7a5a36,1));k.position.set(x,-.16,0);k.rotation.x=x*.12;g.add(k);}
+   g.position.copy(at(1,8.9,.62));g.rotation.set(-1.02,yaw+.16,.1,'YXZ');camp.add(g);}
+ }
  /* 식구: 나무 인형 모습. 누우면 옆으로 눕고, 나가면 보이지 않는다 */
  /* 앞(+z)이 어느 쪽을 보는지 각도로 바로 잰다. lookAt 뒤의 rotation.y만 쓰면 뒤쪽을 볼 때 값이 접혀 모두 한쪽만 보게 된다(1/1 교수님: "왜 다 한쪽 방향만 보고 있어?") */
  const facing=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
@@ -47,7 +78,7 @@ function start(cv,opt){
  const flame=new T.Mesh(cone(.42,1.25),fm(0xff7a1a,.8)),mid=new T.Mesh(cone(.3,.95),fm(0xffb347,.9)),core=new T.Mesh(cone(.17,.6),fm(0xfff1c0,1));flame.position.y=.12;mid.position.y=.14;core.position.y=.16;fire.add(flame,mid,core);
  const emb=[];for(let i=0;i<10;i++){const e=new T.Mesh(new T.SphereGeometry(.035,5,4),fm(0xffc36b,1));fire.add(e);emb.push(e);}
  const glowL=new T.PointLight(0xffa24a,0,36,1.5);glowL.position.set(0,1.2,0);fire.add(glowL);
- {const t=new T.Group(),cl=std(0xc9a348,.95,{side:T.DoubleSide,flatShading:true}),tent=new T.Mesh(new T.ConeGeometry(2.7,2.9,4,1,true),cl),door=new T.Mesh(new T.PlaneGeometry(1.1,1.7),std(0x3a2c18,1,{side:T.DoubleSide}));tent.position.y=1.45;tent.rotation.y=Math.PI/4;door.position.set(0,.85,1.32);door.rotation.x=-.58;t.add(tent,door);
+ {const t=new T.Group(),cl=std(0xa98b4a,1,{side:T.DoubleSide,flatShading:true}),tent=new T.Mesh(new T.ConeGeometry(2.7,2.9,4,1,true),cl),door=new T.Mesh(new T.PlaneGeometry(1.1,1.7),std(0x3a2c18,1,{side:T.DoubleSide}));tent.position.y=1.45;tent.rotation.y=Math.PI/4;door.position.set(0,.85,1.32);door.rotation.x=-.58;t.add(tent,door);for(const[x,y,z,c0,ro]of[[.5,1.25,1.02,0x6d7f86,.2],[-.62,.72,1.3,0x7c4a38,-.3]]){const q=new T.Mesh(new T.PlaneGeometry(.55,.5),std(c0,1,{side:T.DoubleSide}));q.position.set(x,y,z);q.rotation.set(-.58,0,ro);t.add(q);}/* 기운 자리 */
   t.position.copy(at(-4.3,6.6));t.rotation.y=yaw+.35;camp.add(t);tentG=t;
   for(const[a,b,z,c] of[[4.1,5.6,.9,0x7a5a36],[5.2,6,.8,0x6a4c2c],[4.6,5.9,.7,0x8a6a40]]){const k=new T.Mesh(new T.BoxGeometry(z,z,z),std(c,1));k.position.copy(at(a,b,z/2+(c===0x8a6a40?.85:0)));k.rotation.y=yaw+a;camp.add(k);}}
  /* 등대(동도)와 서도의 불빛, 뗏목: 섬 모형을 받은 뒤에 놓는다 */
