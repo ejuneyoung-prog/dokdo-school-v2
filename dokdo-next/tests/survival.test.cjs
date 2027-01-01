@@ -1,92 +1,40 @@
 'use strict';
-const{test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const E=require('../assets/survival.js'),D=require('../assets/course-data.js'),{table}=require('../tools/survival_sim.cjs');
-const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const run=(seed=1,perk='none',nights=0)=>{const s=E.fresh();s.nights=nights;a.ok(E.start(s,perk,seed));return s;};
-const nightOf=(threat,o={})=>{const s=run(4),g=s.run;Object.assign(g,{day:3,threat,phase:'dusk',hp:10},o.g);Object.assign(g.made,o.made);Object.assign(g.bag,o.bag);E.sleep(s);return s;};
-test('a day is two choices between two things, and the rest float away',()=>{
- const s=run(),g=s.run;a.equal(g.drift.length,2);a.equal(new Set(g.drift).size,2);for(let i=0;i<2;i++){a.equal(g.phase,'day');E.rest(s);}a.equal(g.phase,'dusk');a.equal(E.grab(s,0),null);a.equal(E.rest(s),null);
-});
-const shown=(p,n,hit,what)=>a.ok(Math.abs(hit/n*100-p)<4.5,what+' 화면 '+p+'% 실제 '+(hit/n*100).toFixed(1)+'%');
-test('the percentage on every button is the real chance, in tens, and the reward is what was written',()=>{
- const N=1500;
- for(const day of[1,5])for(const id in E.DRIFT){let hit=0,p=0;for(let i=0;i<N;i++){const s=run(i),g=s.run,b={...g.bag};g.day=day;g.drift[0]=id;p=E.driftOdds(g,id);const o=E.grab(s,0);if(o.k==='good'){hit++;for(const k in E.DRIFT[id].gain)a.equal(g.bag[k],b[k]+E.DRIFT[id].gain[k]);}else a.ok(!Object.keys(E.DRIFT[id].gain).some(k=>k!=='wood'&&g.bag[k]>b[k]));if(!E.DRIFT[id].far)a.equal(o.hp,0);}a.equal(p%10,0);shown(p,N,hit,id+day);}
- for(const id in E.EVENTS)for(const c of['a','b']){const e=E.EVENTS[id][c];let hit=0,p=0;for(let i=0;i<N;i++){const s=run(i),g=s.run;g.ev=id;Object.assign(g.bag,{wood:5,rope:5,food:5,water:5});g.hp=6;g.raft=3;p=E.eventOdds(g,c);const o=E.choose(s,c);if(o.k==='good')hit++;}a.equal(p%10,0);a.ok(e.y&&(e.ok>=100||e.n),id+c);if(p>=100)a.equal(hit,N);else shown(p,N,hit,id+c);}
- for(const t of['rain','cold','wind','surge'])for(const[c,made]of[['a',0],['b',0],['a',2]]){let hit=0,p=0;for(let i=0;i<N;i++){const s=nightOf(t,{made:{roof:made,anchor:made},bag:{wood:5,rope:5},g:{rng:i}});p=E.nightOdds(s.run,c);if(E.night(s,c).k==='good')hit++;}shown(p,N,hit,t+c+made);}
- for(const e of E.NIGHTS)for(const c of['a','b']){const s=nightOf('calm',{g:{step:''}});s.run.step='scene';s.run.scene=e.id;const p=E.nightOdds(s.run,c);a.ok(p===100||p%10===0);}
-});
-test('the forecast is honest and never the same night twice in a row',()=>{
- let hit=0,said=0;for(let i=0;i<3000;i++){const g=run(i).run;a.equal(g.sky[0][1]+g.sky[1][1],100);a.equal(g.sky[0][1]%10,0);said+=g.sky[0][1]/100;if(g.threat===g.sky[0][0])hit++;}a.ok(Math.abs(hit-said)<120,hit+' vs '+said);
- for(let i=0;i<300;i++){const s=run(i),g=s.run,t=g.threat;g.phase='night';g.step='dawn';E.dawn(s);if(t!=='calm')a.notEqual(g.threat,t);}
-});
-test('cold nights hurt the body, rough seas break the raft, and either one ends the try with its reason',()=>{
- for(const[t,k,other]of[['rain','hp','raft'],['cold','hp','raft'],['wind','raft','hp'],['surge','raft','hp']]){let lost=0;for(let i=0;i<300;i++){const s=nightOf(t,{g:{rng:i}}),b={hp:s.run.hp,raft:s.run.raft};E.night(s,'a');a.equal(s.run[other],b[other],t);lost+=b[k]-s.run[k];}a.ok(lost>60,t+lost);}
- for(let i=0;i<40;i++){const s=nightOf('surge',{g:{rng:i}});s.run.raft=1;E.night(s,'a');if(s.run.phase==='end'){a.equal(s.run.end,'down');a.match(s.run.why,/부서졌어요/);return;}}a.fail('the raft never broke');
-});
-test('nobody goes down in the first two days',()=>{for(let i=0;i<300;i++){const s=run(i),g=s.run;let n=0;while(g.day<=2&&n++<40){a.notEqual(g.phase,'end');if(g.phase==='day')g.ev?E.choose(s,E.canEvent(g,'b')?'b':'a'):E.grab(s,1);else if(g.phase==='dusk')E.sleep(s);else if(g.step==='dawn')E.dawn(s);else E.night(s,E.canNight(g,'b')&&g.step==='scene'?'b':'a');}}});
-test('making things costs no turn, mends the raft, and a shelter wears out',()=>{
- const s=run(),g=s.run;Object.assign(g.bag,{wood:9,rope:9});g.raft=2;const acts=g.acts;E.make(s,'raft');a.equal(g.raft,4);E.make(s,'raft');a.equal(g.raft,5);a.equal(E.canMake(g,'raft'),false);E.make(s,'roof');a.equal(g.acts,acts);a.equal(g.made.roof,2);
- const t=nightOf('rain',{made:{roof:2}});E.night(t,'a');a.equal(t.run.made.roof,1);
-});
-test('a day brings an event, unseen ones come first, and some choices come back the next day',()=>{
- const s=run(3);for(let k=0;k<4;k++){while(s.run&&s.run.day<=3&&s.run.phase!=='end'){const g=s.run;g.hp=10;g.raft=5;Object.assign(g.bag,{food:9,water:9});if(g.phase==='day')g.ev?E.choose(s,E.canEvent(g,'b')?'b':'a'):E.grab(s,0);else if(g.phase==='dusk')E.sleep(s);else if(g.step==='dawn')E.dawn(s);else E.night(s,E.canNight(g,'a')?'a':'b');}if(k===1)a.ok(new Set(s.seen).size>=7,'첫 두 판에서 거의 겹치지 않는다 '+s.seen);s.run=null;a.ok(E.start(s,'none',k+9));}
- const t=run(5),g=t.run;g.ev='gull';E.choose(t,'a');a.equal(g.next,'birdback');g.phase='night';g.step='dawn';E.dawn(t);a.equal(g.ev,'birdback');a.equal(g.next,'');
- for(const id in E.EVENTS)for(const c of['a','b']){const n=E.EVENTS[id][c].win.next;if(n)a.ok(E.FOLLOW.includes(n));}
- a.equal(new Set(E.ASKS).size,5);for(const x of E.ASKS)a.ok(x.length<=30);
-});
-test('the two choices always give different kinds of things, and hunger always meets food',()=>{
- const kind=o=>o.win.next?'later':o.win.part?'part':o.win.food||o.win.water?'eat':o.win.hp?'rest':o.win.wood||o.win.rope?'mat':'guard';
- for(const id in E.EVENTS)a.notEqual(kind(E.EVENTS[id].a),kind(E.EVENTS[id].b),id);for(const e of E.NIGHTS)a.ok(e.la&&e.lb&&e.la!==e.lb,e.id);
- for(let i=0;i<400;i++){const s=run(i),g=s.run;for(const day of[1,3,5]){g.day=day;if(i%2)Object.assign(g.bag,{food:0,water:i%3?0:2});g.acts=2;g.phase='day';E.rest(s);a.notEqual(E.KIND[g.drift[0]],E.KIND[g.drift[1]]);if(g.bag.food<1)a.ok(g.drift.some(k=>E.DRIFT[k].gain.food));}}
-});
-test('parts never overflow, and the words never promise a part that did not come',()=>{
- for(const id in E.EVENTS)for(const c of['a','b'])if(E.EVENTS[id][c].win.part)for(let i=0;i<60;i++){const s=run(i),g=s.run;g.ev=id;Object.assign(g.bag,{part:E.PARTS,rope:3});const o=E.choose(s,c);a.equal(g.bag.part,E.PARTS);if(o.k==='good')a.match(o.text,/부품 대신/);}
-});
-test('only every other night asks a second time, a shelter needs no choice, and one try stays short',()=>{
- const s=nightOf('wind',{bag:{rope:1}});a.equal(E.canNight(s.run,'b'),false);a.equal(E.night(s,'b'),null);
- const t=nightOf('wind',{bag:{rope:2}});E.night(t,'b');a.ok(t.run.bag.rope<=0);
- const u=nightOf('rain',{bag:{wood:9},made:{roof:2}});a.equal(E.canNight(u.run,'b'),false);
- for(const[day,step]of[[1,'dawn'],[2,'scene'],[3,'dawn'],[4,'scene']]){const v=nightOf('calm',{g:{day}});E.night(v,'a');a.equal(v.run.step,step);}
- let most=0;for(let i=1;i<200;i++){const x=run(i);let taps=0,n=0;while(x.run.phase!=='end'&&x.run.day<=5&&n++<80){const g=x.run;if(g.phase==='day'){taps++;g.ev?E.choose(x,E.canEvent(g,'a')?'a':'b'):E.grab(x,0);}else if(g.phase==='dusk')E.sleep(x);else if(g.step==='dawn')E.dawn(x);else{taps++;E.night(x,E.canNight(g,'a')?'a':'b');}}a.ok(n<80);most=Math.max(most,taps);}a.ok(most<=17,'누르는 횟수 '+most);
-});
-test('morning takes food and water, and hunger costs strength',()=>{
- const s=nightOf('calm',{bag:{food:1,water:0}});s.run.step='dawn';s.run.hp=8;const o=E.dawn(s);a.equal(o.lack,1);a.equal(s.run.hp,6);a.equal(s.nights,1);
- const b=nightOf('rain',{bag:{food:5,water:5},made:{barrel:1}});b.run.step='dawn';b.run.wet=1;E.dawn(b);a.equal(b.run.bag.water,7);
-});
-test('the rescue ship needs both the signal and the fifth night',()=>{
- for(const[day,radio,end]of[[5,1,'saved'],[4,1,''],[5,0,'']]){const s=nightOf('calm',{bag:{food:5,water:5},made:{radio},g:{day}});s.run.day=day;s.run.step='dawn';E.dawn(s);a.equal(s.run.end,end);a.equal(s.wins,end?1:0);}
-});
-test('a failed try still opens the next start, and locked ones stay locked',()=>{
- const s=E.fresh();a.equal(E.start(s,'body',1),false);s.nights=15;a.ok(E.start(s,'body',1));a.equal(s.run.hp,13);a.equal(run(1,'note',25).run.bag.part,1);a.equal(run(1,'rope',8).run.made.anchor,2);a.equal(run(1,'jug',3).run.made.barrel,1);
- const f=nightOf('calm',{bag:{food:0,water:0}});f.run.hp=1;f.run.step='dawn';E.dawn(f);a.match(f.run.why,/먹을 것/);a.equal(f.run.end,'down');a.equal(f.plays,1);a.ok(E.close(f));a.equal(f.run,null);
-});
-test('the radio quiz is once a day, costs no turn, sends what is missing most, and cannot be re-rolled',()=>{
- const s=run(),g=s.run;Object.assign(g.bag,{food:5,water:0});const acts=g.acts;E.radioCall(s,true);a.equal(g.bag.water,1);a.equal(g.acts,acts);a.equal(E.radioCall(s,true),null);const t=run();E.radioCall(t,false);a.equal(t.run.quiz,0);
- const q=E.pickQuestion(D,[],Math.random,[920102]);a.equal(q.id,920102);a.equal(E.pickQuestion(D,[920102],Math.random,[920058],q.id).id,920102,'보던 문제는 새로 고쳐도 그대로');
- for(const id in E.EVENTS)for(const x of E.EVENTS[id].q||[])a.equal(E.pickQuestion(D,[],Math.random,[x]).id,x,id+' 에 맞는 문제가 있다');
-});
-test('a save made at any moment opens again exactly as it was; a damaged one starts clean',()=>{
- for(let seed=1;seed<60;seed++){const s=run(seed);let k=seed;const R=()=>(k=(k*16807+11)%2147483647)/2147483647;
-  for(let i=0;i<90&&s.run.phase!=='end';i++){const now=JSON.parse(JSON.stringify(s));const back=JSON.parse(JSON.stringify(E.cleanSave(now)));now.run.last=back.run.last=null;a.deepEqual(back,now);const g=s.run;
-   if(g.phase==='day'){const m=Object.keys(E.CRAFT).find(x=>E.canMake(g,x));m&&R()<.6?E.make(s,m):g.ev?E.choose(s,E.canEvent(g,'a')&&R()<.6?'a':E.canEvent(g,'b')?'b':'a'):E.grab(s,Math.floor(R()*2));}else if(g.phase==='dusk')E.sleep(s);else if(g.step==='dawn')E.dawn(s);else E.night(s,['a','b'].filter(c=>E.canNight(g,c))[0]);}}
- for(const bad of[null,[],{v:2},{v:1,run:{phase:'day',rng:1}},{v:1,run:{phase:'night',rng:1,step:'x',sky:[['rain',60],['wind',40]],threat:'rain',drift:['plank','rope','constructor']}},{v:1,perk:'note',nights:'<b>'}]){const s=E.cleanSave(bad);a.equal(s.run,null);a.equal(s.perk,'none');a.equal(s.nights,0);}
-});
-test('difficulty: pressing anything seldom works, care works about half the time, watching the forecast works best',()=>{
- const[r,st,p]=table(1200,'none');a.ok(r.win>.15&&r.win<.38,'random '+r.win);a.ok(st.win>.42&&st.win<.66,'steady '+st.win);a.ok(p.win>.6&&p.win<.8,'plan '+p.win);a.ok(p.win>st.win+.06,'예보를 본 사람이 이긴다 '+p.win+' '+st.win);
- for(const k of['jug','rope','body','note'])a.ok(table(600,k)[2].win>=p.win-.03,k);
-});
-test('questions need no picture and carry their source; nothing leaves the device',()=>{
- let k=5;const R=()=>(k=(k*16807+11)%2147483647)/2147483647,asked=[];for(let i=0;i<40;i++){const q=E.pickQuestion(D,asked,R);a.ok(!asked.includes(q.id));asked.push(q.id);a.equal(q.choices.filter(c=>c.right).length,1);const o=D.questions.find(x=>x.id===q.id);a.equal(o.requiresMaterial,false);a.match(q.src[0].url,/^https:\/\//);}
- a.doesNotMatch(read('assets/survival.js'),/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|gtag/);const page=read('survival.html');a.match(page,/지어낸 이야기예요/);a.match(page,/만지지 말고 어른에게 알려요/);a.match(page,/실제로 잰 지형이 아니에요/);
- for(const m of read('assets/survival.css').matchAll(/font(?:-size)?:[^;}]*?(\d+)px/g))a.ok(+m[1]>=14,m[0]);
-});
-test('a night never spills water that is not there',()=>{
- for(let i=0;i<500;i++){const s=nightOf('rain',{g:{rng:i,day:2},bag:{water:0}});E.night(s,'a');if(s.run.phase==='end')continue;a.notEqual(s.run.scene,'jug');a.doesNotMatch(s.run.last.text,/막아 줄 것이 없/);}
-});
-test('nothing teaches touching wildlife, diving for things, chasing dolphins, or calling for help on a radio that cannot send',()=>{
- const t=read('assets/survival.js')+read('survival.html');a.doesNotMatch(t,/줄을 풀어 주|손을 뻗어 (?:건|잡)|몸과 짐을 묶|돌고래를 따라|물속에서|본부|무전/);a.match(t,/멀리서 조용히 지켜본다/);a.match(t,/듣기만 되는 라디오/);
-});
-test('the background music is made on the spot, slow, sparse and never loud',()=>{
- a.equal(E.TUNE.length,8);for(let i=1;i<E.TUNE.length;i++)a.ok(E.TUNE[i][1]-E.TUNE[i-1][1]>=3,'at least three seconds between notes');a.ok(E.TUNE.every(n=>n[0]<=330));a.ok(E.TUNE_LEN>E.TUNE.at(-1)[1]);
- const t=read('assets/survival.js');a.doesNotMatch(t,/\.mp3|new Audio\(/);a.match(t,/mus\.set\([^;]*s\.sound\)/,'follows the sound switch');a.match(t,/document\.hidden\)\{if\(ac\)ac\.suspend/,'stops when the page is left');
-});
+const test=require('node:test'),a=require('node:assert/strict'),fs=require('fs'),path=require('path'),E=require('../assets/survival.js'),sim=require('../tools/survival_sim.cjs');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),src=read('assets/survival.js'),html=read('survival.html');
+const run=(seed=1,js)=>{const s=E.fresh();E.start(s,seed);if(js)js(s.run,s);return s;};
+const night=(seed,ev,js)=>run(seed,g=>{g.phase='night';g.ev=ev;g.who='dad';g.used=[ev];if(js)js(g);});
+const sane=s=>{const g=s.run;a.ok(g.meal>=0&&g.meal<=20);a.ok(g.day>=1&&g.day<=E.LAST);a.equal(new Set(g.parts).size,g.parts.length);for(const k of E.IDS)a.ok(g.hp[k]>=0&&g.hp[k]<=E.HP);a.ok(g.lamp>=0&&g.lamp<=E.STEPS.length);a.equal(new Set(s.map).size,s.map.length);};
+
+test('a run starts on an empty shore with the whole family and too little food',()=>{const s=run(3),g=s.run;a.equal(g.day,1);a.equal(g.meal,E.START);a.ok(g.meal<E.IDS.length*2);a.deepEqual(E.homes(g),E.IDS);a.equal(E.canGo(g),false);a.equal(E.canSOS(g),false);a.equal(E.start(s,9),false);});
+test('whoever is not fed loses one, whoever is fed gains one, and food never goes below zero',()=>{const s=run(2,g=>{g.hp={dad:2,mom:2,me:2,dog:2};g.meal=2;}),r=E.spend(s,['dad','mom','me','dog']);a.equal(r.fed.length,2);a.equal(s.run.meal,0);a.deepEqual([...E.IDS].map(k=>s.run.hp[k]).sort(),[1,1,3,3]);});
+test('only one goes out, someone must stay, and the one outside neither eats nor appears',()=>{
+ const s=run(4);a.equal(E.canSend(s.run,'dog'),true);E.spend(s,[],'dog','far');a.equal(s.run.out.who,'dog');a.ok(!E.homes(s.run).includes('dog'));a.equal(E.canSend(s.run,'dad'),false);
+ const t=run(4,g=>{g.hp={dad:4,mom:0,me:0,dog:4};});a.equal(E.canSend(t.run,'dad'),false);a.equal(E.canSend(t.run,'dog'),true);a.equal(E.spend(t,[],'dad','far'),null);});
+test('everyone who leaves comes back within the promised days',()=>{for(let i=0;i<400;i++)for(const place of['shore','far']){const s=run(i,g=>{g.meal=20;}),who=E.IDS[i%4],from=s.run.day;E.spend(s,E.IDS,who,place);let back=null,n=0;while(!back&&n++<6){if(s.run.phase==='night')E.choose(s,'b')||E.choose(s,'a');if(s.run.phase!=='dawn')break;s.run.phase==='dawn'&&(back=E.dawn(s).back);if(!back&&s.run.phase==='day')E.spend(s,E.IDS);}if(!back)continue;a.equal(back.who,who);const d=s.run.day-from,[x,y]=E.PLACES[place].days;a.ok(d>=1&&d<=y,place+d);a.ok(['food','part','none'].includes(back.kind));}});
+test('the percentages on the send-out cards are the real ones',()=>{for(const[who,place]of[['dad','shore'],['dog','far'],['mom','far']]){const T=E.trip(who,place),n={food:0,part:0,none:0};a.equal(T.food+T.part+T.none,100);const N=6000;for(let i=0;i<N;i++){const s=run(i,g=>{g.phase='dawn';g.day=3;g.out={who,place,left:1,back:4,p:0};});n[E.dawn(s).back.kind]++;}for(const k in n)a.ok(Math.abs(n[k]/N*100-T[k])<2.5,who+place+k);}});
+test('the percentage on a night choice is the real one, and a correct answer adds twenty for that day only',()=>{
+ for(const[ev,c,day]of[['horn','a',2],['gust','a',7],['smell','a',3]]){let w=0;const N=6000;let p=0;for(let i=0;i<N;i++){const s=night(i,ev,g=>{g.day=day;g.parts=['log'];});p=E.odds(s.run,c);if(E.choose(s,c).win)w++;}a.ok(Math.abs(w/N*100-p)<2.5,ev);}
+ const s=night(1,'horn');const p=E.odds(s.run,'a');a.equal(E.radioCall(s,true),true);a.equal(E.odds(s.run,'a'),p+20);a.equal(E.radioCall(s,true),false);E.choose(s,'b');E.dawn(s);a.equal(s.run.luck,0);a.equal(s.run.quiz,1);});
+test('every night asks for a real choice: a gamble that can hurt against something safer and smaller',()=>{
+ const worth=o=>(o.part||0)*3+(o.meal||0)+(o.all||0)*2+(o.one||0)+(o.dog||0)+(o.ready||0)/10+(o.home?3:0)+(o.next?3:0)+(o.map?1:0);
+ for(const id in E.EVENTS){const{a:x,b:y}=E.EVENTS[id];a.ok(x.ok<=70,id);a.ok(y.ok>x.ok,id);a.ok(worth(x.win)>worth(y.win)-(y.need?y.need.meal:0),id);a.ok(worth(x.lose)<0,id);a.ok(x.y&&x.n&&y.y&&(y.ok>=100||y.n),id);a.ok(worth(y.lose||{})>worth(x.lose),id);}});
+test('no event comes twice in one run and new ones come first across runs',()=>{for(let i=0;i<120;i++){const s=run(i,g=>{g.meal=20;}),seen=[];while(s.run.phase!=='end'){const g=s.run;if(g.phase==='day'){g.meal=20;E.spend(s,E.IDS);}else if(g.phase==='night'){seen.push(g.ev);E.choose(s,E.canPick(g,'b')?'b':'a');}else E.dawn(s);}a.equal(new Set(seen).size,seen.length);a.ok(seen.length>=8);}});
+test('names and particles are always filled in',()=>{for(const id in E.EVENTS)for(const who of['dad','mom','me'])for(const out of['dog','mom']){const g=run(1).run;g.who=who;g.out={who:out,place:'far',left:1,back:3};const e=E.EVENTS[id];for(const t of[e.text,e.a.t,e.a.y,e.a.n,e.b.t,e.b.y,e.b.n].filter(Boolean)){const x=E.say(g,t);a.doesNotMatch(x,/[{}]|\(가\)|\(를\)|아빠이|솔이이|엄마이/,id);}}});
+test('a raft needs three materials and nobody is ever left behind',()=>{const s=run(5,g=>{g.parts=['log','rope'];});a.equal(E.canGo(s.run),false);s.run.parts.push('sail');a.equal(E.canGo(s.run),true);s.run.out={who:'dog',place:'far',left:1,back:3};a.equal(E.canGo(s.run),false);a.equal(E.launch(s),null);});
+test('the launch percentage is real; failing costs two materials and everyone is hurt but alive',()=>{let w=0;const N=5000;for(let i=0;i<N;i++){const s=run(i,g=>{g.parts=['log','rope','sail','oar'];}),p=E.goOdds(s.run);a.equal(p,70);const r=E.launch(s);if(r.win){w++;a.equal(s.run.end,'saved');}else{a.equal(s.run.parts.length,2);a.equal(s.run.hp.dad,3);a.equal(s.run.phase,'dawn');}}a.ok(Math.abs(w/N*100-70)<2.5);});
+test('the lighthouse road: land on Seodo, generator, cable, lamp, then SOS',()=>{
+ a.equal(E.STEPS.length,4);a.equal(E.SOS,'sssLLLsss');a.equal(E.ROUTE.length,E.STEPS.length+1);
+ const s=run(6);a.equal(E.canLamp(s.run,'dad'),false);s.run.parts=['log'];a.equal(E.canLamp(s.run,'dad'),true);a.equal(E.canLamp(s.run,'dog'),false);a.equal(E.canSpring(s.run,'dad'),false);
+ let steps=0;for(let i=0;i<60&&s.run.lamp<4;i++){const g=s.run;g.phase='day';g.day=2;g.out=null;g.hp={dad:4,mom:4,me:4,dog:4};g.meal=20;const was=g.lamp;a.ok(E.spend(s,E.IDS,'dad','light'));g.phase='dawn';g.ev='';const b=E.dawn(s).back;a.equal(b.kind,'lamp');a.equal(b.step,was);a.equal(g.lamp,was+(b.win?1:0));if(b.win)steps++;if(g.lamp)a.equal(E.canSpring(g,'mom'),true);}
+ a.equal(steps,4);s.run.phase='day';a.equal(E.canSOS(s.run),true);a.equal(E.canLamp(s.run,'dad'),false);a.equal(E.rescue(s),true);a.equal(s.run.end,'saved');a.equal(s.run.how,'sos');a.equal(s.wins,1);});
+test('the lighthouse percentage is real',()=>{let w=0;const N=5000;let p=0;for(let i=0;i<N;i++){const s=run(i,g=>{g.parts=['log'];g.meal=20;});p=E.lampOdds(s.run);E.spend(s,E.IDS,'mom','light');s.run.phase='dawn';if(E.dawn(s).back.win)w++;}a.ok(Math.abs(w/N*100-p)<2.5);});
+test('map pieces are never doubled, survive a failed run, and six finish the map',()=>{const s=E.fresh();let n=0;while(s.map.length<6&&n++<60){const was=s.map.length;sim.play('plan',n,s);a.ok(s.map.length>=was);sane(s);E.close(s);}a.equal(s.map.length,6);a.equal(E.MAPS.length,6);for(const[,x,y]of E.MARKS)a.ok(x>0&&x<100&&y>0&&y<100);});
+test('the typhoon comes after the tenth night, and no one dies in any ending',()=>{const s=run(7,g=>{g.day=E.LAST;g.phase='dawn';});a.deepEqual(E.dawn(s),{end:1});a.equal(s.run.end,'storm');a.equal(E.starsOf(s.run),0);a.doesNotMatch(src.slice(0,src.indexOf('const ASK_SRC'))+html,/죽었|죽는다|사망|시체/);});
+test('no child is taught a dangerous or illegal thing',()=>{const t=JSON.stringify(E.EVENTS)+JSON.stringify(E.STEPS);a.doesNotMatch(t,/헤엄쳐|수영|새를 잡|알을|풀을 뜯|꺾|캐낸/);a.match(html,/가져가지 않아요/);a.match(html,/어른에게 알려요/);a.match(html,/지어냈어요/);a.match(html,/실제로 잰 지형이 아니에요/);});
+test('ten thousand careless moves never break the run',()=>{for(let i=0;i<500;i++){const s=E.fresh();sim.play('random',i,s);sane(s);a.equal(s.run.phase,'end');const t=E.cleanSave(JSON.parse(JSON.stringify(s)));a.deepEqual(t.run,s.run);}});
+test('a saved run reloads exactly at every step, and a broken one is dropped',()=>{
+ for(let i=0;i<60;i++){const s=run(i);for(let k=0;k<60&&s.run.phase!=='end';k++){const g=s.run;if(g.phase==='day')E.spend(s,E.homes(g),k%3?null:E.IDS.find(x=>E.canSend(g,x)),'far');else if(g.phase==='night')E.choose(s,E.canPick(g,'a')?'a':'b');else E.dawn(s);a.deepEqual(E.cleanSave(JSON.parse(JSON.stringify(s))).run,s.run);}}
+ for(const bad of[null,[],{v:1,run:{}},{v:2,run:{rng:1,phase:'night',hp:{dad:4}}},{v:2,run:{rng:1,phase:'day',hp:{}}},{v:2,map:[9,-1,'x',2,2],run:{rng:'a'}}]){const s=E.cleanSave(bad);a.equal(s.run,null);a.ok(s.map.every(i=>i>=0&&i<6));}});
+test('daring pays, playing safe rarely escapes, and both roads are worth taking',()=>{const t=Object.fromEntries(sim.table(1500).map(r=>[r.who,r]));a.ok(t.safe.win<.35);a.ok(t.bold.win>.5&&t.bold.win<.75);a.ok(t.plan.win>.5&&t.plan.win<.75);a.ok(t.lamp.win>.38&&t.lamp.win<.7,String(t.lamp.win));a.ok(t.random.win<.25);a.ok(t.bold.win>t.safe.win+.25);});
+test('the page loads nothing from outside and keeps its notice and sources',()=>{a.doesNotMatch(src,/https?:\/\/(?!www\.w3\.org)/);a.match(html,/default-src 'self'/);a.match(html,/국가유산청/);for(const t of['day','dusk','night'])for(const n of['cove-','crew-','raft-','far-'])a.ok(fs.existsSync(path.join(__dirname,'../assets/survival',n+t+'.webp')),n+t);a.ok(fs.existsSync(path.join(__dirname,'../assets/survival/map.webp')));});
+test('radio questions carry an explanation and a source',()=>{const D=require('../assets/course-data.js');let x=1;const R=()=>(x=(x*16807)%2147483647)/2147483647;for(let i=0;i<200;i++){const q=E.pickQuestion(D,[],R);a.ok(q.q&&q.explain&&q.src.length&&q.choices.filter(c=>c.right).length===1);}for(const id in E.EVENTS)for(const q of E.EVENTS[id].q||[])a.ok(D.questions.some(y=>y.id===q),id+q);});

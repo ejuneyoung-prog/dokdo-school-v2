@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#232528">
 <meta name="robots" content="noindex">
-<meta name="description" content="독도에서 살아남기: 뗏목에서 다섯 밤을 버티고 신호기를 고쳐 구조선을 부르는 상상 놀이. 기록은 이 기기에만 저장합니다.">
+<meta name="description" content="독도에서 살아남기: 가족과 삽살개 보리를 지키며 태풍이 오기 전에 뗏목을 만들어 탈출하는 상상 놀이. 기록은 이 기기에만 저장합니다.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>독도에서 살아남기 · 독도 코리아 스쿨</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
@@ -22,70 +22,75 @@
 <a class="skip" href="#start">놀이로 바로가기</a>
 <nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 코리아 어드벤처로 돌아가기"><span>← 어드벤처</span></a><span class="way-here">지금 · 살아남기</span></nav>
 <main id="main" class="v-stage">
- <canvas id="scene" role="img" aria-label="독도 앞바다에 떠 있는 통나무 뗏목"></canvas>
+ <canvas id="scene" role="img" aria-label="절벽 아래 바닷가의 천막과 모닥불, 그 둘레에 모인 가족과 삽살개"></canvas>
  <p class="v-sr" id="live" aria-live="polite"></p>
  <p class="v-quiet" id="quiet" aria-hidden="true" hidden></p>
 
  <section class="v-panel" id="title" aria-labelledby="t-name">
-  <p class="v-eyebrow">상상 놀이 · 다섯 밤</p>
+  <p class="v-eyebrow">상상 놀이 · 섬 탈출</p>
   <h1 id="t-name">독도에서 살아남기</h1>
-  <p class="v-lead">뗏목 하나로 다섯 밤을 버텨요. 하루에 두 번만 고르면 돼요.</p>
+  <p class="v-lead">열흘 뒤 태풍이 와요. 가족과 삽살개 보리를 지키며 뗏목을 만들어 탈출하세요.</p>
   <p class="v-now" id="t-now" hidden></p>
-  <button type="button" class="v-btn lime" id="start">뗏목에 오르기</button>
+  <button type="button" class="v-btn lime" id="start">이야기 시작하기</button>
+  <button type="button" class="v-btn" id="t-map" hidden></button>
   <ul class="v-tips">
-   <li><i aria-hidden="true">🌊</i><span><b>둘 가운데 하나</b> 성공 확률과 놓쳤을 때 잃는 것을 보고 골라요</span></li>
-   <li><i aria-hidden="true">🌧️</i><span><b>예보 보고 준비하기</b> 비와 추위에는 지붕, 바람과 너울에는 닻줄</span></li>
-   <li><i aria-hidden="true">📡</i><span><b>구조 신호기 고치기</b> 부품 3개와 나무 1개로 고치고 다섯째 밤을 넘기면 구조선이 와요</span></li>
+   <li><i aria-hidden="true">🍱</i><span><b>모자란 도시락</b> 오늘은 누구에게 줄까요?</span></li>
+   <li><i aria-hidden="true">🔦</i><span><b>내보내고 기다리기</b> 며칠 뒤, 빈손일 수도 있어요</span></li>
+   <li><i aria-hidden="true">⛵</i><span><b>탈출 길은 두 가지</b> 뗏목을 만들거나, 등대를 켜 SOS를 보내요</span></li>
   </ul>
-  <p class="v-note">지어낸 이야기예요. 진짜 바닷가에서 떠내려온 것이나 다친 새를 보면 만지지 말고 어른에게 알려요.</p>
   <div class="v-row"><button type="button" class="v-chip" id="sound" aria-pressed="true">소리 · 켜짐</button></div>
   <details class="v-more"><summary>사실과 상상, 자료 출처</summary>
+   <p><b>상상</b> · 이야기, 바닷가, 날씨, 사람들은 모두 지어냈어요. 서도의 발전기를 고치면 등대가 켜진다는 것도 놀이를 위해 지은 이야기예요. 섬 그림도 상상으로 만든 모형이고, 실제로 잰 지형이 아니에요. 바닷가에서 떠내려온 것이나 다친 새를 보면 만지지 말고 어른에게 알려요.</p>
    <p><b>사실</b> · 라디오 퀴즈에 나오는 문제와 풀이는 독도 코리아 스쿨 문항이에요. 풀이마다 출처를 함께 보여 줘요.</p>
-   <p><b>상상</b> · 표류, 날씨 예보, 보급 부표, 구조선은 놀이를 위해 지어냈어요. 섬과 뗏목 그림도 상상으로 만든 모형이에요. 실제로 잰 지형이 아니에요.</p>
-   <p>독도는 천연보호구역이라 섬의 돌, 풀, 동물은 가져가지 않아요. 놀이에서도 바다에 떠내려온 것만 건져요. <a href="https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=16%2C03360000%2C37&amp;pageNo=1_1_2_0" target="_blank" rel="noopener noreferrer">대한민국 국가유산청 · 독도 천연보호구역</a></p>
+   <p>독도는 천연보호구역이라 섬의 돌, 풀, 동물은 가져가지 않아요. 놀이에서도 바다에 떠내려온 것만 써요. <a href="https://www.heritage.go.kr/heri/cul/culSelectDetail.do?VdkVgwKey=16%2C03360000%2C37&amp;pageNo=1_1_2_0" target="_blank" rel="noopener noreferrer">대한민국 국가유산청 · 독도 천연보호구역</a></p>
    <p>기록은 이 기기에만 저장하고 어디로도 보내지 않아요.</p>
   </details>
  </section>
 
- <section class="v-panel" id="pick" hidden aria-labelledby="p-title">
-  <p class="v-eyebrow">BEFORE YOU GO</p>
-  <h2 id="p-title" tabindex="-1">무엇을 가지고 떠날까요?</h2>
-  <p class="v-lead">하나만 고를 수 있어요. 오래 버틸수록 더 열려요.</p>
-  <div class="v-list" id="p-list"></div>
-  <button type="button" class="v-plain" id="p-home">첫 화면</button>
+ <section class="v-tale" id="tale" hidden aria-label="시작하는 이야기">
+  <p id="tale-text"></p>
+  <div class="v-row"><button type="button" class="v-btn" id="tale-skip" hidden>건너뛰기</button><button type="button" class="v-btn lime" id="tale-next">다음</button></div>
  </section>
 
- <section class="v-play" id="play" hidden aria-label="뗏목 위">
+ <section class="v-play" id="play" hidden aria-label="섬에서">
   <div class="v-hud" id="hud">
-   <div class="v-top"><b class="v-day" id="h-day"></b><div class="v-hp" id="h-hp" role="img"></div><div class="v-hp v-raft" id="h-raft" role="img"></div><button type="button" class="v-x" id="leave" aria-label="잠깐 나가기. 도전은 그대로 저장돼요">✕</button></div>
-   <div class="v-bag" id="h-bag"></div>
-   <p class="v-sky" id="h-sky"></p>
+   <div class="v-top"><b class="v-day" id="h-day"></b><b class="v-storm" id="h-storm"></b><button type="button" class="v-x" id="leave" aria-label="잠깐 나가기. 도전은 그대로 저장돼요">✕</button></div>
+   <div class="v-have"><div class="v-meal" id="h-meal"></div><div class="v-parts" id="h-parts" role="img"></div></div>
   </div>
   <div class="v-box" id="panel"><p class="v-act" id="h-act"></p><div class="v-story" id="story" tabindex="-1"></div><div class="v-choices" id="choices"></div></div>
  </section>
 
  <section class="v-panel" id="ask" hidden aria-labelledby="a-q">
   <p class="v-eyebrow">📻 독도 라디오 퀴즈</p>
-  <p class="v-lead">듣기만 되는 라디오예요. 답을 알면 보급 부표가 있는 곳을 찾을 수 있어요.</p>
+  <p class="v-lead">듣기만 되는 라디오예요. 맞히면 오늘 하루 성공 확률이 20% 올라요.</p>
   <h2 id="a-q" tabindex="-1"></h2>
   <div class="v-list" id="a-list"></div>
   <div class="v-after" id="a-after" hidden><div role="status"><b id="a-mark"></b><p id="a-why"></p></div><small id="a-src"></small><div class="v-four" id="a-next"></div></div>
  </section>
 
+ <section class="v-panel" id="sos" hidden aria-labelledby="o-title">
+  <p class="v-eyebrow">🗼 등대로 구조 신호 보내기</p>
+  <h2 id="o-title" tabindex="-1">짧게 셋 · 길게 셋 · 짧게 셋</h2>
+  <div class="v-dots" id="o-dots" aria-hidden="true"></div>
+  <p class="v-lead" id="o-text" aria-live="polite"></p>
+  <div class="v-row"><button type="button" class="v-btn v-flash" id="o-short">짧게<b aria-hidden="true">●</b></button><button type="button" class="v-btn v-flash" id="o-long">길게<b aria-hidden="true">▬</b></button></div>
+  <button type="button" class="v-plain" id="o-back">돌아가기</button>
+ </section>
+
  <section class="v-panel" id="end" hidden aria-labelledby="e-title">
-  <p class="v-eyebrow">SURVIVAL LOG</p>
+  <p class="v-eyebrow">탈출 일지</p>
   <h2 id="e-title" tabindex="-1"></h2>
   <p class="v-stars" id="e-stars" role="img"></p>
   <p class="v-lead" id="e-text"></p>
   <ul class="v-goals" id="e-goals"></ul>
   <p class="v-now" id="e-next"></p>
-  <p class="v-note" id="e-more" hidden>다음 이야기는 준비하고 있어요. 그동안 별 셋에 도전해 보세요.</p>
+  <button type="button" class="v-btn" id="e-map" hidden></button>
   <button type="button" class="v-btn lime" id="again">다시 도전하기</button>
-  <button type="button" class="v-btn" id="change" hidden>준비물 바꾸기</button>
   <button type="button" class="v-plain" id="e-home">첫 화면</button>
  </section>
 
- <dialog class="v-sheet" id="sheet" aria-labelledby="s-title"><div class="v-sheethead"><h2 id="s-title">만들기</h2><button type="button" class="v-btn" id="s-close">닫기</button></div><div class="v-list" id="s-list"></div></dialog>
+ <dialog class="v-sheet v-atlas" id="atlas" aria-labelledby="m-title"><div class="v-sheethead"><h2 id="m-title">독도 코리아 월드 지도</h2><button type="button" class="v-btn" id="m-close">닫기</button></div><div class="v-map" id="m-box" role="img"></div><ol class="v-steps" id="m-steps" aria-label="등대 길"></ol><p class="v-lead" id="m-text"></p><a class="v-btn lime" id="m-go" href="./camp/" hidden>독도 코리아 월드로 가기</a><p class="v-note">모양을 본떠 만든 그림이에요. 실제로 잰 지도가 아니에요.</p></dialog>
+ <dialog class="v-sheet" id="sheet" aria-labelledby="s-title"><div class="v-sheethead"><h2 id="s-title">누구를 내보낼까요?</h2><button type="button" class="v-btn" id="s-close">닫기</button></div><div class="v-list" id="s-list"></div></dialog>
 </main>
 <noscript><p class="error">이 놀이를 하려면 JavaScript를 켜 주세요. <a href="./games.html">독도 코리아 어드벤처로 돌아가기</a></p></noscript>
 </body></html>
