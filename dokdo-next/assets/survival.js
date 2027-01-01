@@ -207,11 +207,18 @@ const MARKS=[['탕건봉', 36.8, 19.5, '', 47, 8], ['물골', 34.3, 41.5, '', 22
 function boot(){
  const $=id=>document.getElementById(id),cv=$('scene');if(!cv)return;const c=cv.getContext('2d');
  /* 움직이는 배경: 그림이 먼저 뜨고, 3D가 준비되면 바꾼다. 주소 끝에 ?3d=0 이면 그림만, ?3d=1 이면 느린 기기에서도 3D */
- const cv3=$('scene3d'),q3=new URLSearchParams(location.search).get('3d');let three=null,tried3=!cv3||q3==='0';
+ const cv3=$('scene3d'),q3=new URLSearchParams(location.search).get('3d');let three=null,tried3=!cv3||q3==='0',live3=false,tipAt=0,turned=false;
  if(cv3&&q3!=='0'){const add=(src,sri)=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;if(sri)e.integrity=sri;e.onload=ok;e.onerror=no;document.head.appendChild(e);});
   const go=()=>add('./assets/vendor/three-0.160.0.min.js','sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O').then(()=>add('./camp/world3d.js')).then(()=>add('./camp/flag.js')).then(()=>add('./camp/captain.js')).then(()=>add('./assets/survival3d.js')).then(()=>{three=window.DokdoSurvival3D.start(cv3,{base:'./camp/',force:q3==='1'});tried3=true;}).catch(()=>{three=null;tried3=true;});
   if(document.readyState==='complete')setTimeout(go,300);else addEventListener('load',()=>setTimeout(go,300),{once:true});}
- const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,mark=ms=>window.DokdoTapGuard&&window.DokdoTapGuard.mark(ms),newSeed=()=>(Math.random()*2**32)|0;
+ {const pts=new Map();let gap=0;const drop=e=>{if(!pts.delete(e.pointerId))return;gap=0;if(!pts.size&&three)three.hold(false);};
+  cv.addEventListener('pointerdown',e=>{if(!live3||!three)return;pts.set(e.pointerId,[e.clientX,e.clientY]);gap=0;try{cv.setPointerCapture(e.pointerId);}catch(x){}three.hold(true);});
+  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p||!live3||!three)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
+   if(pts.size===1){three.turn(-dx/Math.max(200,cv.clientWidth)*3.4,dy/Math.max(200,cv.clientHeight)*1.3);if(Math.abs(dx)+Math.abs(dy)>2)turned=true;}
+   else if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap>0&&d>0){three.zoom(gap/d);turned=true;}gap=d;}});
+  cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+  cv.addEventListener('wheel',e=>{if(!live3||!three)return;e.preventDefault();three.zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004));turned=true;},{passive:false});}
+ const coarse=matchMedia('(pointer: coarse)').matches,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,mark=ms=>window.DokdoTapGuard&&window.DokdoTapGuard.mark(ms),newSeed=()=>(Math.random()*2**32)|0;
  const read=()=>{try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null;}catch(e){return null;}};
  let raw=read(),begun=!!(raw&&raw.v===2),s=cleanSave(raw),view='title',vw=0,vh=0,raf=0,clock=0,storm=0,wetness=0,flash=0,tense=0,jolt=0,glow=0,bolt=0,boltAt=0,beam=0,data=null,pops=[],deck=null,give=new Set(),send=null,quick=1,soft=0;
  const keep=()=>{begun=true;try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}};
@@ -237,7 +244,8 @@ function boot(){
   const k=Math.max(vw/IW,vh/IH),title=view==='title'&&!side?vh*.3:0,mid=title||(play?Math.min((top+free)/2,free-135*k):vh*.5);
   /* 월드의 선착장을 움직이는 3D로 그린다. 켤 수 없으면 아래 그림으로 그린다. */
   const live=three&&three.ready&&three.frame({w:vw,h:vh,t,calm,clock,rough,wet:wetness,tense,jolt,beam,view,mid,far:Math.max(sea,view==='title'||view==='tale'?.3:0),lamp:g?g.lamp:0,parts:g?g.parts:['log','rope','sail'],home:['dad','mom','me','dog'].filter(id=>!g||(home(g,id)&&g.hp[id]>0)),down:g?['dad','mom','me','dog'].filter(id=>g.hp[id]===1):[]});
-  if(cv3.hidden===!!live)cv3.hidden=!live;
+  if(cv3.hidden===!!live){cv3.hidden=!live;live3=!!live;cv.style.touchAction=live?'none':'';cv.style.cursor=live?'grab':'';}
+  if(live&&play&&!tipAt)tipAt=t;
   if(live){c.clearRect(0,0,vw,vh);deck={top:mid-vh*.1,bottom:mid+vh*.08,free,hud:top,live:1};}else{
   c.fillStyle='#12202b';c.fillRect(0,0,vw,vh);c.save();
   let ox=Math.min(0,Math.max(vw-IW*k,vw/2-395*k)),oy=Math.min(0,Math.max((side||!play||quiet?vh:Math.min(vh,free+24))-IH*k,mid-1020*k));deck={top:oy+930*k,bottom:oy+1150*k,free,hud:top};
@@ -265,6 +273,7 @@ function boot(){
   const low=danger()&&!quiet,V=Math.max(tense,low?.55+(calm?0:.2*Math.sin(t*3.4)):0);if(V>.02){const q=c.createRadialGradient(vw/2,vh*.5,Math.min(vw,vh)*.28,vw/2,vh*.5,Math.max(vw,vh)*.72);q.addColorStop(0,'rgba(10,6,6,0)');q.addColorStop(1,'rgba('+(low?60:10)+',6,8,'+(.78*V).toFixed(3)+')');c.fillStyle=q;c.fillRect(0,0,vw,vh);}
   if(glow>0){const R=Math.max(vw,vh)*(1.3-glow*.7),q=c.createRadialGradient(vw/2,vh*.5,0,vw/2,vh*.5,R);q.addColorStop(0,'rgba(255,246,196,'+(.85*glow).toFixed(3)+')');q.addColorStop(1,'rgba(182,216,12,0)');c.fillStyle=q;c.fillRect(0,0,vw,vh);}
   if(flash>0){c.fillStyle='rgba(190,40,20,'+(flash*.34).toFixed(3)+')';c.fillRect(0,0,vw,vh);}
+  if(live&&!turned&&play&&tipAt&&t-tipAt<9){const tx=coarse?'👆 밀면 둘러보고, 두 손가락으로 벌리면 가까이 보여요':'🖱️ 끌면 둘러보고, 휠을 굴리면 가까이 보여요',al=Math.min(1,(t-tipAt)*2,(9-(t-tipAt))*1.2);c.font='700 14px Gmarket,sans-serif';c.textAlign='center';const tw=Math.min(vw-24,c.measureText(tx).width+28),ty=Math.max(top+26,mid-vh*.2);c.globalAlpha=al*.86;c.fillStyle='#232528';c.beginPath();c.roundRect?c.roundRect(vw/2-tw/2,ty-17,tw,32,16):c.rect(vw/2-tw/2,ty-17,tw,32);c.fill();c.globalAlpha=al;c.fillStyle='#fff';c.fillText(tx,vw/2,ty+5,tw-20);c.globalAlpha=1;}
   c.font='700 21px Gmarket,sans-serif';c.textAlign='center';for(const p of pops){c.globalAlpha=Math.min(1,p.t*1.5);const y=(side?vh*.34:mid-vh*.05)-(2.2-p.t)*22-p.i*29;c.lineWidth=5;c.strokeStyle='#232528';c.strokeText(p.text,vw/2,y);c.fillStyle=p.col;c.fillText(p.text,vw/2,y);c.globalAlpha=1;}
  }
  let last=0;function loop(n){raf=0;const dt=Math.min(.05,(n-last)/1000||0),g=s.run,w=want(),on=(view==='play'||view==='ask')&&g&&g.phase!=='end',bad=on&&g.phase!=='day',k=bad||forceSea?g?g.sky:'':'';last=n;
@@ -368,7 +377,7 @@ function boot(){
  $('sound').onclick=()=>{s.sound=!s.sound;if(begun)keep();sounds();if(s.sound){wake();SFX.good();}musAt=0;};
  addEventListener('storage',e=>{if(e.key===KEY)location.reload();});/* 다른 창에서 이어 하면 이 창도 그 기록을 따른다(실패를 되돌릴 수 없게) */
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ac)ac.suspend().catch(()=>{});return;}if(ac)ac.resume().catch(()=>{});go();});window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
- clock=1.35;title();go();api.test={three:()=>({tried:tried3,on:!!three,ready:!!(three&&three.ready),dead:!!(three&&three.dead),err:three?three.error:'',px:three&&three.ready?three.pixel():null}),get save(){return s;},set save(v){s=v;keep();title();},scene,settle(){clock=want();},deck:()=>deck,skip(){if(quiet)quiet();},quiet:()=>!!quiet,rolling:()=>rolling,fast(v){quick=v;},feel:()=>({storm,wetness,tense,sea}),music:()=>mus?{notes:mus.count(),state:ac.state}:null};
+ clock=1.35;title();go();api.test={three:()=>({orbit:three&&three.orbit?three.orbit():null,tried:tried3,on:!!three,ready:!!(three&&three.ready),dead:!!(three&&three.dead),err:three?three.error:'',px:three&&three.ready?three.pixel():null}),get save(){return s;},set save(v){s=v;keep();title();},scene,settle(){clock=want();},deck:()=>deck,skip(){if(quiet)quiet();},quiet:()=>!!quiet,rolling:()=>rolling,fast(v){quick=v;},feel:()=>({storm,wetness,tense,sea}),music:()=>mus?{notes:mus.count(),state:ac.state}:null};
 }
 const api={KEY,LAST,HP,NEED,START,WHO,IDS,PARTS,PLACES,MAPS,MARKS,ROUTE,SKY,EVENTS,FOLLOW,fresh,start,spend,canSend,trip,odds,canPick,choose,say,dawn,canGo,goOdds,launch,radioCall,starsOf,STEPS,SOS,canLamp,canSpring,canPlace,loseOf,lampOdds,canSOS,rescue,close,cleanSave,homes,lying,count,pickQuestion,makeMusic,TUNE,TUNE_LEN,INTRO,boot};
 return api;
