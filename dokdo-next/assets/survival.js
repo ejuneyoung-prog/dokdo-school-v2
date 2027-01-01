@@ -28,17 +28,17 @@ const ASKS=['첫날이에요. 무엇부터 건질까요?','물살이 빨라요. 
 const EVENTS={
  fog:{icon:'🌫️',q:[920102],text:'아침부터 안개가 짙어요. 어디선가 뱃고동 소리가 들려요.',a:{t:'냄비를 두드려 알린다',ok:70,win:{next:'boat'},say:'내일 좋은 일이 있을지도',y:'뿌우! 뱃고동이 한 번 대답하고 멀어졌어요. 내일도 귀 기울여 봐요.',lose:{hp:-1},n:'팔만 아프고 소리는 멀어졌어요.'},b:{t:'안개가 걷히길 기다린다',ok:100,win:{hp:1},y:'푹 쉬었더니 기운이 나요.'}},
  ship:{icon:'🚢',q:[920221],text:'수평선에 배가 지나가요! 너무 멀어서 우리를 못 볼 것 같아요.',a:{t:'배가 지나간 쪽으로 간다',ok:60,win:{part:1,food:1},y:'배가 지나간 자리에 상자가 떠 있어요!',lose:{raft:-1},n:'배가 만든 물결에 뗏목이 쿵쿵 흔들렸어요.'},b:{t:'가까운 나무를 건진다',ok:90,win:{wood:2},y:'물결을 타고 온 나무를 건졌어요.',lose:{},n:'나무가 물살에 쓸려 갔어요.'}},
- leak:{icon:'🛟',text:'쩍! 통나무 사이가 벌어졌어요.',a:{t:'밧줄로 꽉 묶는다',need:{rope:1},ok:90,win:{},y:'단단히 묶었어요!',lose:{raft:-1},n:'밧줄이 미끄러져 조금 벌어졌어요.'},b:{t:'두 발로 버티며 누른다',ok:50,win:{},y:'겨우 맞물렸어요. 휴!',lose:{raft:-2},n:'통나무 하나가 떨어져 나갔어요.'}},
+ leak:{icon:'🛟',text:'쩍! 통나무 사이가 벌어졌어요.',a:{t:'밧줄로 꽉 묶는다',need:{rope:1},ok:90,win:{},say:'뗏목을 지켜요',y:'단단히 묶었어요!',lose:{raft:-1},n:'밧줄이 미끄러져 조금 벌어졌어요.'},b:{t:'틈에 낀 반짝이는 것부터 꺼낸다',ok:60,win:{part:1},y:'부품이었어요! 통나무는 저절로 맞물렸어요. 휴!',lose:{raft:-2},n:'꺼내는 사이 통나무 하나가 떨어져 나갔어요.'}},
  gull:{icon:'🐦',q:[920061],text:'지친 바닷새가 돛대에 내려앉았어요. 꾸벅꾸벅 졸고 있어요.',a:{t:'조용히 쉬게 둔다',ok:100,win:{next:'birdback'},say:'내일 좋은 일이 있을지도',y:'새가 한참 자고 날아올랐어요. 또 만날 수 있을까요?'},b:{t:'돛을 돌려 빠른 물길을 탄다',ok:70,win:{part:1},y:'새는 놀라 날아갔지만 부품을 건졌어요.',lose:{},n:'새도 날아가고 아무것도 못 건졌어요.'}},
- crate:{icon:'📦',text:'커다란 상자가 둥둥 떠 있어요. 꽤 무거워 보여요.',a:{t:'장대로 끌어당긴다',ok:60,win:{part:1,food:1},y:'상자 안에 기계 부품이 들어 있어요!',lose:{raft:-1},n:'상자가 뗏목을 쿵 들이받았어요.'},b:{t:'밧줄을 걸어 당긴다',need:{rope:1},ok:80,win:{part:1,food:1},y:'밧줄이 딱 걸렸어요. 부품이 나왔어요!',lose:{},n:'밧줄이 풀려 상자가 떠내려갔어요.'}},
+ crate:{icon:'📦',text:'커다란 상자가 둥둥 떠 있어요. 꽤 무거워 보여요.',a:{t:'장대로 끌어당긴다',ok:60,win:{part:1,food:1},y:'상자 안에 기계 부품이 들어 있어요!',lose:{raft:-1},n:'상자가 뗏목을 쿵 들이받았어요.'},b:{t:'상자를 뜯어 나무로 쓴다',ok:90,win:{wood:3},y:'튼튼한 판자가 세 장! 지붕도 뗏목도 고칠 수 있어요.',lose:{},n:'너무 단단해서 그냥 떠나보냈어요.'}},
  dolphin:{icon:'🐬',q:[920089],text:'돌고래 떼가 멀리서 지나가요. 가까이 가면 놀랄 거예요.',a:{t:'멀리서 조용히 지켜본다',ok:70,win:{water:2,food:1},y:'돌고래가 지나간 뒤 보급 부표가 보였어요!',lose:{raft:-1},n:'물결이 일어 통나무가 삐걱거려요.'},b:{t:'돛 그늘에서 쉰다',ok:100,win:{hp:2},y:'찰싹찰싹 헤엄 소리를 들으며 푹 쉬었어요.'}},
  sun:{icon:'☀️',q:[920058],text:'햇볕이 쨍쨍해요. 목이 바짝바짝 말라요.',a:{t:'나무로 그늘을 만든다',need:{wood:1},ok:90,win:{hp:2},y:'그늘에서 쉬니 살 것 같아요.',lose:{water:-1},n:'그늘이 자꾸 쓰러져 물을 더 마셨어요.'},b:{t:'모자를 쓰고 부품을 찾는다',ok:60,win:{part:1},y:'물 위에서 반짝! 장대로 부품을 건졌어요.',lose:{water:-2},n:'땀만 뻘뻘. 물을 많이 마셨어요.'}},
- current:{icon:'🌀',q:[920029],text:'물길이 둘로 갈라져요. 왼쪽은 빠르고 오른쪽은 잔잔해요.',a:{t:'빠른 물길로 간다',ok:60,win:{part:1,wood:1},y:'씽! 떠내려온 부품을 제일 먼저 건졌어요.',lose:{raft:-2},n:'바위에 쿵! 뗏목이 많이 상했어요.'},b:{t:'잔잔한 물길로 간다',ok:90,win:{wood:1,rope:1},y:'천천히 가며 재료를 모았어요.',lose:{},n:'너무 잔잔해서 아무것도 없었어요.'}},
+ current:{icon:'🌀',q:[920029],text:'물길이 둘로 갈라져요. 왼쪽은 빠르고 오른쪽은 잔잔해요.',a:{t:'빠른 물길로 간다',ok:60,win:{part:1},y:'씽! 떠내려온 부품을 제일 먼저 건졌어요.',lose:{raft:-2},n:'바위에 쿵! 뗏목이 많이 상했어요.'},b:{t:'잔잔한 물길로 간다',ok:90,win:{wood:1,rope:1},y:'천천히 가며 재료를 모았어요.',lose:{},n:'너무 잔잔해서 아무것도 없었어요.'}},
  bottle:{icon:'🍾',text:'유리병이 통통 부딪혀요. 안에 쪽지가 보여요.',a:{t:'장대로 건져 쪽지를 읽는다',ok:80,win:{next:'map'},say:'내일 좋은 일이 있을지도',y:'“빨간 부표 옆에 상자를 띄워 두었다.” 내일 찾아가 봐요!',lose:{},n:'글씨가 물에 번져 읽을 수 없어요.'},b:{t:'병은 두고 내 물통을 살핀다',ok:100,win:{water:1},y:'빗물이 조금 더 모여 있었어요.'}},
  wet:{icon:'🧺',text:'밤새 물이 튀어 식량 바구니가 젖었어요.',a:{t:'햇볕에 널어 말린다',ok:70,win:{food:1},y:'바싹 말랐어요. 바닥에 있던 것까지 찾았어요!',lose:{food:-2},n:'물결이 식량을 쓸어 갔어요.'},b:{t:'젖지 않은 것부터 먹는다',need:{food:1},ok:100,win:{hp:2},y:'배가 부르니 힘이 나요.'}},
- boat:{icon:'📯',q:[920102],text:'어제 대답하던 뱃고동이 다시 울려요. 안개가 짙어 배는 보이지 않아요.',a:{t:'등불을 흔든다',ok:80,win:{food:2,water:2,part:1},y:'배는 길을 못 찾았지만, 우리 쪽으로 보급 부표를 띄워 보냈어요!',lose:{},n:'안개가 등불을 삼켰어요. 뱃고동이 멀어져요.'},b:{t:'안개가 걷히길 기다린다',ok:100,win:{hp:1},y:'배는 지나갔지만 푹 쉬었어요.'}},
+ boat:{icon:'📯',q:[920102],text:'어제 대답하던 뱃고동이 다시 울려요. 안개가 짙어 배는 보이지 않아요.',a:{t:'등불을 흔든다',ok:80,win:{food:2,water:2},y:'배는 길을 못 찾았지만, 우리 쪽으로 보급 부표를 띄워 보냈어요!',lose:{},n:'안개가 등불을 삼켰어요. 뱃고동이 멀어져요.'},b:{t:'뱃고동 소리를 따라간다',ok:70,win:{part:1},y:'배는 놓쳤지만, 배가 지나간 자리에 부품이 떠 있었어요!',lose:{raft:-1},n:'안개 속에서 바위를 스쳤어요.'}},
  birdback:{icon:'🕊️',q:[920061],text:'어제 쉬어 간 바닷새가 돌아와 머리 위를 빙빙 돌아요.',a:{t:'새가 나는 쪽으로 간다',ok:90,win:{part:1,food:1},y:'새가 맴돌던 곳에 보급 상자가 있었어요!',lose:{},n:'새가 너무 높이 날아 놓쳤어요.'},b:{t:'손을 흔들고 쉰다',ok:100,win:{hp:2},y:'새도 나도 오늘은 편안해요.'}},
- map:{icon:'🗺️',text:'쪽지에 적힌 빨간 부표가 보여요! 그런데 물결이 세요.',a:{t:'부표 쪽으로 노를 젓는다',ok:70,win:{part:2},y:'찾았다! 상자 안에 부품이 들어 있어요.',lose:{raft:-1},n:'물결에 밀려 뗏목이 긁혔어요.'},b:{t:'떠내려오길 기다린다',ok:60,win:{part:1},y:'기다리니 부품 하나가 떠내려왔어요.',lose:{},n:'오늘은 아무것도 오지 않아요.'}}
+ map:{icon:'🗺️',text:'쪽지에 적힌 빨간 부표가 보여요! 그런데 물결이 세요.',a:{t:'부표에 묶인 상자를 연다',ok:70,win:{part:2},y:'찾았다! 상자 안에 부품이 들어 있어요.',lose:{raft:-1},n:'물결에 밀려 뗏목이 긁혔어요.'},b:{t:'부표에 걸린 도시락과 물통을 건진다',ok:90,win:{food:1,water:2},y:'장대 끝에 쏙! 배부터 채울 수 있게 됐어요.',lose:{},n:'물결이 먼저 채 갔어요.'}}
 };
 const FOLLOW=['boat','birdback','map'];
 const THREATS={
@@ -65,11 +65,11 @@ const PERKS={
 };
 /* 두 번째로 생기는 밤의 일. a·b 가운데 고른다. need는 a에 드는 재료 */
 const NIGHTS=[
- {id:'jug',text:'물통이 데굴데굴 굴러가요!',a:'줄을 잡고 물통을 붙든다',b:'그냥 둔다',ok:60,lb:'물 −2'},
- {id:'light',text:'멀리 배 불빛이 보여요. 등을 흔들어 볼까요?',a:'밤새 흔든다',b:'잠을 잔다',ok:60,la:'내일 할 일 −1'},
- {id:'wood',text:'어둠 속에서 나무 부딪히는 소리가 나요.',a:'긴 장대로 끌어온다',b:'아침까지 기다린다',ok:70,okb:40},
- {id:'leak',text:'통나무를 묶은 밧줄이 느슨해졌어요.',a:'밧줄 1로 다시 묶는다',b:'손으로 꼭 붙잡는다',need:{rope:1},lb:'뗏목 −1'},
- {id:'stars',text:'구름이 걷히고 별이 쏟아져요.',a:'별을 보며 푹 쉰다',b:'별빛에 도구를 손본다'}
+ {id:'jug',text:'물통이 데굴데굴 굴러가요!',a:'줄을 잡고 물통을 붙든다',b:'그냥 둔다',ok:60,la:'물을 지켜요',lb:'물 −2'},
+ {id:'light',text:'멀리 배 불빛이 보여요. 등을 흔들어 볼까요?',a:'밤새 흔든다',b:'잠을 잔다',ok:60,la:'🍙 식량 +2 💧 물 +2 · 내일 할 일 −1',lb:'❤️ 체력 +1'},
+ {id:'wood',text:'어둠 속에서 나무 부딪히는 소리가 나요.',a:'긴 장대로 끌어온다',b:'이불을 덮고 잔다',ok:70,la:'🪵 나무 +2',lb:'❤️ 체력 +1'},
+ {id:'leak',text:'통나무를 묶은 밧줄이 느슨해졌어요.',a:'밧줄 1로 다시 묶는다',b:'손으로 꼭 붙잡는다',need:{rope:1},la:'뗏목을 지켜요',lb:'뗏목 −1'},
+ {id:'stars',text:'구름이 걷히고 별이 쏟아져요.',a:'별을 보며 푹 쉰다',b:'별빛에 도구를 손본다',la:'❤️ 체력 +2',lb:'🪵 나무 +1 🪢 밧줄 +1'}
 ];
 
 const next32=a=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return[a,((t^t>>>14)>>>0)/4294967296];};
@@ -103,7 +103,13 @@ const driftOdds=(g,id)=>fade(g,DRIFT[id].ok),eventOdds=(g,c)=>fade(g,EVENTS[g.ev
 function nightOdds(g,c){if(g.step==='scene'){const e=NIGHTS.find(x=>x.id===g.scene);return c==='a'?e.ok||100:e.okb||100;}return g.threat==='calm'?100:fade(g,guard(g)?90:c==='b'?70:NAKED);}
 const NAKED=50;
 const roll=(g,p)=>rnd(g)*100<p;
-function deal(g){const ids=Object.keys(DRIFT).filter(k=>!(DRIFT[k].gain.part&&(g.made.radio||g.bag.part>=PARTS))),out=[];/* 부품이 뒤처지면 하나는 꼭 떠내려온다 */if(!g.made.radio&&g.bag.part<Math.min(PARTS,g.day-1))out.push('part');while(out.length<SHOW){const left=ids.filter(k=>!out.includes(k));let x=rnd(g)*left.reduce((a,k)=>a+DRIFT[k].w,0);out.push(left.find(k=>(x-=DRIFT[k].w)<0)||left[left.length-1]);}g.drift=out;}
+const KIND={plank:'mat',logs:'mat',rope:'rope',net:'rope',jug:'eat',buoy:'eat',buoy2:'eat',part:'part',part2:'part',blur:'part'};
+function deal(g){
+ const ids=Object.keys(DRIFT).filter(k=>!(DRIFT[k].gain.part&&(g.made.radio||g.bag.part>=PARTS))),out=[],draw=list=>{let x=rnd(g)*list.reduce((a,k)=>a+DRIFT[k].w,0);return list.find(k=>(x-=DRIFT[k].w)<0)||list[list.length-1];};
+ if(g.bag.food<1||g.bag.water<1)out.push(draw(ids.filter(k=>KIND[k]==='eat'&&(g.bag.food>0||DRIFT[k].gain.food))));/* 굶고 있으면 먹을 것이 하나는 온다 */
+ if(!g.made.radio&&g.bag.part<Math.min(PARTS,g.day-1))out.push('part');/* 부품이 뒤처지면 하나는 꼭 떠내려온다 */
+ while(out.length<SHOW)out.push(draw(ids.filter(k=>!out.some(o=>KIND[o]===KIND[k]))));g.drift=out;
+}
 const add=(g,o)=>{for(const k in o)g.bag[k]=Math.max(0,Math.min(99,g.bag[k]+o[k]));};
 /* 첫 이틀에는 쓰러지지 않는다. 배우는 시간이다 */
 const floor=g=>g.day<=2?1:0;
@@ -158,7 +164,7 @@ function night(s,c){
  }else{
   if(g.scene==='jug'){if(c==='a'){if(win)text='꽉 잡았어요! 물을 지켰어요.';else{hp=heal(g,-1);k='bad';text='물은 지켰지만 무릎을 찧었어요.';}}else{gain={water:-Math.min(2,g.bag.water)};k='bad';text='물이 쏟아졌어요.';}}
   else if(g.scene==='light'){if(c==='a'){g.tired=1;if(win){gain={food:2,water:2};text='배는 오지 못했지만 보급 부표가 물결을 타고 왔어요!';}else{k='none';text='불빛은 그대로 멀어졌어요. 팔만 아파요.';}}else{hp=heal(g,1);k='rest';text='잠이 보약이에요. 조금 나아졌어요.';}}
-  else if(g.scene==='wood'){if(c==='a'){if(win){gain={wood:2};text='나무를 건졌어요!';}else{raft=mend(g,-1);k='bad';text='나무가 뗏목을 쿵 쳤어요.';}}else if(win){gain={wood:1};text='아침까지 나무 하나가 남아 있었어요.';}else{k='none';text='아침이 되니 떠내려가고 없어요.';}}
+  else if(g.scene==='wood'){if(c==='a'){if(win){gain={wood:2};text='나무를 건졌어요!';}else{raft=mend(g,-1);k='bad';text='나무가 뗏목을 쿵 쳤어요.';}}else{hp=heal(g,1);k='rest';text='소리를 자장가 삼아 푹 잤어요.';}}
   else if(g.scene==='leak'){if(c==='a'){gain={rope:-1};text='단단히 묶었어요. 이제 안심이에요.';}else{raft=mend(g,-1);k='bad';text='손이 미끄러져 통나무가 벌어졌어요.';}}
   else if(c==='a'){hp=heal(g,2);k='rest';text='별을 세다가 잠들었어요. 몸이 가벼워요.';}else{gain={rope:1,wood:1};text='낡은 매듭을 풀어 재료를 건졌어요.';}
   add(g,gain);g.step='dawn';
@@ -317,7 +323,7 @@ function boot(){
    if(!T.by)box.append(act('lime','푹 잔다','❤️ 체력 +2',null,'',()=>pickNight('a')));
    else if(by)box.append(act('lime',CRAFT[by].icon+' '+CRAFT[by].name+'을 믿고 잔다','',nightOdds(g,'a'),lose,()=>pickNight('a')));
    else{if(canNight(g,'b'))box.append(act('',T.use+' · '+ITEMS[T.cost][1]+' −2','',nightOdds(g,'b'),lose,()=>pickNight('b')));box.append(act('',canNight(g,'b')?'재료를 쓰지 않고 버틴다':'꼭 붙잡고 버틴다','',nightOdds(g,'a'),lose,()=>pickNight('a')));}}
-  else if(g.step==='scene'){const e=NIGHTS.find(x=>x.id===g.scene);$('h-act').textContent=g.day+'일째 밤';lines.push(el('p','v-ask',e.text));for(const k of['a','b']){const p=nightOdds(g,k),b=act('',e[k]+(k==='a'&&e.la?' · '+e.la:''),k==='b'&&e.lb?e.lb:'',p<100?p:null,e.id==='jug'&&k==='a'?'체력 −1':e.id==='wood'&&k==='a'?'뗏목 −1':'',()=>pickNight(k));b.disabled=!canNight(g,k);box.append(b);}}
+  else if(g.step==='scene'){const e=NIGHTS.find(x=>x.id===g.scene);$('h-act').textContent=g.day+'일째 밤';lines.push(el('p','v-ask',e.text));for(const k of['a','b']){const p=nightOdds(g,k),b=act('',e[k],(k==='a'?e.la:e.lb)||'',p<100?p:null,e.id==='jug'&&k==='a'?'체력 −1':e.id==='wood'&&k==='a'?'뗏목 −1':'',()=>pickNight(k));b.disabled=!canNight(g,k);box.append(b);}}
   else morning('','');/* 저장했다가 새벽에 돌아온 경우 */
   st.replaceChildren(...lines);st.scrollTop=0;say(lines.map(x=>x.textContent).join(' '));mark(330);size();
  }
@@ -358,6 +364,6 @@ function boot(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ac)ac.suspend().catch(()=>{});return;}if(ac)ac.resume().catch(()=>{});go();});window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
  clock=.55;title();go();api.test={get save(){return s;},set save(v){s=v;keep();title();},forward,scene,settle(){clock=want();},deck:()=>deck,far(v){forceFar=v;if(v!==null)far=v;},skip(){if(quiet)quiet();},quiet:()=>!!quiet,music:()=>mus?{notes:mus.count(),state:ac.state}:null};
 }
-const api={KEY,DAYS,ACTS,PARTS,ITEMS,DRIFT,SHOW,THREATS,CRAFT,PERKS,NIGHTS,fresh,open,maxHp,start,grab,EVENTS,FOLLOW,ASKS,RAFT,choose,canEvent,driftOdds,eventOdds,nightOdds,canMake,make,rest,radioCall,sleep,guard,canNight,night,dawn,starsOf,close,cleanSave,pickQuestion,makeMusic,TUNE,TUNE_LEN,boot};
+const api={KEY,DAYS,ACTS,PARTS,ITEMS,DRIFT,SHOW,THREATS,CRAFT,PERKS,NIGHTS,fresh,open,maxHp,start,grab,KIND,EVENTS,FOLLOW,ASKS,RAFT,choose,canEvent,driftOdds,eventOdds,nightOdds,canMake,make,rest,radioCall,sleep,guard,canNight,night,dawn,starsOf,close,cleanSave,pickQuestion,makeMusic,TUNE,TUNE_LEN,boot};
 return api;
 });

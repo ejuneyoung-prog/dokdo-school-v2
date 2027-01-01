@@ -21,7 +21,7 @@ M={e['name']:e for e in head['meshes']};iv,ic,it=load(M['island']);isl=mesh('isl
 Q=isl.data.materials[0].node_tree;ou=Q.nodes['Material Output'];cd=Q.nodes.new('ShaderNodeCameraData');mr=Q.nodes.new('ShaderNodeMapRange');mr.interpolation_type='SMOOTHSTEP';mr.inputs['From Min'].default_value=130;mr.inputs['From Max'].default_value=1100;mr.inputs['To Max'].default_value={'day':.55,'dusk':.72,'night':.5}[mode];em=Q.nodes.new('ShaderNodeEmission');em.inputs[0].default_value={'day':(.45,.6,.75,1),'dusk':(.62,.26,.2,1),'night':(.018,.034,.07,1)}[mode];mx=Q.nodes.new('ShaderNodeMixShader')
 Q.links.new(cd.outputs['View Distance'],mr.inputs[0]);Q.links.new(mr.outputs[0],mx.inputs[0]);Q.links.new(Q.nodes['Principled BSDF'].outputs[0],mx.inputs[1]);Q.links.new(em.outputs[0],mx.inputs[2]);Q.links.new(mx.outputs[0],ou.inputs[0])
 sh=iv[(iv[:,2]>0)];cen=np.array([(sh[:,0].min()+sh[:,0].max())/2,(sh[:,1].min()+sh[:,1].max())/2]);d=np.array([math.cos(math.radians(az)),math.sin(math.radians(az))])
-R=(sh[:,:2]-cen)@d;raft=cen+d*(R.max()+150);side=np.array([-d[1],d[0]])
+R=(sh[:,:2]-cen)@d;raft=cen+d*(R.max()+float(os.environ.get('RAFT_OUT','150')))+np.array([-d[1],d[0]])*float(os.environ.get('RAFT_SIDE','0'));side=np.array([-d[1],d[0]])
 E=bpy.data.objects.new('raft',None);S.collection.objects.link(E)
 for k in('raft_hull','raft_sail'):o=mesh(k,*load(M[k]));o.parent=E
 E.location=(*raft,.5);E.rotation_euler=(.03,-.02,math.radians(az)-.55)

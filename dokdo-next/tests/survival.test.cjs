@@ -34,6 +34,11 @@ test('a day brings an event, unseen ones come first, and some choices come back 
  for(const id in E.EVENTS)for(const c of['a','b']){const n=E.EVENTS[id][c].win.next;if(n)a.ok(E.FOLLOW.includes(n));}
  a.equal(new Set(E.ASKS).size,5);for(const x of E.ASKS)a.ok(x.length<=30);
 });
+test('the two choices always give different kinds of things, and hunger always meets food',()=>{
+ const kind=o=>o.win.next?'later':o.win.part?'part':o.win.food||o.win.water?'eat':o.win.hp?'rest':o.win.wood||o.win.rope?'mat':'guard';
+ for(const id in E.EVENTS)a.notEqual(kind(E.EVENTS[id].a),kind(E.EVENTS[id].b),id);for(const e of E.NIGHTS)a.ok(e.la&&e.lb&&e.la!==e.lb,e.id);
+ for(let i=0;i<400;i++){const s=run(i),g=s.run;for(const day of[1,3,5]){g.day=day;if(i%2)Object.assign(g.bag,{food:0,water:i%3?0:2});g.acts=2;g.phase='day';E.rest(s);a.notEqual(E.KIND[g.drift[0]],E.KIND[g.drift[1]]);if(g.bag.food<1)a.ok(g.drift.some(k=>E.DRIFT[k].gain.food));}}
+});
 test('parts never overflow, and the words never promise a part that did not come',()=>{
  for(const id in E.EVENTS)for(const c of['a','b'])if(E.EVENTS[id][c].win.part)for(let i=0;i<60;i++){const s=run(i),g=s.run;g.ev=id;Object.assign(g.bag,{part:E.PARTS,rope:3});const o=E.choose(s,c);a.equal(g.bag.part,E.PARTS);if(o.k==='good')a.match(o.text,/부품 대신/);}
 });
