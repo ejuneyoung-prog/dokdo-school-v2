@@ -64,6 +64,7 @@ jobs:
       - run: python tests/rhythm-browser.py ${{ matrix.engine }}
       - run: python tests/typing-browser.py ${{ matrix.engine }}
       - run: python tests/jaridom-browser.py ${{ matrix.engine }}
+      - run: python tests/fishing-browser.py ${{ matrix.engine }}
       - run: python tests/joystick-browser.py ${{ matrix.engine }}
       - run: python tests/room-browser.py ${{ matrix.engine }}
       - run: python tests/night-browser.py ${{ matrix.engine }}

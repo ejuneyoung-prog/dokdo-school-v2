@@ -188,6 +188,29 @@ function boot(){
  const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});};
  const noise=()=>{if(!noise.b){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise.b=b;}const s=ac.createBufferSource();s.buffer=noise.b;return s;};
  function breeze(on){if(!ac)return;if(on&&save.sound&&!wind){const s=noise(),f=ac.createBiquadFilter(),v=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();s.loop=true;f.type='bandpass';f.frequency.value=330;f.Q.value=.8;v.gain.value=.05;l.frequency.value=.13;lg.gain.value=170;l.connect(lg).connect(f.frequency);s.connect(f).connect(v).connect(ac.destination);s.start();l.start();wind={s,l};}else if((!on||!save.sound)&&wind){wind.s.stop();wind.l.stop();wind=null;}}
+ /* 스산한 배경음: 어긋난 낮은 음, 드문드문 울리는 오르골, 멀리서 미끄러지는 가는 소리. 받아 오는 파일은 없고 가락도 새로 지었다.
+    갑자기 커지는 소리는 넣지 않는다. 밤이 깊고 등불이 적을수록 조금 짙어진다. 약하게 하기를 고르면 절반만 낸다. */
+ const TUNE=[[659.26,0],[622.25,2.6],[523.25,5.4],[493.88,9],[440,11.6],[415.3,15.2],[493.88,18.4],[329.63,22.2]],BAR=28;let mus=null;
+ function music(){
+  const G=v=>{const x=ac.createGain();x.gain.value=v;return x;},O=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start();return o;};
+  const out=G(0),low=ac.createBiquadFilter(),pad=G(.5),box=G(.5),echo=ac.createDelay(2),back=G(.5),wet=G(.55);low.type='lowpass';low.frequency.value=300;
+  pad.connect(low).connect(out);for(const[f,v,k]of[[55,.3,'sine'],[82.41,.16,'triangle'],[82.9,.15,'triangle'],[116.54,.05,'sine'],[110.6,.08,'triangle']]){const x=G(v);O(k,f).connect(x).connect(pad);}
+  const sway=G(.16);O('sine',.06).connect(sway).connect(pad.gain);echo.delayTime.value=.93;box.connect(out);box.connect(echo);echo.connect(back).connect(echo);echo.connect(wet).connect(out);out.connect(ac.destination);
+  const t0=ac.currentTime+1.5;let i=0;
+  const bell=(f,at)=>{for(const[m,v]of[[1,.085],[2.76,.018],[5.4,.006]]){const o=ac.createOscillator(),x=ac.createGain();o.frequency.value=f*m;x.gain.setValueAtTime(.0001,at);x.gain.linearRampToValueAtTime(v,at+.02);x.gain.exponentialRampToValueAtTime(.0001,at+3.2/m**.5);o.connect(x).connect(box);o.start(at);o.stop(at+3.3);}};
+  const wail=(a,b,at)=>{const o=ac.createOscillator(),x=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5;lg.gain.value=6;l.connect(lg).connect(o.frequency);o.frequency.setValueAtTime(a,at);o.frequency.exponentialRampToValueAtTime(b,at+4);x.gain.setValueAtTime(.0001,at);x.gain.linearRampToValueAtTime(.05,at+2);x.gain.exponentialRampToValueAtTime(.0001,at+5.4);o.connect(x).connect(box);for(const n of[o,l]){n.start(at);n.stop(at+5.5);}};
+  const thump=at=>{for(const d of[0,.32]){const o=ac.createOscillator(),x=ac.createGain();o.frequency.setValueAtTime(62,at+d);o.frequency.exponentialRampToValueAtTime(38,at+d+.2);x.gain.setValueAtTime(.0001,at+d);x.gain.linearRampToValueAtTime(d?.1:.15,at+d+.02);x.gain.exponentialRampToValueAtTime(.0001,at+d+.28);o.connect(x).connect(out);o.start(at+d);o.stop(at+d+.3);}};
+  return{out,get notes(){return i;},tick(deep){for(;;){const at=t0+Math.floor(i/8)*BAR+TUNE[i%8][1];if(at>ac.currentTime+2)return;if(at>=ac.currentTime){bell(TUNE[i%8][0]*(Math.floor(i/8)%3===2?.5:1),at);if(i%8===3)wail(698.46,466.16,at+1.2);if(i%8===7)wail(392,554.37,at+1);if(deep>.5)thump(at+1.4);}i++;}},
+   set(on,deep){const at=ac.currentTime;out.gain.setTargetAtTime(on?(save.soft?.32:.62)*(.8+.3*deep):0,at,on?1.5:.15);low.frequency.setTargetAtTime(300+160*deep,at,2);}};
+ }
+ const depth=()=>!g?0:Math.min(1,(g.night/7)*.35+(g.i||0)/Math.max(1,g.steps.length)*.4+(g.lamp<=1?.35:0));
+ function haunt(){const on=!!(save.sound&&g&&!g.end&&!document.hidden);if(!ac)return;if(!mus&&on)mus=music();if(!mus)return;if(on)mus.tick(depth());mus.set(on,depth());}
+ setInterval(haunt,700);
+ /* 손님 목소리: assets/night/voice/<이름>.mp3 를 낮고 울리게 바꿔 낸다. VOICED에 적힌 손님만 받아 온다. 진짜와 그림자에 같은 소리를 써서 답이 새지 않는다. */
+ const VOICED=[],clips={};let talking=null;
+ const hush=()=>{if(talking){try{talking.stop();}catch(e){}talking=null;}};
+ function speak(id){if(!VOICED.includes(id)||!ac||!save.sound)return;hush();const go=b=>{if(!save.sound||!g)return;const s=ac.createBufferSource(),lp=ac.createBiquadFilter(),v=ac.createGain(),d=ac.createDelay(1),f=ac.createGain(),w=ac.createGain();s.buffer=b;s.playbackRate.value=.84;lp.type='lowpass';lp.frequency.value=2100;v.gain.value=save.soft?.5:.9;d.delayTime.value=.19;f.gain.value=.36;w.gain.value=.4;s.connect(lp).connect(v).connect(ac.destination);v.connect(d);d.connect(f).connect(d);d.connect(w).connect(ac.destination);s.start();talking=s;};
+  if(clips[id]){go(clips[id]);return;}fetch('./assets/night/voice/'+id+'.mp3').then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(b=>{clips[id]=b;go(b);}).catch(()=>{});}
  const tone=(f,d,v,type,to,at)=>{if(!ac||!save.sound)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+(at||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(v,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d+.02);};
  const knock=low=>{const f=low?85:130;for(let i=0;i<3;i++){tone(f,.13,save.soft?.09:.2,'triangle',f*.55,i*.36);}};
  const hiss=()=>{if(!ac||!save.sound)return;const s=noise(),v=ac.createGain();v.gain.value=save.soft?.02:.045;s.connect(v).connect(ac.destination);s.start();s.stop(ac.currentTime+.7);};
@@ -265,7 +288,7 @@ function boot(){
  function scene(){
   const s=now(g);openTo=0;beamOff=s.id==='beam'?1:0;$('clock').textContent=s.at;$('facts').hidden=true;lamps();$('said').replaceChildren();buttons([]);$('story').focus({preventScroll:true});
   if(s.type==='event'){const e=EVENTS.find(x=>x.id===s.id);if(e.id==='radio')hiss();type(e.text,()=>buttons([[e.a,'',()=>act('a')],[e.b,'',()=>act('b')]]));return;}
-  knockT=9;knock(s.type==='last');
+  knockT=9;knock(s.type==='last');if(s.type==='knock'||s.type==='last')setTimeout(()=>{if(g&&now(g)===s&&!s.done)speak(s.type==='last'?'gangchi':s.id);},1300);
   if(s.type==='gate'){const pal=s.claims.find(x=>x.known);type('새벽 네 시. 노크 소리가 문에서도, 벽에서도, 지붕에서도 난다. 그림자들이 남의 목소리를 빌려 한꺼번에 말한다.\n\n“이 가운데 하나는 틀린 말이다. 찾아봐라.”'+(pal?'\n\n먼저 들인 '+guest(pal.who).name+'이 고개를 끄덕인다. 이 말은 맞는 말이다.\n'+pal.text:''),()=>buttons(s.claims.map((x,i)=>x.known?null:[x.text,'claim',()=>act('c'+i)]).filter(Boolean)));return;}
   if(s.type==='pair'){type('똑똑. 똑똑. 노크가 겹쳐 들린다. 창에 그림자 둘이 나란히 서 있다.\n\n왼쪽은 '+guest(s.ids[0]).name+', 오른쪽은 '+guest(s.ids[1]).name+'. 둘 중 하나만 진짜다.',knockButtons);return;}
   if(s.type==='last'){type('새벽 다섯 시. 소리가 난다. 문 아래쪽에서.'+(DAWN[g.night-1]?' '+DAWN[g.night-1]:'')+'\n\n툭. 툭. 무언가 젖은 것이 바닥에 끌리는 소리. 사람 목소리는 들리지 않는다. 수첩을 넘겨 보지만, 마지막 수칙은 찢겨 있다.',()=>buttons([['문을 열어 준다','open',()=>act('open')],['열어 주지 않는다','shut',()=>act('shut')]]));return;}
@@ -323,12 +346,12 @@ function boot(){
  $('close-book').onclick=()=>book.close();book.addEventListener('click',e=>{if(e.target===book)book.close();});
  $('skip').onclick=finishTyping;$('story').addEventListener('click',finishTyping);
  $('start').onclick=()=>start(false);$('start-soft').onclick=()=>start(true);$('again').onclick=()=>start();$('home').onclick=()=>{g=null;openTo=0;panel('title');title();size();$('start').focus({preventScroll:true});};
- $('leave').onclick=()=>{clearInterval(typing);typing=null;breeze(false);g=null;openTo=0;panel('title');title();size();$('start').focus({preventScroll:true});};
- $('sound').onclick=$('sound2').onclick=()=>{save.sound=!save.sound;keep();sounds();if(save.sound)wake();breeze(!!(g&&!g.end));};
- document.addEventListener('visibilitychange',()=>{if(document.hidden){breeze(false);}else{if(g&&!g.end){wake();breeze(true);}go();}});
+ $('leave').onclick=()=>{clearInterval(typing);typing=null;breeze(false);hush();g=null;haunt();openTo=0;panel('title');title();size();$('start').focus({preventScroll:true});};
+ $('sound').onclick=$('sound2').onclick=()=>{save.sound=!save.sound;keep();sounds();if(save.sound)wake();else hush();breeze(!!(g&&!g.end));haunt();};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){breeze(false);hush();haunt();}else{if(g&&!g.end){wake();breeze(true);}go();}});
  window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
  title();panel('title');size();go();
- api.test={start,get game(){return g;},get save(){return save;},finishTyping,get text(){return shown;}};
+ api.test={start,get music(){return mus&&{notes:mus.notes,level:mus.out.gain.value};},get game(){return g;},get save(){return save;},finishTyping,get text(){return shown;}};
 }
 const api={KEY,NIGHTS,HOME,FEET,clear,tip,canAsk,look,SRC,GUESTS,LAST,RULES,EVENTS,ENDINGS,LAMP,LAMP_MAX,create,now,ask,choose,next,notebook,cleanSave,record,boot};
 return api;

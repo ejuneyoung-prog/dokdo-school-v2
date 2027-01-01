@@ -107,6 +107,7 @@ with sync_playwright() as pw:
     tap(pg, '#start')
     check('the night begins with its rule and the promise for home', '첫째 밤' in pg.inner_text('#story') and HOME in pg.inner_text('#said') and HOME in pg.inner_text('.n-tag'))
     begin(pg)
+    check('the uneasy music plays at night', until(pg, f'{T}.music&&{T}.music.level>.05&&{T}.music.notes>0', 6000), str(pg.evaluate(f'{T}.music')))
     check('someone knocks', until(pg, f"{T}.text.startsWith('똑. 똑. 똑.')"))
     check('the words appear little by little', pg.evaluate(f"document.getElementById('story').textContent.length<{T}.text.length"))
     tap(pg, '#skip')
