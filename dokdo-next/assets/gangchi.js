@@ -1118,7 +1118,7 @@ function showCount(n){showScreen('<div class="count" role="status" aria-live="as
 function showDashResult(){
  const r=G.res;setHud(false);mark();
  showScreen('<div class="panel res" role="dialog" aria-label="강치 질주 결과"><h2>90초 질주 끝!</h2><div class="mid"><div><span class="best">달린 거리</span><div class="bigscore" data-testid="dash-score">'+fmt(r.m)+'m</div></div>'+
-  '<p data-testid="dash-best">'+(r.rec?(r.old?'지난 나보다 '+fmt(r.m-r.old)+'m 더 갔어요!':'첫 기록이에요! 다음 판에는 지금의 내가 옆에서 같이 달려요.'):'최고 기록 '+fmt(r.best)+'m까지 '+fmt(r.best-r.m)+'m 남았어요')+'</p><p>빠른 고리 <b class="num">'+r.rings+'</b>개를 지났어요. 물고기를 이어서 먹어도 빨라져요.</p></div>'+
+  '<p data-testid="dash-best">'+(r.rec?(r.old?'지난 기록보다 '+fmt(r.m-r.old)+'m 더 갔어요!':'첫 기록이에요! 다음 판에는 이번 기록의 강치가 옆에서 같이 달려요.'):'최고 기록 '+fmt(r.best)+'m까지 '+fmt(r.best-r.m)+'m 남았어요')+'</p><p>빠른 고리 <b class="num">'+r.rings+'</b>개를 지났어요. 물고기를 이어서 먹어도 빨라져요.</p></div>'+
   '<div class="acts"><button class="btn pri big" type="button" data-act="dash" data-testid="retry" data-focus>한 번 더</button><button class="btn" type="button" data-act="home" data-testid="home">처음으로</button>'+ADV+'</div></div>','scrim');
 }
 function showResult(){
@@ -1177,7 +1177,7 @@ function bannerText(a,b){
 let hudCache={};
 function secLabel(){const g=G;if(g.dash)return '강치 질주';return '스테이지 '+(Math.floor(g.time/SECT)+1)+' · '+MODEN[g.mode]}
 function hudUpdate(force){
- const g=G,d=g.dash,en=d?Math.max(0,Math.ceil(DASHT-g.time)):Math.max(0,Math.ceil(g.energy)),sc=d?Math.floor(g.distance/10):Math.floor(g.score),cb=d&&d.ghost.length>1?(d.diff>=0?'지난 나 +':'지난 나 −')+Math.abs(d.diff):g.combo>=2?('연속 '+g.combo+(MULT(g.combo)>1?' ×'+MULT(g.combo):'')):'';
+ const g=G,d=g.dash,en=d?Math.max(0,Math.ceil(DASHT-g.time)):Math.max(0,Math.ceil(g.energy)),sc=d?Math.floor(g.distance/10):Math.floor(g.score),cb=d&&d.ghost.length>1?(d.diff>=0?'지난 기록 +':'지난 기록 −')+Math.abs(d.diff):g.combo>=2?('연속 '+g.combo+(MULT(g.combo)>1?' ×'+MULT(g.combo):'')):'';
  const c=hudCache;
  if(force||c.en!==en){c.en=en;$('#en').textContent=en;$('#enf').style.width=(d?en/DASHT*100:clamp(g.energy,0,100))+'%';$('#bar').classList.toggle('low',d?en<=10:g.energy<20)}
  if(force||c.sc!==sc){c.sc=sc;$('#sc').textContent=sc.toLocaleString('ko-KR')}

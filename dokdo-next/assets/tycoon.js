@@ -1305,7 +1305,7 @@ const lane=i=>compact?i?[[398,276],[352,230]]:[[74,276],[124,230]]:i?[[456,214],
 const netAt=q=>{let [a,b]=lane(q.side),k=q.t/q.life;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
 let casting=null
 const shipsIn=()=>nets.some(q=>q.ship)
-function addShip(){let side=rand()<.5?0:1;nets=nets.filter(q=>q.side!==side||q===wbTo);nets.push({side,life:B(13,19-v.day),t:0,ship:true});say('일본 배가 나타났어요! 배를 눌러 나가요');music.fx('unlock')}
+function addShip(){let side=rand()<.5?0:1;nets=nets.filter(q=>q.side!==side||q===wbTo);nets.push({side,life:B(13,19-v.day),t:compact?1:0,ship:true});say('일본 배가 나타났어요! 배를 눌러 나가요');music.fx('unlock')}
 function addNet(side,life){nets.push({side,life,t:0})}
 function moreNets(){
  if(v.plan==='sea'||v.rank===2&&v.n>=2){let i=rand()<.5?0:1,k=v.plan==='sea'?B(.8,1-.03*(v.day-1)):1;addNet(i,9*k);addNet(1-i,14.5*k);if(v.rank===2&&v.n===2)say('둘이 함께 와요. 빠른 것부터!')}
@@ -1456,7 +1456,7 @@ function drawCast(msg){
  kids=[time,top,el('p','v-say',P.line.replace('___','(\u3000\u3000\u3000)')),box,el('p','v-msg',msg||'빈칸에 맞는 말을 골라 방송해요')]
  }else if(c.ok){
  kids=[top];c.lines.forEach(l=>{let P=V.PROOFS[l.i],d=el('div','v-proof'),a=el('a','',P.src[0]);a.href=P.src[1];a.target='_blank';a.rel='noopener noreferrer';d.append(el('b','',P.line.replace('___',P.pick[0])),el('span','',P.why+' '),a);kids.push(d)})
- kids.push(el('p','v-rule good','“뱃머리를 돌려 돌아가 주십시오!” 일본 배가 돌아갔어요.'),tapBtn('v-go','독도로 돌아가기',castShut))
+ kids.push(el('p','v-rule good','“뱃머리를 돌려 돌아가 주십시오!” 일본 배가 돌아갔어요.'),tapBtn('v-go','독도로 돌아가기',castShut),el('p','v-msg','진짜 바다에서는 어린이끼리 배를 타고 나가지 않아요.'))
  }else kids=[top,el('p','v-rule','방송을 마치기 전에 배가 지나갔어요. 근거를 익혀 다음에 다시 나가요.'),tapBtn('v-go','독도로 돌아가기',castShut)]
  vopen('cast',c.done?c.ok?'우리 바다를 지켰어요':'방송이 늦었어요':'항의 방송',kids,null,'cast')
 }
@@ -1682,7 +1682,7 @@ function render(){
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.save()
  hud();if(mode)modal()
  if(tm>0){
- let k=M(W/215,H/220,1.8),h=mode?H*.8:compact?Y+259:Y+248
+ let k=M(W/215,H/220,1.8),h=mode?H*.8:compact?v.rank>=2?Y+34:Y+259:Y+248
  zone((W-186*k)/2,h-9*k,k)
  frame(0,0,186,19,'#1e304cf2',4);words(toast,93,9,8,'#fffad7','center',176)
  }

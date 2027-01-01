@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     check('copy typing keeps all 35 lines', text(p, 's-prog') == '0/35' and not p.is_visible('#part'))
     p.fill('#typing', 'a')
     p.press('#typing', 'Enter')
-    check('junk plus Enter stays on the line', text(p, 's-prog') == '0/35' and '다른 글자' in text(p, 'say'), text(p, 'say'))
+    check('junk plus Enter stays on the line', text(p, 's-prog') == '0/35' and '빠진 글자' in text(p, 'say'), text(p, 'say'))
     p.click('#restart')
     p.evaluate(PHONE, lines[0])
     check('a line typed without composition signals moves on', text(p, 's-prog') == '1/35', text(p, 's-prog'))

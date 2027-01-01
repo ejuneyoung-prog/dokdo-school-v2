@@ -148,7 +148,7 @@ test('playground cards show each game\'s own saved record, and nothing when ther
   a.equal(G.playGrowth(k=>k==='dokdo.paw.island.1'?{...saved[k],v:{rank:5,told:5}}:null).tycoon.text,'나의 기록 · 독도 이장 · 시설 5/19단계 · 쓰레기 34/100개 · 편지 2/5통 · 정화 완료 12:34');
   a.deepEqual(g.jari,{text:'나의 기록 · 최고 82마리 · 바다 3/5',value:82,max:300});
   a.deepEqual(g.night,{text:'나의 기록 · 결말 2/5 · 기억 조각 2/8',value:4,max:13});
-  a.deepEqual(g.expedition,{text:'나의 기록 · 2단계 완료 · 탐험 9번 · 가장 멀리 7걸음',value:2,max:3});
+  a.deepEqual(g.expedition,{text:'나의 기록 · 2단계 완료 · 탐험 9번 · 가장 멀리 7걸음',value:2,max:4});
   a.deepEqual(g.survival,{text:'나의 기록 · 탈출 1번 · 가장 빨리 8일 · 별 2/3',value:2,max:3});
   // 극한 기록이 없으면 쉬움·보통의 최고 점수를 보여 준다.
   a.equal(G.playGrowth(k=>k==='dk-rhythm-best-v2'?{letsmove:{easy:{score:640,acc:60}}}:null).rhythm.text,'나의 기록 · 9개 중 1개 달성 · 최고 640점');

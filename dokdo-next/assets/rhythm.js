@@ -28,7 +28,7 @@ const PARTS=[
  {ko:'짧은 불빛',en:'Short lights',koTip:'선에 닿을 때 톡 눌러요.',enTip:'Tap when a light meets the line.'},
  {ko:'긴 불빛, 미는 불빛',en:'Long and sliding lights',koTip:'파란 불빛은 끝까지 누르고, 노란 불빛은 누른 채 옆 칸으로 밀어요.',enTip:'Hold the blue lights. Press the yellow ones, then slide to the next lane.',koKey:'파란 불빛은 끝까지 누르고, 노란 불빛은 누른 다음 옆 칸도 눌러요.',enKey:'Hold the blue lights. For yellow ones, press, then press the next lane.'},
  {ko:'갈림길',en:'Choose your way',koTip:'왼쪽 두 칸이나 오른쪽 두 칸을 눌러 바닷길을 골라요.',enTip:'Tap the left two or right two lanes to pick a way.'},
- {ko:'메아리',en:'Echo',koTip:'먼저 듣고, 다음 마디에 똑같이 되받아쳐요.',enTip:'Listen first, then play it back in the next bar.'},
+ {ko:'메아리',en:'Echo',koTip:'먼저 듣고, 다음에 똑같이 따라 눌러요.',enTip:'Listen first, then play it back in the next bar.'},
  {ko:'등대 켜기',en:'Light the lighthouse',koTip:'이어진 두 불빛을 함께 누르면 등대가 환해져요.',enTip:'Press the two joined lights together to light the lighthouse.'}];
 const PATH={calm:['잔잔한 바다','Calm sea'],high:['높은 파도','High waves']};
 const STAR_AT=0.7,HIGH_WEIGHT=1.5,HIGH_MISS=-1;

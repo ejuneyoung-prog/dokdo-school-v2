@@ -170,7 +170,7 @@ with sync_playwright() as pw:
     tap(pg, '#m-next')
     tap(pg, '[data-pick=load]')
     tap(pg, '#c-go')
-    check('stage two tells its one new rule first', '물때' in pg.inner_text('#story') and '⇄' in pg.inner_text('#h-rule'))
+    check('stage two tells its one new rule first', '밀물과 썰물' in pg.inner_text('#story') and '⇄' in pg.inner_text('#h-rule'))
     shot(pg, 'x12-sea')
     step(pg)
     # 썰물: 표시가 붙은 두 낌새의 뜻이 바뀌고, 수첩도 그 자리에 적는다
@@ -237,7 +237,7 @@ with sync_playwright() as pw:
     pg.locator('#c-ladder').scroll_into_view_if_needed()
     shot(pg, 'x16-ladder')
     pg.goto(base + '/games.html')
-    check('the playground card shows my record', until(pg, "!!document.getElementById('expedition-growth')&&!document.getElementById('expedition-growth').hidden") and '3단계 완료' in pg.evaluate("document.getElementById('expedition-growth-text').textContent"))
+    check('the playground card shows my record', until(pg, "!!document.getElementById('expedition-growth')&&!document.getElementById('expedition-growth').hidden") and '4단계 완료' in pg.evaluate("document.getElementById('expedition-growth-text').textContent"))
     if shots:
         pg.locator('#expedition-card-link').scroll_into_view_if_needed()
         shot(pg, 'x17-card')
