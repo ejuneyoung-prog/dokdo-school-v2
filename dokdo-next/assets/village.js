@@ -71,14 +71,14 @@ function ending(v){const m=Math.max(...v.val),i=v.stars<3?3:v.val.indexOf(m);ret
    실제 사람을 놀리거나 배끼리 부딪치는 일은 넣지 않는다. 근거를 들어 돌아가 달라고 말한다. */
 const M='https://dokdo.mofa.go.kr/kor/';
 const PROOFS=[
- {line:'1900년 대한제국 ___ 제41호에 독도를 울도군이 맡는다고 적혀 있습니다.',pick:['칙령','노래','일기'],why:'칙령 제41호에 적힌 석도는 오늘날의 독도로 풀이해요.',src:['외교부 · 칙령 제41호와 독도 관할 해설',M+'include/print_faq.jsp?class_faq=q8']},
+ {line:'1900년 대한제국 ___ 제41호에 석도를 울도군이 맡는다고 적혀 있습니다.',pick:['칙령','노래','일기'],why:'대한민국 외교부는 석도를 오늘날의 독도로 풀이해요.',src:['외교부 · 칙령 제41호와 독도 관할 해설',M+'include/print_faq.jsp?class_faq=q8']},
  {line:'1906년 울도군수 ___은 독도가 우리 군에 속한다고 보고했습니다.',pick:['심흥택','이순신','장영실'],why:'보고서에 본군 소속 독도라고 적혀 있어요.',src:['외교부 · 심흥택 보고서(1906)',M+'pds/part02_view04.jsp']},
  {line:'1906년 지령 제3호에서는 독도가 일본 땅이라는 주장을 ___.',pick:['부인했습니다','칭찬했습니다','받아들였습니다'],why:'대한제국은 사실이 아니라고 하고 조사를 지시했어요.',src:['외교부 · 지령 제3호(1906)',M+'pds/part02_view05.jsp']},
  {line:'1877년 일본 태정관도 울릉도와 독도는 일본과 ___ 섬이라고 했습니다.',pick:['관계없는','하나로 이어진','가장 가까운'],why:'일본 최고 행정기관이 내무성에 내린 지시예요.',src:['외교부 · 태정관지령(1877)',M+'pds/part05_view03.jsp']},
  {line:'1696년 일본 막부는 일본 어민이 ___로 건너가는 것을 금지했습니다.',pick:['울릉도','거제도','강화도'],why:'이 명령을 울릉도 도해금지령이라고 해요.',src:['외교부 · 울릉도 도해금지령(1696)',M+'pds/part05_view06.jsp']},
  {line:'조선의 『세종실록』 ___에 우산과 무릉 두 섬이 적혀 있습니다.',pick:['지리지','요리책','동화집'],why:'무릉은 울릉도, 우산은 독도로 풀이해요.',src:['외교부 · 세종실록 지리지(1454)',M+'pds/part06_view02.jsp']}
 ];
-const castPlan=v=>({n:v.day<=2&&v.term===1?1:v.day<=5?2:3,time:30+(v.day>2?10:0)});
+const castPlan=v=>({n:v.day<=2&&v.term===1?1:v.day<=5?2:3,time:45+(v.day>2?10:0)});
 function cast(v){const P=castPlan(v);return{time:P.time,lines:mix(v,PROOFS.map((_,i)=>i)).slice(0,P.n).map(i=>({i,order:mix(v,[0,1,2])}))};}
 /* 승진 */
 const ready=(v,save)=>v.rank===0?save.bag.reduce((a,n)=>a+n,0)>=8&&save.quiz>=1:v.rank<5&&v.n>=RANKS[v.rank].goal;

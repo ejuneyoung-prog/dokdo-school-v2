@@ -204,7 +204,7 @@ with sync_playwright() as pw:
     pg2.wait_for_timeout(500)
     pg2.click('[data-testid="retry"]')
     G("window.__game.simulate(5)")
-    check('my last best swims along', G("window.__game.dash.ghost") >= 890 and '지난 나' in G("document.querySelector('#cmb').textContent"), G("document.querySelector('#cmb').textContent"))
+    check('my last best swims along', G("window.__game.dash.ghost") >= 890 and '지난 기록' in G("document.querySelector('#cmb').textContent"), G("document.querySelector('#cmb').textContent"))
     pg2.click('[data-testid="pause"]'); pg2.click('[data-testid="home"]')
     check('leaving a dash keeps the old records untouched', G("localStorage.getItem('dokdo106.v1')") and G("window.__game.save.best") == 100000)
 

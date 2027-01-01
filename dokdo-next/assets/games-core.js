@@ -173,7 +173,7 @@ function runnerStage(score){const index=Math.floor(score/500),themeIndex=index<2
 // 세 라운드마다 몸 쓰는 법이 하나씩 늘고, 13라운드부터는 둘씩 섞입니다.
 function roundRules(n){const mix=[['wind','raft'],['wind','fork'],['raft','fork']];return n<4?[]:n<7?['wind']:n<10?['raft']:n<13?['fork']:mix[(n-13)%3].slice();}
 function roundPlan(round){const n=Math.max(1,Math.floor(round)),i=n-1;return{number:n,theme:runnerStage(i*500).theme,name:runnerStage(i*500).name,speed:Math.min(600,245+i*17),duration:n===1?14:n===2?17:20+Math.min(6,Math.floor(i/3)),gap:n===1?2.1:n<4?1.9:Math.max(.95,n<7?1.95-i*.06:1.9-i*.085),pairs:i>=3,kinds:n===1?[0,1]:n===2?[0,1,2,3]:roundRules(n).includes('wind')?[0,1,2,4]:[0,1,2,3,4],rules:roundRules(n)};}
-// 바람은 라운드와 지난 시간만으로 정해져 따로 저장하지 않습니다. -1 앞바람, 1 뒷바람.
+// 바람은 라운드와 지난 시간만으로 정해져 따로 저장하지 않습니다. -1 맞바람, 1 뒷바람.
 function windAt(round,t){if(!roundRules(round).includes('wind'))return 0;const at=Math.floor(Math.max(0,t)/4.5);return at%2?(Math.floor(at/2)+round)%2?1:-1:0;}
 const windForce=w=>w<0?.72:w>0?1.3:1;
 function newRunner(){return{round:1,roundElapsed:0,phase:'running',roundStartScore:0,roundStartStars:0,roundCleared:0,transition:null,bag:[],lastKind:null,hitKind:null,elapsed:0,distance:0,y:0,vy:0,speed:245,spawn:1.5,objects:[],stars:[],collected:0,passed:0,score:0,over:false,won:false,nextKind:0,easy:2};}
@@ -258,7 +258,7 @@ function playGrowth(read){
   if(steps||trash||mail||best)out.tycoon={text:'나의 기록 · '+job+'시설 '+steps+'/19단계 · 쓰레기 '+trash+'/100개 · 편지 '+mail+'/5통'+(best?' · 정화 완료 '+Math.floor(best/60)+':'+String(best%60).padStart(2,'0'):''),value:steps,max:19};}
  if((v=obj(read('dk-jaridom-v1')))){const best=int(v.best,300),sea=int(v.sea,5),wins=int(v.wins,9999);if(best)out.jari={text:'나의 기록 · 최고 '+best+'마리 · 바다 '+Math.max(1,sea)+'/5'+(wins?' · 완주 '+wins+'번':''),value:best,max:300};}
  if((v=obj(read('dk-night-v1')))){const ends=Array.isArray(v.ends)?Math.min(5,new Set(v.ends).size):0,bits=Array.isArray(v.pieces)?Math.min(8,new Set(v.pieces).size):0;if(ends)out.night={text:'나의 기록 · 결말 '+ends+'/5 · 기억 조각 '+bits+'/8',value:ends+bits,max:13};}
- if((v=obj(read('dokdo-expedition-v1')))){const stage=int(v.stage,10),done=Math.min(4,stage-1),trips=int(v.trips,99999),best=int(v.best,10);if(stage&&trips)out.expedition={text:'나의 기록 · '+(done?done+'단계 완료':'1단계 도전 중')+' · 탐험 '+num(trips)+'번 · 가장 멀리 '+best+'걸음',value:done,max:Math.max(3,done)};}
+ if((v=obj(read('dokdo-expedition-v1')))){const stage=int(v.stage,10),done=Math.min(4,stage-1),trips=int(v.trips,99999),best=int(v.best,10);if(stage&&trips)out.expedition={text:'나의 기록 · '+(done?done+'단계 완료':'1단계 도전 중')+' · 탐험 '+num(trips)+'번 · 가장 멀리 '+best+'걸음',value:done,max:4};}
  if((v=obj(read('dokdo-survival-v2')))){const plays=int(v.plays,99999),wins=int(v.wins,99999),best=int(v.best,10),fast=int(v.fast,10),stars=int(v.stars,3);if(plays)out.survival={text:'나의 기록 · '+(wins?'탈출 '+wins+'번 · 가장 빨리 '+fast+'일 · 별 '+stars+'/3':'도전 '+plays+'번 · 가장 오래 '+best+'일'),value:stars,max:3};}
  return out;
 }

@@ -287,7 +287,7 @@ function drawBackground(){
 function weed(x,base,h,c1,c2,ph){const sy=base-camY;if(sy<-h-20||sy-h>H+20)return;cx.save();cx.translate(x,base);cx.strokeStyle=c1;cx.lineWidth=5;cx.beginPath();cx.moveTo(0,0);cx.quadraticCurveTo(Math.sin(ph)*6,-h*.5,Math.sin(ph)*10,-h*.62);cx.stroke();
  cx.fillStyle=c2;for(let k=0;k<5;k++){const a=-1.2+k*.6+Math.sin(ph+k)*.12;cx.save();cx.translate(Math.sin(ph)*10,-h*.62);cx.rotate(a);cx.beginPath();cx.ellipse(0,-h*.22,6,h*.24,0,0,6.283);cx.fill();cx.restore();}cx.restore();}
 function seaFan(x,base){cx.save();cx.translate(x,base);cx.strokeStyle='#2c2f2a';cx.lineWidth=3;const br=(len,a,d)=>{if(d>4)return;cx.save();cx.rotate(a);cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,-len);cx.stroke();cx.translate(0,-len);br(len*.72,-.45,d+1);br(len*.72,.4,d+1);cx.restore();};br(40,0,0);cx.restore();}
-function coral(x,base){cx.save();cx.translate(x,base);cx.fillStyle='#e6b36a';const blob=(bx,by,r)=>{cx.beginPath();cx.arc(bx,by,r,0,6.283);cx.fill();};for(let i=0;i<9;i++)blob(-40+i*10,-6-Math.abs(4-i)*5,9);cx.fillStyle='#232528';cx.fillRect(-60,10,120,22);cx.fillStyle='#FFD23F';cx.font='500 14px '+FONT;cx.textAlign='center';cx.fillText(tr('보호생물','Protected'),0,26);cx.restore();}
+function coral(x,base){cx.save();cx.translate(x,base);cx.fillStyle='#e6b36a';const blob=(bx,by,r)=>{cx.beginPath();cx.arc(bx,by,r,0,6.283);cx.fill();};for(let i=0;i<9;i++)blob(-40+i*10,-6-Math.abs(4-i)*5,9);if(st==='tug'){cx.restore();return;}cx.fillStyle='#232528';cx.fillRect(-60,10,120,22);cx.fillStyle='#FFD23F';cx.font='500 14px '+FONT;cx.textAlign='center';cx.fillText(tr('보호생물','Protected'),0,26);cx.restore();}
 
 function drawCreature(c,x,y,scale,dir,ph){const s=c.kind?c:c.s;const L=s.len*scale;cx.save();cx.translate(x,y);cx.scale(dir,1);
  if(s.kind==='fish'){const h=L*(s.tall?.6:s.hump?.48:.38);cx.fillStyle=s.c;cx.beginPath();cx.ellipse(0,0,L/2,h/2,0,0,6.283);cx.fill();
@@ -326,7 +326,7 @@ function drawWorld(){
  for(const b of bubbles){cx.strokeStyle='rgba(255,255,255,'+b.a+')';cx.lineWidth=1.5;cx.beginPath();cx.arc(b.x,b.y,b.r,0,6.283);cx.stroke();}
  cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=2;cx.beginPath();for(let x=0;x<=W;x+=20)cx.lineTo(x,Math.sin(x*.03+t*2)*2);cx.stroke();
  cx.restore();
- if(combo>1){cx.fillStyle='rgba(35,37,40,.8)';cx.fillRect(12,12,170,40);cx.fillStyle='#B6D80C';cx.font='700 22px '+FONT;cx.textAlign='left';cx.fillText(combo+' COMBO  x'+mult(combo).toFixed(1),22,40,150);}
+ if(combo>1&&!(st==='tug'&&narrow())){cx.fillStyle='rgba(35,37,40,.8)';cx.fillRect(12,12,170,40);cx.fillStyle='#B6D80C';cx.font='700 22px '+FONT;cx.textAlign='left';cx.fillText(combo+' COMBO  x'+mult(combo).toFixed(1),22,40,150);}
  if(isGolden(golden,timeLeft)){const gy=narrow()&&combo>1?58:12;cx.save();cx.translate(0,gy-12);cx.fillStyle='rgba(255,210,63,.92)';cx.fillRect(W-252,12,240,40);cx.fillStyle='#232528';cx.font='500 16px '+FONT;cx.textAlign='center';cx.fillText(tr('황금 시간 · 점수 2배 '+Math.ceil(timeLeft-golden.to)+'초','Golden time · 2x points '+Math.ceil(timeLeft-golden.to)+'s'),W-132,38,228);cx.restore();}
  if(st==='fight')drawFight();if(st==='tug')drawTug();
  if(flash){cx.font='500 16px '+FONT;const ls=wrap(flash.text,W-56),fw=narrow()?W-24:Math.min(W-40,Math.max(520,Math.max(...ls.map(l=>cx.measureText(l).width))+32)),fy=narrow()?(combo>1?104:64):18,fh=20+ls.length*22;cx.fillStyle='rgba(35,37,40,.86)';cx.fillRect((W-fw)/2,fy,fw,fh);cx.fillStyle='#fff';cx.textAlign='center';ls.forEach((l,n)=>cx.fillText(l,W/2,fy+27+n*22));}
@@ -394,7 +394,7 @@ function mainLabel(){const two=st==='forest'||st==='dark',ph=bite&&isPhoto(bite.
  setBtn('b-main',big,small);}
 // 어느 바다로 갈지 고른다. 바늘이 물속에 있으면 먼저 감아 올린다.
 function renderSeas(){const box=$('seas');box.replaceChildren();for(const z of ZONES){const o=isOpen(z.id),b=el('button','f-sea',NEAR[z.id][en()?1:0]);b.setAttribute('aria-label',zn(z)+(o?'':tr(' · 잠김',' · locked')));b.type='button';b.dataset.z=z.id;b.setAttribute('aria-pressed',String(target===z.id));if(!o)b.classList.add('locked');b.onclick=()=>goSea(z.id);box.append(b);}}
-function goSea(z){if(!isOpen(z)){say(tr(zn(ZONES.find(q=>q.id===z))+'는 아직 잠겨 있어요. 열리는 조건: '+need(z),'Still locked. Opens with '+need(z)),3);sfx.no();return;}
+function goSea(z){if(!isOpen(z)){say(tr('아직 잠긴 바다예요 · '+zn(ZONES.find(q=>q.id===z))+'. 열리는 조건: '+need(z),'Still locked. Opens with '+need(z)),3);sfx.no();return;}
  if(!['idle','over','play'].includes(st)||nib)return;target=z;prog.sea=z;saveProg();limitWarned=false;if(st==='play'&&hookY>8){autoUp=true;holdMain=false;}say(seaLine(z),2.6);renderSeas();mainLabel();}
 function renderTools(){for(const id of ['tools','tools2']){const box=$(id);box.replaceChildren();for(const q of TOOLS){const b=el('button','f-tool');b.type='button';b.dataset.t=q.id;b.setAttribute('aria-pressed',String(tool()===q.id));b.append(el('b','',tr(q.name,q.en)),el('small','',tr(q.t,q.e)));b.onclick=()=>{prog.tool=q.id;saveProg();renderTools();};box.append(b);}}}
 const met=z=>{prog.met=prog.met&&typeof prog.met==='object'?prog.met:{};prog.met[z]=(prog.met[z]|0)+1;saveProg();if(prog.met[z]<=2)say(HINT[z][en()?1:0],3.6);else flash=null;};
