@@ -177,7 +177,7 @@ function makeMusic(ac,dest){
   /** 다음 음을 미리 걸어 둔다. */
   tick(until){for(;;){const t=t0+Math.floor(i/TUNE.length)*TUNE_LEN+TUNE[i%TUNE.length][1];if(t>until)return;if(t>=ac.currentTime){note(TUNE[i%TUNE.length][0],t);if(i%8===3)call(622.25,440,t+1.6);if(i%8===7)call(466.16,554.37,t+1.6);}i++;}},
   /** deep 0(낮)~1(밤), gale 0~1(바람), on 소리 켜짐, wet_ 0~1(비) */
-  set(deep,gale,on,wet_){const t=ac.currentTime,to=(p,v,k)=>p.setTargetAtTime(v,t,k);to(master.gain,on?.62+.1*deep:0,on?1.6:.12);to(pad.gain,.45+.4*deep,1.5);to(bell.gain,.26+.2*deep,1.5);to(wind.gain,.05+1.5*gale,.8);to(rain.gain,.3*(wet_||0),.8);to(low.frequency,520-170*deep,1.5);}};
+  set(deep,gale,on,wet_){const t=ac.currentTime,to=(p,v,k)=>p.setTargetAtTime(v,t,k);to(master.gain,on?.62+.1*deep:0,on?1.6:.12);to(pad.gain,.45+.4*deep,1.5);to(bell.gain,.26+.2*deep,1.5);to(wind.gain,.05+2.3*gale,.8);to(rain.gain,.62*(wet_||0),.8);to(low.frequency,520-170*deep,1.5);}};
 }
 /* ───────── 화면 ───────── */
 const TIMES=['day','dusk','night'],IW=780,IH=1688,BAND=[743,472];/* 식구·뗏목 그림은 전체 그림의 743부터 472줄만 잘라 둔 것 */
@@ -192,10 +192,10 @@ const SPOT={
  sail:[[603,814],[638,790],[736,794],[754,981],[657,986],[656,1012],[638,1014],[638,992],[603,992]]
 };
 const INTRO=['솔이네 가족은 삽살개 보리와 함께\n배를 타고 독도로 가고 있었어요.','갑자기 하늘이 새까매졌어요.\n산더미 같은 파도가 배를 삼켰어요.','…눈을 떠 보니 동도 바닷가.\n배는 산산조각이 났어요.','지지직… 부서진 라디오가 말했어요.\n“열흘 뒤 큰 태풍이 옵니다.\n섬은 모두 비웠습니다.”','아무도 없는 섬.\n태풍이 오기 전에, 모두 함께 나가야 해요.'];
-/* 지도에 적는 이름과 자리(%). 월드의 이름표 자리를 그대로 옮겼다. */
+/* 지도에 적는 이름, 월드에서의 자리(%), 이름표를 놓는 자리(%). */
 /* 등대 길이 지도에서 지나는 자리(%): 출발, 서도 주민숙소 앞, 발전기(상상으로 둔 자리), 동도, 등대 */
 const ROUTE=[[60.3,71],[51.5,59],[40.5,50],[61.5,58],[70.5,56]];
-const MARKS=[['서도 대한봉', 35.6, 42.2], ['동도 우산봉', 80.2, 52.6], ['탕건봉', 36.8, 19.5], ['물골', 34.3, 41.5], ['코끼리바위', 39.2, 67.6], ['삼형제굴바위', 57.7, 37.4], ['촛대바위', 54.1, 55.7], ['보찰바위', 9.8, 79.0], ['큰가제바위', 54.5, 32.7], ['천장굴', 73.6, 70.3], ['독립문바위', 95.1, 64.6], ['숫돌바위', 60.7, 69.5], ['독도경비대', 71.5, 74.0], ['등대', 69.1, 60.1], ['선착장 · 여기서 시작', 56.1, 70.5, 'go'], ['주민숙소 · 레벨 10', 48.9, 52.5, 'go'], ['정상 캠핑 · 레벨 20', 80.2, 58.6, 'go']];
+const MARKS=[['탕건봉', 36.8, 19.5, '', 47, 8], ['물골', 34.3, 41.5, '', 22, 12], ['서도 대한봉', 35.6, 42.2, '', 12, 24], ['보찰바위', 9.8, 79, '', 11, 89], ['코끼리바위', 39.2, 67.6, '', 25, 81], ['큰가제바위', 54.5, 32.7, '', 63, 10], ['삼형제굴바위', 57.7, 37.4, '', 74, 20], ['촛대바위', 54.1, 55.7, '', 62, 44], ['등대', 69.1, 60.1, '', 68, 33], ['독립문바위', 95.1, 64.6, '', 91, 48], ['천장굴', 73.6, 70.3, '', 80, 89], ['독도경비대', 71.5, 74, '', 91, 79], ['주민숙소 Lv10', 48.9, 52.5, 'go', 34, 91], ['선착장', 57.2, 70.5, 'go', 66, 90], ['정상 캠핑 Lv20', 80.2, 52.6, 'go', 82, 34]];
 function boot(){
  const $=id=>document.getElementById(id),cv=$('scene');if(!cv)return;const c=cv.getContext('2d');
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,mark=ms=>window.DokdoTapGuard&&window.DokdoTapGuard.mark(ms),newSeed=()=>(Math.random()*2**32)|0;
@@ -327,7 +327,7 @@ function boot(){
  /* ── 지도 ── 모은 조각만 보인다. 여섯 장을 다 모으면 이름이 나타나고 월드로 가는 길이 열린다. */
  const atlas=$('atlas');function chart(){const b=$('m-box'),all=s.map.length>5;b.replaceChildren();MAPS.forEach((n,i)=>{const d=el('div',s.map.includes(i)?'on':'',s.map.includes(i)?'':'?');d.style.backgroundPosition=(i%3*50)+'% '+(i>2?100:0)+'%';b.append(d);});const g=s.run,step=g&&g.phase!=='end'?g.lamp:0,live0=!all||!!(g&&g.phase!=='end'),v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','0 0 100 100');v.setAttribute('preserveAspectRatio','none');for(let i=0;i<4;i++){const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('d','M'+ROUTE[i].join(' ')+'L'+ROUTE[i+1].join(' '));l.setAttribute('class',i<step?'on':'');v.append(l);}b.append(v);ROUTE.forEach(([x,y],i)=>{const t=el('em',(i<=step?'on':'')+(live0?'':' off'),i?String(i):'🏕️');t.style.left=x+'%';t.style.top=y+'%';b.append(t);});
   const o=$('m-steps'),live=live0;v.style.display=live?'':'none';b.classList.toggle('live',live);o.hidden=!live;o.replaceChildren();STEPS.forEach((x,i)=>o.append(el('li',i<step?'on':'',(i+1)+' '+x[0]+(i<step?' ✓':''))));o.append(el('li','','🗼 SOS 보내기'));
-  if(all&&!live0)for(const[n,x,y,k]of MARKS){const t=el('span',k||'',n);t.style.left=x+'%';t.style.top=y+'%';b.append(t);}b.setAttribute('aria-label',all?'완성한 독도 코리아 월드 지도':'지도 조각 여섯 장 가운데 '+s.map.length+'장: '+(s.map.map(i=>MAPS[i]).join(', ')||'아직 없음'));
+  if(all&&!live0){v.style.display='';v.replaceChildren();for(const[n,x,y,k,u,w]of MARKS){const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('d','M'+x+' '+y+'L'+u+' '+w);l.setAttribute('class','tag '+k);v.append(l);const o=el('s',k),t=el('span',k,n);o.style.left=x+'%';o.style.top=y+'%';t.style.left=u+'%';t.style.top=w+'%';b.append(o,t);}}b.setAttribute('aria-label',all?'완성한 독도 코리아 월드 지도':'지도 조각 여섯 장 가운데 '+s.map.length+'장: '+(s.map.map(i=>MAPS[i]).join(', ')||'아직 없음'));
   $('m-text').textContent=all?'여섯 조각을 모두 모았어요! 이제 이 지도를 들고 진짜로 걸어 볼까요?':'식구를 내보내거나 탈출하면 조각이 나와요. 탈출에 실패해도 모은 조각은 남아요.';$('m-go').hidden=!all;atlas.showModal();atlas.scrollTop=0;}
  $('t-map').onclick=chart;$('e-map').onclick=chart;$('m-close').onclick=()=>atlas.close();atlas.addEventListener('click',e=>{if(e.target===atlas)atlas.close();});
  /* ── 라디오 퀴즈 ── */

@@ -77,8 +77,9 @@ html,body.surv-page{height:100%;margin:0;overflow:hidden;background:#232528}
 @media (min-aspect-ratio:11/10) and (min-width:600px){.surv-page.quiet,.surv-page.telling{--side:0px}}
 /* 지도 조각 */
 .v-atlas{width:min(900px,calc(100% - 20px))}.v-map{position:relative;display:grid;grid-template-columns:repeat(3,1fr);aspect-ratio:8/5;border-radius:12px;overflow:hidden;background:#1b1e21}.v-map div{display:grid;place-content:center;font-size:30px;font-weight:700;color:#6d747b;box-shadow:inset 0 0 0 1px #51565c}.v-map div.on{background-image:url(survival/map.webp);background-size:300% 200%;box-shadow:none}
-.v-map span{position:absolute;transform:translate(-50%,-130%);padding:2px 7px;border-radius:7px;background:#232528d9;font-size:14px;font-weight:700;line-height:1.35;white-space:nowrap}.v-map span.go{background:var(--lime);color:var(--ch)}.v-atlas p{margin:11px 0}.v-atlas a{text-decoration:none}
-@media (max-width:620px){.v-map span:not(.go){display:none}}
+.v-map span{position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:7px;background:#232528d9;font-size:14px;font-weight:700;line-height:1.35;white-space:nowrap}.v-map span.go{background:var(--lime);color:var(--ch)}.v-atlas p{margin:11px 0}.v-atlas a{text-decoration:none}
+.v-map s{position:absolute;width:8px;height:8px;margin:-4px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px #232528}.v-map s.go{background:var(--lime)}.v-map path.tag{stroke:#fff9;stroke-width:1.5;stroke-dasharray:none}.v-map path.tag.go{stroke:var(--lime)}
+@media (max-width:620px){.v-map span:not(.go),.v-map s:not(.go),.v-map path.tag:not(.go){display:none}}
 /* SOS */
 .v-dots{display:flex;gap:6px;justify-content:center;align-items:center;min-height:30px}.v-dots i{width:16px;height:16px;border-radius:99px;background:#51565c}.v-dots i.long{width:34px}.v-dots i.on{background:#ffe9a8;box-shadow:0 0 12px #ffe9a8}.v-dots i.now{outline:2px solid var(--lime);outline-offset:2px}.v-dots i:nth-child(3n):not(:last-child){margin-right:10px}
 .v-flash{min-height:84px;font-size:18px}.v-flash b{font-size:24px;line-height:1.1;color:#ffe9a8}
