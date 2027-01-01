@@ -9,7 +9,7 @@ function play(who,seed,s=E.fresh()){
  const R=rng(seed*7919+3),any=who==='random',pk=a=>a[Math.floor(R()*a.length)];E.start(s,seed*104729+11);const g=s.run;
  for(let i=0;i<300&&g.phase!=='end';i++){
   if(g.phase==='day'){
-   if(R()<(any?.5:1))E.radioCall(s,R()<(any?.35:.6));
+   const quiz=()=>{if(g.quiz&&R()<(any?.5:1))E.radioCall(s,R()<(any?.35:.6));};if(E.canGo(g))quiz();
    if(E.canSOS(g)){E.rescue(s);continue;}
    if(E.canGo(g)){const p=E.goOdds(g),left=E.LAST-g.day,min=any?0:who==='bold'?50:left<1?0:left<2?50:g.meal<2?60:80;if(p>=min&&(!any||R()<.4)){E.launch(s);continue;}}
    const h=E.homes(g).sort((a,b)=>g.hp[a]-g.hp[b]),give=any?h.filter(()=>R()<.5):h.filter(k=>g.hp[k]<=(g.meal>=6?3:2)).slice(0,g.meal),can=E.IDS.filter(k=>E.canSend(g,k)&&(any||g.hp[k]>=(who==='lamp'?2:3)));let to=null,pl;
@@ -17,9 +17,11 @@ function play(who,seed,s=E.fresh()){
     if(any){to=pk(can);pl=pk(['shore','far',...(E.canLamp(g,to)?['light']:[]),...(E.canSpring(g,to)?['spring']:[])]);}
     else if(who==='lamp'&&men.length&&g.meal>=3){to=men.sort((a,b)=>g.hp[b]-g.hp[a])[0];pl='light';}
     else{to=can.includes('dog')?'dog':can.sort((a,b)=>g.hp[b]-g.hp[a])[0];pl=g.meal<4||who==='lamp'?'shore':'far';if(pl==='shore'&&g.lamp){to=men0(g,can)||to;if(E.canSpring(g,to))pl='spring';}}}
-   E.spend(s,give,to,pl);continue;}
-  if(g.phase==='night'){const c=['a','b'].filter(x=>E.canPick(g,x)),e=E.EVENTS[g.ev];let x=pk(c);if(who==='safe')x=c.includes('b')?'b':'a';if(who==='bold')x='a';
-   if(who==='plan'||who==='lamp'){const val={meal:g.meal<3?1.3:.7,part:who==='lamp'?.3:E.count(g)<5?3.4:.8,one:g.hp[g.who]<=2?1.3:.5,dog:g.hp.dog<=2?1.3:.5,all:2.2,ready:E.count(g)>=3?.08:.01,home:1,map:1,next:0},v=o=>Object.keys(o).reduce((t,k)=>t+(k==='next'?2:o[k]*val[k]),0),sc=y=>{const p=E.odds(g,y)/100;return p*v(e[y].win)+(1-p)*v(e[y].lose||{})-(e[y].need?e[y].need.meal*(g.meal<4?1.2:.7):0);};x=c.sort((a,b)=>sc(b)-sc(a))[0];}
+   if(to&&!E.canPlace(g,pl)){pl=['shore','spring'].find(x=>E.canPlace(g,x)&&(x!=='spring'||E.canSpring(g,to)))||null;if(!pl)to=null;}
+   if(to&&pl==='light')quiz();
+   if(!E.spend(s,give.filter(k=>k!==to),to,pl))E.spend(s,give,null,null);continue;}
+  if(g.phase==='night'){if(g.quiz&&R()<(any?.5:1))E.radioCall(s,R()<(any?.35:.6));const c=['a','b'].filter(x=>E.canPick(g,x)),e=E.EVENTS[g.ev];let x=pk(c);if(who==='safe')x=c.includes('b')?'b':'a';if(who==='bold')x='a';
+   if(who==='plan'||who==='lamp'){const val={meal:g.meal<3?1.3:.7,part:who==='lamp'?.3:E.count(g)<5?3.4:.8,one:g.hp[g.who]<=2?1.3:.5,dog:g.hp.dog<=2?1.3:.5,all:2.2,ready:E.count(g)>=3?.08:.01,home:1,map:1,next:0},v=o=>Object.keys(o).reduce((t,k)=>t+(k==='next'?2:o[k]*val[k]),0),sc=y=>{const p=E.odds(g,y)/100;return p*v(e[y].win)+(1-p)*v(E.loseOf(g,y))-(e[y].need?e[y].need.meal*(g.meal<4?1.2:.7):0);};x=c.sort((a,b)=>sc(b)-sc(a))[0];}
    E.choose(s,x);continue;}
   E.dawn(s);
  }
