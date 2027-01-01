@@ -93,4 +93,6 @@ if mode!='day':
     l=bpy.data.lights.new('lamp','POINT');l.energy=2300 if mode=='night' else 700;l.color=(1,.55,.2);l.shadow_soft_size=.3;o=bpy.data.objects.new('lamp',l);S.collection.objects.link(o);o.parent=E;o.location=at(hx,LP[1],1.16)
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co;cam.sensor_fit='VERTICAL';cam.angle=math.radians(52);cam.clip_end=40000
 p=raft+d*50-side*2.5;co.location=(*p,15);t=Vector((*(raft-d*60-side*1),1));co.rotation_euler=(t-co.location).to_track_quat('-Z','Y').to_euler()
+if len(sys.argv)>7 and sys.argv[7]: # 멀리서 내려다본 장면(1/1 교수님: "멀리서도 잡아주는 버드뷰"). 값: 뒤로,높이,앞을 보는 거리,화각
+    bk,hi,fw,fv=map(float,sys.argv[7].split(','));cam.angle=math.radians(fv);co.location=(*(raft+d*bk),hi);t=Vector((*(raft-d*fw),0));co.rotation_euler=(t-co.location).to_track_quat('-Z','Y').to_euler()
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.render.resolution_x=W;S.render.resolution_y=H;S.render.filepath=fn;S.render.image_settings.file_format='PNG';bpy.ops.render.render(write_still=True)
