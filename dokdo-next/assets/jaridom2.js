@@ -10,39 +10,43 @@ const RANKS=[[10,'새끼 자리돔'],[30,'날쌘 자리돔'],[80,'듬직한 자�
 const rankOf=m=>{let r=RANKS[0][1];for(const[k,v]of RANKS)if(m>=k)r=v;return r;},nextRank=m=>RANKS.find(r=>r[0]>m)||null;
 // 먹으면 커지는 것과 작아지는 것. bit은 쓰러진 물고기나 쌩! 하고 달릴 때 흘린 먹이.
 const FOOD={plankton:1,shrimp:8,bit:2},BAD={bag:-4,bottle:-6,net:-12},BAD_NAME={bag:'비닐',bottle:'페트병',net:'버려진 그물'};
-const PLANKTON=150,SHRIMP=4,BOOST_MIN=12,BOOST_COST=2;
+const PLANKTON=240,SHRIMP=7,BOOST_MIN=12,BOOST_COST=2,DRIFT=.2,REACH=18,CAP=GOAL*1.5;/* REACH: 내 입은 넉넉해서 스치기만 해도 먹는다 */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;};
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 /** 몸집 m인 물고기의 반지름과 빠르기. 클수록 느려서 작은 물고기가 달아날 수 있다. */
 const radius=m=>5+2.6*Math.sqrt(Math.max(1,m)),speedOf=m=>Math.max(95,205-6.5*Math.sqrt(Math.max(1,m)));
 /** a가 b를 이길 수 있나: 몸집이 1.2배는 되어야 한다. */
 const beats=(a,b)=>a.m>=b.m*EDGE;
+/** 바다가 얼마나 거친가(0~1). 가장 컸을 때의 몸집으로 정하므로, 작아져도 다시 쉬워지지는 않는다. 처음엔 느긋하고 클수록 어려워진다. */
+const hard=g=>clamp((g.peak-START)/(GOAL*.8-START),0,1);
+const litterWant=g=>5+Math.round(17*hard(g)),bigWant=g=>hard(g)<.12?1:hard(g)<.45?2:3,rivalPace=g=>.6+.42*hard(g);
 const far=(g,min)=>{for(let i=0;i<40;i++){const x=80+g.R()*(W-160),y=80+g.R()*(H-160);if(Math.hypot(x-g.me.x,y-g.me.y)>min)return[x,y];}return[g.me.x<W/2?W-120:120,g.me.y<H/2?H-120:120];};
 function create(seed){
  const g={seed:seed>>>0||1,R:rng(seed),t:0,state:'play',me:{id:0,x:W/2,y:H/2,a:0,m:START,mine:true},fish:[],food:[],bad:[],peak:START,ate:0,hurt:0,saved:false,inv:2.5,slow:0,boosting:false,drip:0,spawn:0,nid:1,won:false,by:'',events:[]};
- for(let i=0;i<RIVALS;i++)addRival(g,i);stock(g);return g;
+ for(let i=0;i<RIVALS;i++)addRival(g,i);stock(g);g.food=g.food.filter(f=>Math.hypot(f.x-g.me.x,f.y-g.me.y)>70);/* 첫 한입은 스스로 찾아 먹는다 */return g;
 }
-/** 다른 물고기 하나를 들인다. 언제나 나보다 작은 것 셋, 큰 것 둘은 있도록 몸집을 고른다(끝이 가까우면 큰 것은 하나). */
+/** 다른 물고기 하나를 들인다. 언제나 나보다 작은 것 셋은 있고, 큰 것은 처음엔 하나, 클수록 둘, 셋으로 는다. */
 function addRival(g,i){
- const me=g.me.m,small=g.fish.filter(f=>me>=f.m*EDGE).length,big=g.fish.filter(f=>f.m>=me*EDGE).length,wantBig=me>=GOAL*.8?1:2;
- let m;if(small<3)m=Math.max(3,me*(.25+g.R()*.5));else if(big<wantBig)m=me*(1.35+g.R()*.9)+4;else m=Math.max(3,me*(.3+g.R()*1.5));
- if(i!=null&&g.t===0)m=[5,6,7,8,14,18,26,34,48][i];/* 처음 바다: 작은 것 넷, 큰 것 다섯 */
+ const me=g.me.m,small=g.fish.filter(f=>me>=f.m*EDGE).length,big=g.fish.filter(f=>f.m>=me*EDGE).length,wantBig=bigWant(g);
+ let m;if(small<3)m=Math.max(3,me*(.25+g.R()*.5));else if(big<wantBig)m=me*(1.35+g.R()*.9)+4;else m=Math.max(3,me*(.3+g.R()*.85));
+ if(i!=null&&g.t===0)m=[4,5,5,6,7,7,8,9,20][i];/* 처음 바다: 작은 것 일곱, 비슷한 것 하나, 큰 것 하나 */
  const[x,y]=far(g,g.t===0?260:620),kind=m>=me*1.6&&g.R()<.6?4:Math.floor(g.R()*4);
  g.fish.push({id:g.nid++,x,y,a:g.R()*TAU,m,kind,think:g.R()*.4,tx:x,ty:y,care:g.R()<.75});
 }
 function stock(g){
  let p=0,s=0;for(const f of g.food){if(f.k==='plankton')p++;else if(f.k==='shrimp')s++;}
- for(;p<PLANKTON;p++)g.food.push({k:'plankton',x:30+g.R()*(W-60),y:30+g.R()*(H-60),ph:g.R()*TAU});
+ /* 플랑크톤은 서너 알씩 무리 지어 떠 있다: 한 번 찾으면 여러 알을 먹는다. */
+ while(p<PLANKTON){const cx=60+g.R()*(W-120),cy=60+g.R()*(H-120),n=Math.min(PLANKTON-p,2+Math.floor(g.R()*4));for(let i=0;i<n;i++,p++)g.food.push({k:'plankton',x:clamp(cx+(g.R()-.5)*110,30,W-30),y:clamp(cy+(g.R()-.5)*110,30,H-30),ph:g.R()*TAU});}
  for(;s<SHRIMP;s++)g.food.push({k:'shrimp',x:60+g.R()*(W-120),y:60+g.R()*(H-120),ph:g.R()*TAU});
- const want=Math.min(26,12+Math.floor(g.me.m/25));
+ const want=litterWant(g);
  while(g.bad.length<want){const[x,y]=far(g,200),r=g.R();g.bad.push({k:r<.5?'bag':r<.82?'bottle':'net',x,y,a:g.R()*TAU,ph:g.R()*TAU});}
 }
 /** 몸집 v만큼의 먹이를 (x,y) 둘레에 흩는다. */
 function spill(g,x,y,v,spread){const n=clamp(Math.round(v/3),1,14),each=v/n;for(let i=0;i<n;i++){const a=g.R()*TAU,d=g.R()*spread;g.food.push({k:'bit',v:each,x:clamp(x+Math.cos(a)*d,20,W-20),y:clamp(y+Math.sin(a)*d,20,H-20),ph:g.R()*TAU});}}
-function move(f,dt,want,speed){if(want!=null)f.a+=clamp(wrap(want-f.a),-5*dt,5*dt);f.x=clamp(f.x+Math.cos(f.a)*speed*dt,14,W-14);f.y=clamp(f.y+Math.sin(f.a)*speed*dt,14,H-14);}
+function move(f,dt,want,speed,turn=5){if(want!=null)f.a+=clamp(wrap(want-f.a),-turn*dt,turn*dt);f.x=clamp(f.x+Math.cos(f.a)*speed*dt,14,W-14);f.y=clamp(f.y+Math.sin(f.a)*speed*dt,14,H-14);}
 function think(g,f){
  const all=[g.me,...g.fish],r=radius(f.m);let flee=null,fd=1e9,prey=null,pd=1e9;
- for(const o of all){if(o===f)continue;const d=Math.hypot(o.x-f.x,o.y-f.y);if(beats(o,f)&&d<230+radius(o.m)&&d<fd){fd=d;flee=o;}else if(beats(f,o)&&d<(o.mine?210:300)&&d<pd&&!(o.mine&&g.inv>0)){pd=d;prey=o;}/* 나는 조금 덜 멀리서 알아챈다 */}
+ for(const o of all){if(o===f)continue;const d=Math.hypot(o.x-f.x,o.y-f.y);if(beats(o,f)&&d<230+radius(o.m)&&d<fd){fd=d;flee=o;}else if(beats(f,o)&&d<(o.mine?140+130*hard(g):300)&&d<pd&&!(o.mine&&g.inv>0)){pd=d;prey=o;}/* 나는 덜 멀리서 알아챈다. 바다가 거칠수록 더 멀리서 알아챈다 */}
  if(flee){f.tx=f.x+(f.x-flee.x)*3;f.ty=f.y+(f.y-flee.y)*3;f.mode='flee';return;}
  if(prey){f.tx=prey.x;f.ty=prey.y;f.mode='hunt';return;}
  let best=null,bd=520;for(const o of g.food){const d=Math.hypot(o.x-f.x,o.y-f.y)/(o.k==='shrimp'?2.5:o.k==='bit'?1.6:1);if(d<bd){bd=d;best=o;}}
@@ -50,25 +54,28 @@ function think(g,f){
  /* 조심성 있는 물고기는 쓰레기를 비켜 간다. 넷에 하나는 그냥 삼킨다. */
  if(f.care)for(const b of g.bad){const dx=b.x-f.x,dy=b.y-f.y,d=Math.hypot(dx,dy);if(d<r+70&&dx*(f.tx-f.x)+dy*(f.ty-f.y)>0){f.tx=f.x-dy*3+(f.tx-f.x)*.3;f.ty=f.y+dx*3+(f.ty-f.y)*.3;break;}}
 }
-/** 한 걸음. input: {a: 가고 싶은 쪽(라디안) 또는 null, boost: 쌩!} */
+/** 한 걸음. input: {a: 가고 싶은 쪽(라디안) 또는 null(손을 뗌: 가던 쪽으로 천천히 떠간다), power: 0~1 세기(없으면 1), boost: 쌩!} */
 function step(g,dt,input){
  if(g.state!=='play')return g;dt=Math.min(.05,dt);g.t+=dt;g.events.length=0;g.inv=Math.max(0,g.inv-dt);g.slow=Math.max(0,g.slow-dt);
  const me=g.me,can=!!(input&&input.boost)&&me.m>BOOST_MIN;g.boosting=can;
- move(me,dt,input&&input.a!=null?input.a:null,input&&input.a==null&&!can?0:speedOf(me.m)*(can?1.75:1)*(g.slow>0?.45:1));
- if(can){const c=BOOST_COST*dt;me.m-=c;g.drip+=c;if(g.drip>=2){g.drip-=2;const r=radius(me.m)+10;g.food.push({k:'bit',v:2,x:clamp(me.x-Math.cos(me.a)*r,20,W-20),y:clamp(me.y-Math.sin(me.a)*r,20,H-20),ph:0});}}
+ const idle=!input||input.a==null,pw=idle?(can?1:DRIFT):clamp(input.power==null?1:input.power,.3,1);
+ move(me,dt,idle?null:input.a,speedOf(me.m)*(can?1.75:pw)*(g.slow>0?.45:1),9);
+ if(can){const c=BOOST_COST*dt;me.m-=c;g.drip+=c;if(g.drip>=2){g.drip-=2;const r=radius(me.m)+REACH+14;/* 내 입이 닿지 않는 뒤쪽에 흘린다 */g.food.push({k:'bit',v:2,x:clamp(me.x-Math.cos(me.a)*r,20,W-20),y:clamp(me.y-Math.sin(me.a)*r,20,H-20),ph:0});}}
+ const pace=rivalPace(g);
  for(const f of g.fish){f.think-=dt;if(f.think<=0){f.think=.3+g.R()*.25;think(g,f);}
-  move(f,dt,Math.atan2(f.ty-f.y,f.tx-f.x),speedOf(f.m)*(f.mode==='flee'?1.12:f.mode==='hunt'?1:f.mode==='roam'?.6:.9));}
+  move(f,dt,Math.atan2(f.ty-f.y,f.tx-f.x),speedOf(f.m)*pace*(f.mode==='flee'?1.12:f.mode==='hunt'?1:f.mode==='roam'?.6:.9));}
  // 먹기: 먹이는 커지고 쓰레기는 작아진다.
  const all=[me,...g.fish];
  for(const f of all){const r=radius(f.m);
-  for(let i=g.food.length-1;i>=0;i--){const o=g.food[i];if(Math.abs(o.x-f.x)<r+8&&Math.hypot(o.x-f.x,o.y-f.y)<r+6){const v=o.k==='bit'?o.v:FOOD[o.k];f.m+=v;g.food.splice(i,1);if(f.mine)g.events.push({t:'eat',k:o.k,v});}}
-  for(let i=g.bad.length-1;i>=0;i--){const o=g.bad[i];if(Math.hypot(o.x-f.x,o.y-f.y)<r+7){if(f.mine&&g.inv>0)continue;const was=f.m;f.m=Math.max(f.mine?5:3,f.m+BAD[o.k]);g.bad.splice(i,1);if(f.mine){g.hurt++;if(o.k==='net')g.slow=1.3;g.events.push({t:'bad',k:o.k,v:f.m-was});}}}}
+  for(let i=g.food.length-1;i>=0;i--){const o=g.food[i];if(Math.abs(o.x-f.x)<r+REACH&&Math.hypot(o.x-f.x,o.y-f.y)<r+(f.mine?REACH:6)){const v=o.k==='bit'?o.v:FOOD[o.k];f.m+=v;g.food.splice(i,1);if(f.mine)g.events.push({t:'eat',k:o.k,v});}}
+  for(let i=g.bad.length-1;i>=0;i--){const o=g.bad[i];if(Math.hypot(o.x-f.x,o.y-f.y)<(f.mine?r*.75+4:r+7)){if(f.mine&&g.inv>0)continue;const was=f.m;f.m=Math.max(f.mine?5:3,f.m+BAD[o.k]);g.bad.splice(i,1);if(f.mine){g.hurt++;if(o.k==='net')g.slow=1.3;g.events.push({t:'bad',k:o.k,v:f.m-was});}}}}
  // 큰 물고기가 작은 물고기를 들이받으면 작은 쪽은 먹이를 남기고 사라진다.
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){let a=all[i],b=all[j];if(a.gone||b.gone)continue;if(b.m>a.m)[a,b]=[b,a];if(!beats(a,b))continue;
   if(Math.hypot(a.x-b.x,a.y-b.y)>radius(a.m)-radius(b.m)*.25)continue;if(b.mine&&g.inv>0)continue;
   b.gone=true;a.m+=b.m*.3;spill(g,b.x,b.y,b.m*.5,radius(b.m)+26);
   if(a.mine){g.ate++;g.events.push({t:'win',name:KINDS[b.kind].name,v:b.m*.3});}
   if(b.mine){g.by=KINDS[a.kind].name;g.state=g.saved?'over':'ask';g.events.push({t:'lost',name:g.by});}}
+ for(const f of g.fish)if(f.m>CAP)f.m=CAP;/* 다른 물고기는 끝없이 커지지 않는다 */
  if(g.fish.some(f=>f.gone)){g.fish=g.fish.filter(f=>!f.gone);}
  if(g.fish.length<RIVALS){g.spawn+=dt;if(g.spawn>2.2){g.spawn=0;addRival(g);}}
  if(me.m>=GOAL&&g.state==='play'){me.m=GOAL;}stock(g);g.peak=Math.max(g.peak,me.m);
@@ -99,7 +106,7 @@ function record(save,g){const s=cleanSave(save),peak=Math.floor(g.peak),out={new
 function boot(){
  const $=id=>document.getElementById(id),cv=$('sea');if(!cv)return;const c=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const read=()=>{try{return cleanSave(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){return cleanSave(null);}};
- let save=read(),g=null,vw=0,vh=0,dpr=1,raf=0,last=0,paused=false,keys={},point=null,boost=false,data=null,q=null,ac=null,shake=0,pops=[],cam={x:W/2,y:H/2,k:1},pressed=false;
+ let save=read(),g=null,vw=0,vh=0,dpr=1,raf=0,last=0,paused=false,keys={},point=null,boost=false,data=null,q=null,ac=null,shake=0,pops=[],cam={x:W/2,y:H/2,k:1},pressed=false,power=1;
  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}};
  const stick=window.DokdoJoystick?window.DokdoJoystick.create($('main')):null;
  const PANELS=['title','pause-panel','ask','result'];
@@ -149,7 +156,7 @@ function boot(){
   $('h-goal').textContent=n?'다음 · '+n[1]+' '+n[0]:'가장 커졌어요!';
   const b=board(g),at=b.findIndex(x=>x.me),show=b.slice(0,4);if(at>3)show[3]=b[at];$('board-list').replaceChildren(...show.map(x=>{const li=document.createElement('li');if(x.me)li.className='me';const i=b.indexOf(x)+1;li.innerHTML='<b></b><span></span><i></i>';li.children[0].textContent=i;li.children[1].textContent=x.name;li.children[2].textContent=x.m;return li;}));
   const can=g.me.m>BOOST_MIN;$('boost').classList.toggle('off',!can);$('boost-text').textContent=can?'쌩!':'작아서 못 해요';
-  const rk=rankOf(g.me.m);if(rankNow&&rk!==rankNow&&RANKS.findIndex(r=>r[1]===rk)>RANKS.findIndex(r=>r[1]===rankNow)){banner(rk,'몸집 '+m+' 달성!');SFX.rank();}rankNow=rk;
+  const rk=rankOf(g.me.m);if(rankNow&&rk!==rankNow&&RANKS.findIndex(r=>r[1]===rk)>RANKS.findIndex(r=>r[1]===rankNow)){banner(rk,'몸집 '+m+' 달성! 바다가 조금 더 거칠어져요');SFX.rank();}rankNow=rk;
  }
  let bannerT=0;function banner(big,small){$('banner-big').textContent=big;$('banner-small').textContent=small;const b=$('banner');b.hidden=false;$('board').classList.add('shy');clearTimeout(bannerT);bannerT=setTimeout(()=>{b.hidden=true;$('board').classList.remove('shy');},2200);$('live').textContent=big+'. '+small;}
  function pop(text,col){const up=pops.filter(p=>p.t>.75).length;pops.push({text,col,x:g.me.x,y:g.me.y-radius(g.me.m)-12-up*26/cam.k,t:1.1});if(pops.length>6)pops.shift();}
@@ -160,13 +167,13 @@ function boot(){
   else if(e.t==='lost'){shake=1;SFX.lost();}
   else if(e.t==='goal'){SFX.rank();}}}
  function steer(){
-  if(stick&&stick.on)return Math.atan2(stick.y,stick.x);
+  if(stick&&stick.on){power=Math.hypot(stick.x,stick.y);return Math.atan2(stick.y,stick.x);}power=1;
   const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);if(kx||ky)return Math.atan2(ky,kx);
-  if(point){const r=cv.getBoundingClientRect(),dx=point.x-r.left-vw/2,dy=point.y-r.top-vh/2;if(Math.hypot(dx,dy)>10)return Math.atan2(dy,dx);}
-  return pressed?null:g.me.a;/* 손을 떼도 가던 쪽으로 계속 헤엄친다 */
+  if(point){const r=cv.getBoundingClientRect(),dx=point.x-r.left-vw/2,dy=point.y-r.top-vh/2;const d=Math.hypot(dx,dy);if(d>14){power=clamp(d/110,.3,1);return Math.atan2(dy,dx);}}
+  return null;/* 손을 떼면 가던 쪽으로 천천히 떠간다: 멈춰서 둘러볼 수 있다 */
  }
  function loop(now){raf=0;if(!g||paused||g.state!=='play')return;const dt=Math.min(.05,(now-last)/1000||0);last=now;
-  step(g,dt,{a:steer(),boost:boost||!!keys[' ']});events();shake=Math.max(0,shake-dt*2.4);for(const p of pops)p.t-=dt;pops=pops.filter(p=>p.t>0);hud();draw(now/1000);
+  {const a=steer();step(g,dt,{a,power,boost:boost||!!keys[' ']});}events();shake=Math.max(0,shake-dt*2.4);for(const p of pops)p.t-=dt;pops=pops.filter(p=>p.t>0);hud();draw(now/1000);
   if(g.state==='ask'){ask();return;}if(g.state==='over'){finish();return;}raf=requestAnimationFrame(loop);}
  const go=()=>{if(!raf&&g&&!paused&&g.state==='play'){last=performance.now();raf=requestAnimationFrame(loop);}};
  function start(seed){wake();g=create(seed==null?(Math.random()*2**32)>>>0:seed);rankNow=rankOf(g.me.m);pops=[];paused=false;boost=false;point=null;keys={};cam.x=g.me.x;cam.y=g.me.y;only(null);hud();banner('플랑크톤을 먹어요','빨간 테 물고기와 쓰레기는 피해요');bank();go();}
@@ -192,13 +199,13 @@ function boot(){
  const bb=$('boost');bb.addEventListener('pointerdown',e=>{e.preventDefault();boost=true;try{bb.setPointerCapture(e.pointerId);}catch(x){}});for(const k of['pointerup','pointercancel','lostpointercapture'])bb.addEventListener(k,()=>{boost=false;});bb.addEventListener('contextmenu',e=>e.preventDefault());
  cv.addEventListener('pointerdown',e=>{if(!g||g.state!=='play'||paused)return;pressed=true;point={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(x){}});
  cv.addEventListener('pointermove',e=>{if(point&&(e.buttons||e.pointerType==='touch'))point={x:e.clientX,y:e.clientY};else if(g&&e.pointerType==='mouse'&&!window.DokdoJoystick.touchy())point={x:e.clientX,y:e.clientY};});
- for(const k of['pointerup','pointercancel'])cv.addEventListener(k,e=>{pressed=false;if(e.pointerType!=='mouse')point=null;});
+ for(const k of['pointerup','pointercancel'])cv.addEventListener(k,e=>{pressed=false;if(e.pointerType!=='mouse'||window.DokdoJoystick.touchy())point=null;});
  addEventListener('keydown',e=>{if(!g||g.state!=='play')return;if(e.key==='Escape'||e.key==='p'){pause(!paused);return;}if(paused)return;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();keys[e.key.length===1?e.key.toLowerCase():e.key]=true;});
  addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false;});addEventListener('blur',()=>{keys={};boost=false;});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&g.state==='play'&&!paused)pause(true);});
  addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);size();title();
  api.test={game:()=>g,start,get save(){return save;},step:(n,input)=>{for(let i=0;i<n;i++)step(g,1/60,input||{a:g.me.a});events();hud();draw(performance.now()/1000);if(g.state==='ask'){if($('ask').hidden)ask();}else if(g.state==='over'&&$('result').hidden)finish();},paused:()=>paused,ready:()=>!!data,cam:()=>cam};
 }
-const api={KEY,W,H,START,GOAL,EDGE,RIVALS,KINDS,RANKS,FOOD,BAD,BAD_NAME,PLANKTON,SHRIMP,BOOST_MIN,rankOf,nextRank,radius,speedOf,beats,create,step,rescue,board,pickQuestion,cleanSave,record,rng,boot};
+const api={CAP,hard,litterWant,bigWant,rivalPace,DRIFT,REACH,KEY,W,H,START,GOAL,EDGE,RIVALS,KINDS,RANKS,FOOD,BAD,BAD_NAME,PLANKTON,SHRIMP,BOOST_MIN,rankOf,nextRank,radius,speedOf,beats,create,step,rescue,board,pickQuestion,cleanSave,record,rng,boot};
 return api;
 });

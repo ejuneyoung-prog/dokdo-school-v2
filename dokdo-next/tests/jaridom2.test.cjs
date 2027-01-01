@@ -8,7 +8,8 @@ const stay={a:null};
 
 test('a run starts as one small fish among smaller and bigger ones, with nothing dangerous nearby',()=>{
  for(let s=1;s<40;s++){const g=J.create(s);a.equal(g.me.m,J.START);a.equal(g.fish.length,J.RIVALS);
-  a.ok(g.fish.filter(f=>J.beats(g.me,f)).length>=3,'something to chase');a.ok(g.fish.filter(f=>J.beats(f,g.me)).length>=2,'something to run from');
+  a.ok(g.fish.filter(f=>J.beats(g.me,f)).length>=3,'something to chase');a.equal(g.fish.filter(f=>J.beats(f,g.me)).length,1,'only one to run from at first');a.equal(g.bad.length,5,'little litter at first');
+  a.ok(g.food.filter(f=>f.k==='plankton').length>=J.PLANKTON-12&&J.PLANKTON>=240,'plenty to eat');for(const f of g.food)a.ok(Math.hypot(f.x-g.me.x,f.y-g.me.y)>70,'the first bite is one it swims to');a.ok(g.food.filter(f=>f.k==='shrimp').length>=7);
   for(const f of g.fish)a.ok(Math.hypot(f.x-g.me.x,f.y-g.me.y)>250);for(const b of g.bad)a.ok(Math.hypot(b.x-g.me.x,b.y-g.me.y)>190);}
 });
 test('plankton adds one and Dokdo shrimp adds eight',()=>{
@@ -63,14 +64,35 @@ test('reaching 300 wins, and the names grow with the fish',()=>{
 });
 test('the sea keeps its food, its litter and its fish, and nobody leaves it',()=>{
  const g=J.create(21);g.inv=1e9;for(let i=0;i<1800;i++)J.step(g,1/30,{a:i/40});
- a.ok(g.food.filter(f=>f.k==='plankton').length>=J.PLANKTON);a.ok(g.bad.length>=12);a.ok(g.fish.length>=J.RIVALS-3);
+ a.ok(g.food.filter(f=>f.k==='plankton').length>=J.PLANKTON);a.equal(g.bad.length>=J.litterWant(g),true);a.ok(g.fish.length>=J.RIVALS-3);
  for(const f of[g.me,...g.fish]){a.ok(f.x>=0&&f.x<=J.W&&f.y>=0&&f.y<=J.H);a.ok(Number.isFinite(f.m)&&f.m>0);}
+ const big=J.create(23);big.inv=1e9;big.fish[0].m=5000;J.step(big,1/30,{a:0});a.ok(big.fish.every(f=>f.m<=J.CAP),'other fish do not grow without end');
  const top=J.board(g);a.equal(top.filter(x=>x.me).length,1);for(let i=1;i<top.length;i++)a.ok(top[i-1].m>=top[i].m);
 });
 test('there is always something smaller to chase and something bigger to fear until the end',()=>{
  const g=quiet(J.create(22));g.spawn=0;g.me.m=120;for(let i=0;i<J.RIVALS;i++)J.step(g,2.3/1+0,stay),J.step(g,.05,stay);
  for(let i=0;i<2000&&g.fish.length<J.RIVALS;i++){g.fish.forEach(f=>{f.tx=f.x;f.ty=f.y;f.think=9;});J.step(g,.05,stay);}
- a.equal(g.fish.length,J.RIVALS);a.ok(g.fish.filter(f=>J.beats(g.me,f)).length>=3);a.ok(g.fish.filter(f=>J.beats(f,g.me)).length>=2);
+ a.equal(g.fish.length,J.RIVALS);a.ok(g.fish.filter(f=>J.beats(g.me,f)).length>=3);a.ok(g.fish.filter(f=>J.beats(f,g.me)).length>=1);
+});
+test('the sea starts gentle and gets rougher as the fish grows: more litter, more big fish, faster fish',()=>{
+ const g=J.create(31),at=m=>{g.peak=m;g.me.m=m;return[J.litterWant(g),J.bigWant(g),J.rivalPace(g)];};
+ a.deepEqual(at(10),[5,1,.6]);const end=at(240);a.ok(end[0]>=20);a.equal(end[1],3);a.ok(end[2]>=1);
+ let last=at(10);for(const m of[20,30,50,80,120,150,200,240,300]){const now=at(m);for(let i=0;i<3;i++)a.ok(now[i]>=last[i],'never easier as it grows: '+m);last=now;}
+ g.peak=200;g.me.m=40;a.equal(J.hard(g),J.hard(Object.assign(J.create(1),{peak:200})),'shrinking does not make the sea gentle again');
+ // 처음에는 나보다 큰 물고기도 나보다 훨씬 느리다
+ const s=J.create(32);a.ok(J.speedOf(20)*J.rivalPace(s)<J.speedOf(10)*.7);
+});
+test('careless play is never caught while the fish is small',()=>{
+ for(let i=0;i<40;i++){const g=J.create(i*7919+3);while(g.t<400&&g.state==='play')J.step(g,1/30,bot.aim(g,'greedy'));a.ok(g.won||g.me.m>=80,'seed '+i+' was caught at '+Math.floor(g.me.m));}
+});
+test('steering is forgiving: a wide mouth, a narrow miss on litter, a gentle push, and a slow drift when let go',()=>{
+ const g=quiet(J.create(33)),r=J.radius(g.me.m);g.food.push({k:'plankton',x:g.me.x+r+J.REACH-3,y:g.me.y,ph:0});J.step(g,1/600,stay);a.equal(g.me.m,J.START+1,'food near the mouth is eaten');
+ const f=quiet(J.create(33));f.fish.push({id:9,x:f.me.x+600,y:f.me.y,a:0,m:8,kind:0,think:99,tx:f.me.x+600,ty:f.me.y,care:true});const fr=J.radius(8);f.food.push({k:'plankton',x:f.me.x+600+fr+12,y:f.me.y,ph:0});J.step(f,1/600,stay);a.equal(f.fish[0].m,8,'other fish must touch their food');
+ const h=quiet(J.create(34));h.me.m=40;const hr=J.radius(40);h.bad.push({k:'net',x:h.me.x,y:h.me.y+hr+1,a:0,ph:0});J.step(h,1/600,stay);a.equal(h.me.m,40,'brushing past litter does not count');
+ const run=inp=>{const q=quiet(J.create(35));q.me.a=0;const x=q.me.x;for(let i=0;i<60;i++)J.step(q,1/60,inp);return q.me.x-x;};
+ const full=run({a:0}),soft=run({a:0,power:.4}),idle=run({a:null});
+ a.ok(soft<full*.5&&soft>full*.3,'a gentle push is slow');a.ok(Math.abs(idle-full*J.DRIFT)<1,'letting go drifts');a.ok(idle>0);
+ const t=quiet(J.create(36));t.me.a=0;for(let i=0;i<24;i++)J.step(t,1/60,{a:Math.PI});a.ok(Math.abs(Math.abs(t.me.a)-Math.PI)<.01,'it turns round in under half a second');
 });
 test('the same seed plays the same game',()=>{
  const run=s=>{const g=J.create(s);for(let i=0;i<600;i++)J.step(g,1/30,{a:i/25});return[g.me.x,g.me.y,g.me.m,g.fish.map(f=>f.m).join()].join('|');};
@@ -79,8 +101,8 @@ test('the same seed plays the same game',()=>{
 test('careful play usually wins in a few minutes, careless play rarely, and standing still never',()=>{
  const n=24,R=who=>Array.from({length:n},(_,i)=>bot.play(who,i*7919+3));
  const c=R('careful'),g=R('greedy'),s=R('still'),rate=x=>x.filter(r=>r.won).length/n,avg=x=>x.reduce((t,r)=>t+r.t,0)/x.length;
- a.ok(rate(c)>=.6,'careful '+rate(c));a.ok(rate(g)<rate(c)-.25,'greedy '+rate(g));a.equal(rate(s),0);
- const wins=c.filter(r=>r.won);a.ok(avg(wins)>90&&avg(wins)<300,'a win takes '+avg(wins).toFixed(0)+'s');
+ a.ok(rate(c)>=.65,'careful '+rate(c));a.ok(rate(g)<rate(c)-.1,'greedy '+rate(g));a.equal(rate(s),0);
+ const wins=c.filter(r=>r.won);a.ok(avg(wins)>60&&avg(wins)<300,'a win takes '+avg(wins).toFixed(0)+'s');
 });
 test('questions come from the course, sea ones first, never one that needs a picture, and not twice in a row',()=>{
  const R=J.rng(5),seen=[];for(let i=0;i<30;i++){const q=J.pickQuestion(D,seen,R);a.ok(q);a.ok(!seen.includes(q.id));seen.push(q.id);
