@@ -47,7 +47,7 @@ test('a saved legacy puzzle completion retains eight outgoing litter icons and a
 test('hammer rescue animates its target and reports rescue without changing award rules',async()=>{const f=dropFixture(true);await f.c.drop(0,7);a.equal(f.c.game.rescued,1);a.equal(f.c.game.hammers,1);a.equal(f.cells[56].icons.length,1);a.ok(f.events.some(x=>typeof x==='string'&&x.includes('구조 성공')));});
 test('runner collision, star and pass deliver distinct feedback from real step events',()=>{
  for(const type of ['hit','star','pass']){
-  const game=G.newRunner();game.spawn=99;if(type==='hit')game.objects=[{kind:'guard',x:130,w:34,h:70,passed:false}];if(type==='star')game.stars=[{x:126,y:264,got:false}];if(type==='pass')game.objects=[{kind:'flower',x:50,w:34,h:36,passed:false}];
+  const game=G.newRunner();game.spawn=99;if(type==='hit'){game.easy=0;game.objects=[{kind:'guard',id:'pile',x:130,w:36,h:68,passed:false}];}if(type==='star')game.stars=[{x:126,y:264,got:false}];if(type==='pass')game.objects=[{kind:'flower',x:50,w:34,h:36,passed:false}];
   const events=[],c=vm.createContext({G,A:{runner(){}},game,paused:false,active:{id:'fixture'},kind:'runner',lastFrame:1,dirtyRunner:false,lastSaved:0,frame:0,$:()=>({width:900}),stageLabel(){},scorebar(){},tone(){},runnerFeedback:k=>events.push(k),text(){},clearRound:async()=>{},endRun:async()=>{},saveRun:async()=>{},fail:e=>{throw e;},requestAnimationFrame:()=>1});vm.runInContext(part(source('games.js'),'function runFrame(','let jumpHeld=false;'),c);c.runFrame(17);a.ok(events.includes(type),type);
  }
 });

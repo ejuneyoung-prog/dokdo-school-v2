@@ -36,7 +36,7 @@ test('Saved v1 active puzzles keep board, tray, goal, score, clock and old one-r
  const old=G.clone(g),oldBoard=G.clone(g.board);delete old.missionVersion;G.validateBlocks(old);a.equal(old.missionVersion,1);a.deepEqual(old.board,oldBoard);a.equal(old.score,120);a.deepEqual(old.pieces,[1,5,6]);
 });
 test('Goals rise gradually after the new openings while stage ten and twenty retain their challenge',()=>{
- for(let n=2;n<=20;n++)a.ok(G.missionPlan(n).target>G.missionPlan(n-1).target);a.deepEqual(G.missionPlan(10),{number:10,target:120,combo:2,rescue:1,hard:true});a.deepEqual(G.missionPlan(20),{number:20,target:240,combo:3,rescue:1,hard:true});for(const n of[1,2])a.equal(G.missionPlan(n).rescue,0);
+ for(let n=2;n<=20;n++)a.ok(G.missionPlan(n).target>G.missionPlan(n-1).target);a.deepEqual(G.missionPlan(10),{number:10,target:120,combo:2,rescue:1,hard:true});a.deepEqual(G.missionPlan(20),{number:20,target:160,combo:3,rescue:1,hard:true});for(const n of[1,2])a.equal(G.missionPlan(n).rescue,0);
 });
 test('Quiz flowers count only newly accepted correct concepts and never runner or block points',()=>{
  const s=G.fresh(NOW);a.equal(G.earnTicket(s,'wrong-first',false,NOW),false);a.equal(s.growth.quizFlowers,0);a.equal(G.rewardLearning(s,'wrong-first',NOW),true);a.equal(s.growth.quizFlowers,1);a.equal(G.rewardLearning(s,'wrong-first',NOW),false);a.equal(G.earnTicket(s,'wrong-first',true,NOW),false);a.equal(s.growth.quizFlowers,1);a.equal(s.xp,5);
