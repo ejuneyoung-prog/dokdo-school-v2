@@ -355,6 +355,7 @@ function renderHome(){
 }
 function renderGradeLine(idPrefix,s,a){
  const el=$(idPrefix+'-line');if(!el)return;
+ if(idPrefix==='lesson-grade'){el.hidden=true;return;}// 문제를 푸는 동안에는 점수와 레벨을 보이지 않습니다.
  el.hidden=!a.name;if(!a.name)return;
  const gp=Core.gradeProgress(a.gradeScore);
  if($(idPrefix+'-name'))txt(idPrefix+'-name',a.name);
@@ -668,7 +669,7 @@ function begin(mode){
 function renderCatalog(){
  const s=getS(),p=s?.learningProfile;const list=$('course-unit-list');list.replaceChildren();
  txt('catalog-age',tr('시작 수준 바꾸기','Change starting path'));
- txt('path-name',p?C.trackName(p,language)+tr(' · 독도 과정',' · Dokdo course'):tr('나에게 맞는 독도 과정','Your Dokdo pathway'));
+ txt('path-name',p?tr('독도 과정','Dokdo course'):tr('나에게 맞는 독도 과정','Your Dokdo pathway'));
  txt('path-explanation',p?tr('한 단원은 이어지는 5개 개념입니다. 지리·생태·생활·역사를 함께 배우며, 배움 완료와 오래 기억한 숙달은 따로 표시합니다.','Each unit connects five concepts. Geography, ecology, living and history are covered; completion and lasting mastery are distinct.'):tr('나이대를 고르면 시작 단원과 묻는 방식이 달라집니다. 중학생은 칙령 제41호부터, 초등 저학년은 독도의 위치와 구성부터 시작합니다.','Your selected path changes the starting unit and cognitive demands. Middle school begins with Decree No. 41; early primary begins with Dokdo’s location and composition.'));
  const lap=p?C.lapState(p):null;// 두 번째 바퀴가 열리면 목록의 ✓는 그 바퀴에서 마친 단원을 뜻합니다.
  for(const u of C.DATA.units){
@@ -692,7 +693,7 @@ function renderCatalog(){
    :tr(`더 깊은 과정까지 개념 ${left}개 · 복습으로 다질 수 있어요`,`${left} concepts to go · secure them with review`);
  }
  // 열두 단원을 다 마친 과정은 과정 이름 옆에 완주를 표시합니다(이 기기 안에서만).
- if(p&&e&&e.completed>=12)txt('path-name',C.trackName(p,language)+tr(' · 독도 과정 · 과정 완주 12/12',' · Dokdo course · Course complete 12/12'));
+ if(p&&e&&e.completed>=12)txt('path-name',tr('독도 과정 · 과정 완주 12/12','Dokdo course · Course complete 12/12'));
  if(lap?.open)txt('path-explanation',lap.done?tr(`두 번째 바퀴까지 모두 돌았어요. 섞어 풀기 도전 ${lap.stars}/4.`,`Both laps are finished. Mixed challenges ${lap.stars}/4.`):tr(`두 번째 바퀴 ${lap.count}/12. 같은 단원을 다른 문제로 다시 만나요. 세 단원을 마칠 때마다 섞어 풀기 도전이 열려요. 도전 ${lap.stars}/4.`,`Second lap ${lap.count}/12. Meet each unit again with different questions. A mixed challenge opens after every three units. Challenges ${lap.stars}/4.`));
  const starBtn=$('star-lesson');if(starBtn){starBtn.hidden=!lap?.starReady;starBtn.textContent=tr('섞어 풀기 도전하기','Take the mixed challenge');starBtn.onclick=()=>start('star');}
 }
@@ -882,10 +883,11 @@ function renderResult(q,outcome){
    :tr('이 과정의 열두 단원을 모두 마쳤어요. 학습하기에서 더 깊은 과정을 열 수 있습니다.','You have finished all twelve units. Open a deeper pathway from the learning menu.');
  }
  if(q.mode==='climb'){
-  const c=outcome.climb,rate=tr(`지금까지 정답률 ${c.rate}%`,`Accuracy so far ${c.rate}%`);done=document.createElement('p');done.className='course-done';
-  title.textContent=c.climbed?(c.done?tr('최상 통과! 독도 도전을 모두 마쳤어요','Expert cleared! You finished the Dokdo challenge'):tr(`통과! 다음은 ${c.name.ko}`,`Cleared! Next: ${c.name.en}`)):tr('한 번 더 해 봐요','Try once more');
-  done.textContent=c.climbed&&c.done?((getS()?.name||'').trim()&&mayShare()?tr('운영자가 확인하면 명예의 전당에 올라가요. ','You will appear in the Hall of Fame once the operator confirms. '):'')+rate:c.done||c.climbed?rate:tr('5문제 가운데 4문제를 맞히면 다음 단계로 가요. ','Get 4 of 5 right to move up. ')+rate;
+  const c=outcome.climb,rate=tr(`정답률 ${c.rate}%`,`Accuracy ${c.rate}%`);done=document.createElement('p');done.className='course-done';
+  title.textContent=c.climbed?(c.done?tr('최상 통과!','Expert cleared!'):tr(`통과! 다음은 ${c.name.ko}`,`Cleared! Next: ${c.name.en}`)):tr('한 번 더 해 봐요','Try once more');
+  done.textContent=c.climbed&&c.done?((getS()?.name||'').trim()&&mayShare()?tr('운영자가 확인하면 명예의 전당에 올라가요. ','You will appear in the Hall of Fame once the operator confirms. '):'')+rate:c.done||c.climbed?rate:tr('4개를 맞히면 통과예요. ','Get 4 right to pass. ')+rate;
  }
+ el.classList.toggle('compact',q.mode==='climb');
  const row=document.createElement('div');row.className='button-row';
  const home=document.createElement('button');home.className='button primary';home.textContent=tr('스쿨로 돌아가기','Back to Dokdo Korea School');home.onclick=()=>view('home');
  const more=document.createElement('button');more.className='button secondary';more.textContent=q.mode==='climb'?tr('이어서 도전하기','Keep climbing'):tr('한 번 더 배우기','Learn a little more');more.onclick=()=>start(q.mode==='climb'?'climb':'daily');if(q.mode==='climb'){more.className='button primary';home.className='button secondary';row.append(more,home);}else row.append(home,more);
@@ -898,12 +900,11 @@ function renderResult(q,outcome){
  // 틀린 문제를 넘기면 단원이 끝나지 않고 같은 단원이 다시 나옵니다. 이유를 말없이 되풀이하지 않게 여기서 알립니다.
  let open=null;
  if(q.mode==='daily'&&outcome&&outcome.completed===false&&q.items.some(it=>!getS()?.m?.[it.id]?.courseLearned)){open=document.createElement('p');open.className='fine unit-open';open.textContent=tr('틀린 문제는 다음 수업에 다시 나와요. 그 문제까지 맞히면 이 단원을 마쳐요.','The questions you missed come back next lesson. Get those right too and this unit is done.');}
- // 첫 화면의 질문에 수업이 답합니다. 앱 안의 단계일 뿐 실제 학교 학년 판정은 아닙니다.
- const gp=Core.gradeProgress(M.summary(getS()).gradeScore),grade=document.createElement('p');grade.className='result-grade';const gradeName=document.createElement('strong'),gradeNext=document.createElement('span');gradeName.textContent=tr(`내 독도 학력은 ${gradeLabel(gp.grade)}`,`My Dokdo grade: ${gradeLabel(gp.grade)}`);gradeNext.textContent=gp.graduated?tr('최고 단계 달성','Top level reached'):tr(`다음 단계 ${gradeLabel(Core.GRADES[gp.rank+1])}까지 ${Math.ceil(gp.have)}/${gp.need}`,`${Math.ceil(gp.have)}/${gp.need} to ${gradeLabel(Core.GRADES[gp.rank+1])}`);grade.append(gradeName,gradeNext);
+ // 학년으로 부르는 등급은 아이를 기죽여서 화면에 내지 않습니다(2027-01-01 교수님). 계산과 기록은 그대로 둡니다.
  // 내일 다시 올 이유: 연속일과, 날마다 바뀌는 첫 화면의 한 문제. 둘 다 이미 있는 기능만 말합니다.
  const again=document.createElement('p');again.className='result-again';const days=Math.max(1,getS()?.streak||0);
  again.textContent=tr(`내일 오면 연속 ${days+1}일! 첫 화면에 새 문제가 기다려요.`,`Come back tomorrow for day ${days+1} in a row. A new question will be waiting.`);
- el.append(star,title,count,...(q.mode==='placement'?[]:[grade,again]),desc,note,...(open?[open]:[]),...(noNick?[noNick]:[]),...(done?[done]:[]),facts,row,renderShareRow());document.dispatchEvent(new Event('dokdo:result'));if(detailsOpen&&el.querySelector('.v3-result-details'))el.querySelector('.v3-result-details').open=true;el.focus();
+ el.append(star,title,count,...(q.mode==='placement'?[]:[again]),desc,note,...(open?[open]:[]),...(noNick?[noNick]:[]),...(done?[done]:[]),facts,row,renderShareRow());document.dispatchEvent(new Event('dokdo:result'));if(detailsOpen&&el.querySelector('.v3-result-details'))el.querySelector('.v3-result-details').open=true;el.focus();
 }
 // 복사가 막히는 기기(권한, 앱 내부 브라우저)에서는 공유 목록 안에 문구 칸을 띄워 손으로 복사하게 합니다.
 // 창(prompt)은 새로 연 방송 탭 뒤에 숨거나 앱 내부 브라우저에서 무시될 수 있어 쓰지 않습니다.
@@ -935,8 +936,8 @@ function bragText(){
  const a=M.summary(s),gp=Core.gradeProgress(a.gradeScore);
  const who=(mayShare()&&a.name)||tr('독도 코리아 스쿨','Dokdo Korea School');
  return tr(
-  `${who} · ${levelText(gp)} ${gradeLabel(gp.grade)} · 정답 ${num(a.correct)}문제 · 밝힌 불빛 ${num(a.lights)}개 · ${num(a.xp)} XP`,
-  `${who} · ${levelText(gp)} · ${num(a.correct)} correct · ${num(a.lights)} lights · ${num(a.xp)} XP`);
+  `${who} · 정답 ${num(a.correct)}문제 · 밝힌 불빛 ${num(a.lights)}개 · ${num(a.xp)} XP`,
+  `${who} · ${num(a.correct)} correct · ${num(a.lights)} lights · ${num(a.xp)} XP`);
 }
 function renderShareRow(){
  const wrap=document.createElement('div');wrap.className='share-row';
@@ -1119,7 +1120,7 @@ function renderRecords(){
   }
   renderWeeks(s);
   const legacy=document.createElement('p');legacy.className='fine';legacy.style.gridColumn='1 / -1';
-  legacy.textContent=tr(`학년: ${gradeLabel(Core.gradeProgress(a.gradeScore).grade)} · 연속 출석 ${s.streak||0}일 (주간 집계와 별도)`,`Grade: ${gradeLabel(Core.gradeProgress(a.gradeScore).grade)} · Attendance streak: ${s.streak||0} (separate from weekly totals)`);
+  legacy.textContent=tr(`연속 출석 ${s.streak||0}일 (주간 집계와 별도)`,`Attendance streak: ${s.streak||0} (separate from weekly totals)`);
   $('record-summary').append(legacy);
  }
  renderLegacy();updateStorageStatus();renderCloudPanel(s);renderBadges(s);

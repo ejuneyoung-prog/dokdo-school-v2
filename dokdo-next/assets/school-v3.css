@@ -580,3 +580,12 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
 .v3-climb h2{margin:0;font-size:1.25rem}.v3-climb p{margin:4px 0 0;font-size:1rem;color:#49634f}.v3-climb .button{flex:1 1 11rem;max-width:100%}
 .hall-climb-list{margin:12px 0;padding-left:2.2em}.hall-climb-list li{padding:8px 0;font-size:1rem}.hall-climb-list b{margin-right:12px;overflow-wrap:anywhere}
 .school-v3 #v3-start-slot #start-lesson{background:#fff;color:#23522a;border:1px solid #b9cdb4;box-shadow:none}
+/* 글 줄이기: 설명은 i(.show-info)를 눌렀을 때만 보입니다. */
+.info-i{width:44px;height:44px;border:1px solid #b9cdb4;border-radius:50%;background:#fff;color:#23522a;font:700 1.125rem/1 GmarketSans,sans-serif;cursor:pointer;vertical-align:middle;flex:none}
+.v3-climb>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}.v3-climb>div>p{order:3;flex-basis:100%}
+.v3-home:not(.show-info) :is(#v3-area-label,#v3-subtitle,#v3-lesson-meta,#v3-path,#v3-snapshot-note,.garden-summary p,#v3-review-copy,#v3-play-copy,#v3-home-note,#v3-next-gift){display:none}
+#lesson.compact .lesson-context{align-items:center}#lesson.compact .lesson-context .info-i{margin-left:auto}
+#lesson.compact:not(.show-info) :is(#lesson-stage,#v3-question-scope,.v3-source-details,.dispute-button,#v3-question-guide){display:none}
+#lesson-result.compact .result-score .info-i{margin-left:14px}
+#lesson-result.compact:not(.show-info) :is(.result-again,.v3-result-sea,.v3-result-details){display:none}
+.nav-item[hidden]{display:none!important}
