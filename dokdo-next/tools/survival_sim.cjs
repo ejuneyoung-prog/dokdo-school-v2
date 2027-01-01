@@ -8,15 +8,15 @@ function play(who,seed,perk='none',quiz=.6){
  const R=rng(seed*7919+3),s=E.fresh();s.nights=999;E.start(s,perk,seed*104729+11);const g=s.run,b=g.bag,pick=a=>a[Math.floor(R()*a.length)];
  for(let i=0;i<2000&&g.phase!=='end'&&g.day<=14;i++){
   if(g.phase==='day'){
-   if(g.quiz&&(who!=='random'||R()<.5)){const w=who==='random'?pick(['food','water','wood','rope']):b.water<=b.food?'water':'food';E.radioCall(s,R()<(who==='random'?.35:quiz),w);}
+   if(g.quiz&&(who!=='random'||R()<.5))E.radioCall(s,R()<(who==='random'?.35:quiz));
    const crafts=Object.keys(E.CRAFT).filter(k=>E.canMake(g,k)),ev=['a','b'].filter(c=>E.canEvent(g,c));
-   if(who==='random'){const o=(ev.length?ev.map(c=>()=>E.choose(s,c)):g.drift.map((_,j)=>()=>E.grab(s,j))).concat(R()<.3?crafts.map(k=>()=>E.make(s,k)):[]);pick(o)();continue;}
+   if(who==='random'){const o=(ev.length?ev.map(c=>()=>E.choose(s,c)):g.drift.map((_,j)=>()=>E.grab(s,j))).concat(R()<.3?crafts.map(k=>()=>E.make(s,k)):[]);if(crafts.includes('radio')&&R()<.5){E.make(s,'radio');continue;}/* 신호기 단추는 크게 따로 보인다 */pick(o)();continue;}
    const worth=(x,p)=>{let v=0;const val=k=>k==='food'||k==='water'?(b[k]<1?3:b[k]<3?1.6:.5):k==='part'?(g.made.radio||b.part>=E.PARTS?0:3.2):k==='hp'?(g.hp<5?1.6:.5):k==='raft'?(g.raft<3?3:1.5):k==='next'?(typeof x[k]==='string'?1.5:0):k==='bird'||k==='tip'?(who==='plan'?1:.2):want[k]?2.2:.6;for(const k in x)v+=val(k)*(typeof x[k]==='number'?x[k]:1);return v*p;};
    const want={};
    if(crafts.includes('radio')){E.make(s,'radio');continue;}
    if(crafts.includes('raft')&&g.raft<=(who==='plan'?3:1)){E.make(s,'raft');continue;}
    if(who==='plan'){const sure=g.tip?g.threat:g.sky[0][0],by=E.THREATS[sure].by;if(by&&!g.made[by]){if(crafts.includes(by)){E.make(s,by);continue;}for(const k in E.CRAFT[by].cost)want[k]=1;}}
-   if(g.hp<=(who==='plan'?4:3)){E.rest(s);continue;}
+   if(g.hp<=(who==='plan'?4:3)&&!ev.length){E.rest(s);continue;}
    if(ev.length){const sc=c=>{const o=E.EVENTS[g.ev][c],p=E.eventOdds(g,c)/100;return worth(o.win,p)+worth(o.lose||{},1-p)-worth(o.need||{},1);};E.choose(s,ev.sort((x,y)=>sc(y)-sc(x))[0]);continue;}
    const sc=id=>{const d=E.DRIFT[id],p=E.driftOdds(g,id)/100;return worth(d.gain,p)+(d.far?worth({hp:g.day>=4?-2:-1},1-p):0);};
    E.grab(s,g.drift.map((_,j)=>j).sort((x,y)=>sc(g.drift[y])-sc(g.drift[x]))[0]);continue;}
