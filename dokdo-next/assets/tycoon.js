@@ -1396,7 +1396,7 @@ function vshut(){vm='';vclose=null;vbox.hidden=true;vbox.replaceChildren();cvs.f
 function ladder(){let o=el('ol','v-ladder');V.RANKS.forEach((a,i)=>{let l=el('li',i<v.rank?'done':i===v.rank?'now':'');l.append(el('b','',a.name),el('span','',a.job));o.append(l)});return o}
 function openRank(){
  let r=V.RANKS[v.rank],first=v.told<v.rank,brand=v.told<0,ok=()=>{v.told=v.rank;start();vshut()}
- let top=el('div','v-hero');top.append(pic(v.rank===5?'happy':'cat',3));let w=el('div');w.append(el('strong','',brand?'내가 바로 독도 이장이다!':first?r.name+(v.rank===5?'이 되었어요!':r.name.endsWith('장')?'이 되었어요!':'이에요'):'지금은 '+r.name),el('p','',brand?'독도를 가꾸면 꽃이 피고 새가 돌아와요. 여섯 가지 일을 차례로 맡아 독도 이장이 되어 봐요.':r.rule));top.append(w)
+ let top=el('div','v-hero');top.append(pic(v.rank===5?'happy':'cat',3));let w=el('div');w.append(el('strong','',brand?'내가 바로 독도 이장':first?r.name+(v.rank===5?'이 되었어요!':r.name.endsWith('장')?'이 되었어요!':'이에요'):'지금은 '+r.name),el('p','',brand?'독도를 가꾸면 꽃이 피고 새가 돌아와요. 여섯 가지 일을 차례로 맡아 독도 이장이 되어 봐요.':r.rule));top.append(w)
  let kids=[top];if(brand)kids.push(el('p','v-rule',r.name+' · '+r.rule));kids.push(ladder(),tapBtn('v-go',brand?'섬 가꾸러 가기':first?'시작하기':'계속하기',ok));vopen('rank',brand?'독도 타이쿤':first?'새로 맡은 일':'내가 맡은 일',kids,first?null:ok)
 }
 const kinds=['bottle','can','carton','net','tire']
@@ -1472,7 +1472,7 @@ function hud(){
  let [label,n,max,fn]=target(),w=143
  let f=thin?M(W/182,H/405,2.1):M(u,(W-20)/302)
  let xp=thin?(W-w*f)/2:10*f,yp=H-(thin?107:50)*f
- zone(12*u,12*u,u);words('내가 바로 독도 이장이다!',1,thin?30:29,thin?8.4:8,'#fffdeb','left',130,900,ink)
+ zone(12*u,12*u,u);words('내가 바로 독도 이장',1,thin?30:29,thin?8.4:8,'#fffdeb','left',130,900,ink)
  placeBar(thin,yp,u)
  zone(xp,yp,f)
  let hot=area('quest',0,0,w,40,fn)

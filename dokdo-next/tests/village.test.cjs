@@ -35,7 +35,7 @@ test('the days of the head get harder, what is put off grows, and seven days mak
 });
 test('tending shows on the island, every facility has its own power, nothing leaves the device',()=>{
  const v=V.fresh(1);a.equal(V.bloom(v),0);v.care=60;a.equal(V.bloom(v),30);a.equal(new Set(V.POWER.map(f=>f(2))).size,7);a.ok(V.cap([0,0,3,0,0,0,1])>V.cap([0,0,1,0,0,0,1]));
- const t=read('assets/tycoon.js')+read('assets/village.js');a.doesNotMatch(t,/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|gtag/);a.match(t,/내가 바로 독도 이장이다!/);a.match(t,/가상의 독도예요/);
+ const t=read('assets/tycoon.js')+read('assets/village.js');a.doesNotMatch(t,/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|gtag/);a.match(t,/내가 바로 독도 이장/);a.match(t,/가상의 독도예요/);
  for(const m of read('assets/tycoon.css').matchAll(/font(?:-size)?:[^;}]*?(\d+)px/g))a.ok(+m[1]>=14,m[0]);
 });
 test('every letter the game draws is in its own font',()=>{

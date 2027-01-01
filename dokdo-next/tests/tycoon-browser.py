@@ -92,7 +92,7 @@ with sync_playwright() as pw:
         return pg
 
     pg = page(390, 844)
-    check('the first card says who I am', '내가 바로 독도 이장이다!' in pg.inner_text('#vbox') and pg.evaluate(FIT))
+    check('the first card says who I am', '내가 바로 독도 이장' in pg.inner_text('#vbox') and pg.evaluate(FIT))
     shot(pg, 't1')
     tap(pg, '.v-go')
     tap(pg, '#v-pick')
@@ -186,6 +186,7 @@ with sync_playwright() as pw:
     tap(o, '.v-go')
     until(o, f"{T}.vm==='council'")
     tap(o, '[data-plan]', 0)
+    o.wait_for_timeout(460)
     go(o, "v.plan='clean';v.left=50;const c=document.querySelector('.v-close');if(c)c.click()")
     run(o, 8)
     check('litter comes again after the lighthouse is lit', go(o, 'return s.items.length') >= 3)
