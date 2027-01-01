@@ -47,7 +47,9 @@ GAME = SAVE + '.active.game'
 FITS = "document.documentElement.scrollWidth<=innerWidth&&(()=>{const d=document.getElementById('player-dialog');return !d.open||d.scrollWidth<=d.clientWidth+1})()"
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(headless=True, args=['--no-sandbox'], executable_path=os.environ.get('CHROMIUM_EXECUTABLE') or None)
+    engine = sys.argv[1] if len(sys.argv) > 1 else 'chromium'
+    exe = os.environ.get('CHROMIUM_EXECUTABLE') if engine == 'chromium' else None
+    b = getattr(pw, engine).launch(**({'executable_path': exe} if exe else {}))
 
     def page(w=390, h=844):
         ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True)
