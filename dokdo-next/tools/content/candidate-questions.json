@@ -1,0 +1,418 @@
+{
+ "status": "PENDING_APPROVAL",
+ "note": "승인 전 후보입니다. 화면에 나오지 않고 build_course.py도 읽지 않습니다. 문항 번호는 승인 뒤에 새로 매깁니다.",
+ "sources": {
+  "nahf-guide": {
+   "title": "대한민국 동북아역사재단 · 누구나 쉽게 활용할 수 있는 독도 안내서",
+   "url": "https://www.nahf.or.kr/web/portal/file/pdfView/nn/64573_202411261704566200",
+   "locator": "8~9쪽 · 법적 지위: 국유재산법 제6조 행정재산(관리청: 해양수산부)",
+   "checked": "2027-01-01"
+  },
+  "kiost-people": {
+   "title": "대한민국 한국해양과학기술원 · 독도 인구 및 주민",
+   "url": "https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=69",
+   "locator": "최종덕 씨의 1981년 주소 이전 / 2010년부터 울릉군이 명예주민증 발급",
+   "checked": "2027-01-01"
+  },
+  "kiost-visitors": {
+   "title": "대한민국 한국해양과학기술원 · 독도 방문객 현황",
+   "url": "https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=70",
+   "locator": "2005년 동도 입도 허가제에서 신고제로 전환 / 1회 관람 1시간 이내",
+   "checked": "2027-01-01"
+  },
+  "visit": {
+   "title": "대한민국 외교부 · 주민 및 입도 안내",
+   "url": "https://dokdo.mofa.go.kr/kor/introduce/residence.jsp",
+   "locator": "최종덕 씨 1965년 3월부터 거주 / 여객선사의 일괄 입도신고",
+   "checked": "2027-01-01"
+  },
+  "geology": {
+   "title": "대한민국 한국해양과학기술원 · 독도 지형 및 지질",
+   "url": "https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=66",
+   "locator": "현무암과 조면암 / 조면안산암 / 응회암",
+   "checked": "2027-01-01"
+  },
+  "facility": {
+   "title": "대한민국 외교부 · 독도 주요시설물",
+   "url": "https://dokdo.mofa.go.kr/kor/introduce/facility.jsp",
+   "locator": "디젤발전기 2기 / 태양광발전 15kw",
+   "checked": "2027-01-01"
+  }
+ },
+ "questions": [
+  {
+   "candidateId": "world-05",
+   "sourceIds": [
+    "nahf-guide"
+   ],
+   "stem": {
+    "ko": "독도를 국유재산으로 관리하는 정부 부처는 어디인가요?",
+    "en": "Which ministry manages Dokdo as state property?"
+   },
+   "options": [
+    {
+     "id": "a",
+     "text": {
+      "ko": "해양수산부",
+      "en": "Ministry of Oceans and Fisheries"
+     },
+     "feedback": {
+      "ko": "독도는 국유재산이고, 관리청은 해양수산부예요.",
+      "en": "Dokdo is state property and this ministry is its managing authority."
+     }
+    },
+    {
+     "id": "b",
+     "text": {
+      "ko": "국방부",
+      "en": "Ministry of National Defense"
+     },
+     "feedback": {
+      "ko": "국방부는 나라를 지키는 일을 맡아요. 독도의 국유재산 관리청은 해양수산부예요.",
+      "en": "It handles national defence. The managing authority is the Ministry of Oceans and Fisheries."
+     }
+    },
+    {
+     "id": "c",
+     "text": {
+      "ko": "외교부",
+      "en": "Ministry of Foreign Affairs"
+     },
+     "feedback": {
+      "ko": "외교부는 외교를 맡아요. 독도의 국유재산 관리청은 해양수산부예요.",
+      "en": "It handles diplomacy. The managing authority is the Ministry of Oceans and Fisheries."
+     }
+    }
+   ],
+   "correctOptionId": "a",
+   "takeaway": {
+    "ko": "독도는 나라의 재산이고 해양수산부가 관리해요.",
+    "en": "Dokdo is state property managed by the Ministry of Oceans and Fisheries."
+   },
+   "changedFromWorld": "월드 설명의 ‘국가유산청이 천연보호구역을 따로 맡는다’는 부분은 이 출처만으로는 확인하지 않았습니다.",
+   "review": {
+    "authorReview": "self-reviewed",
+    "independentReview": "pending"
+   }
+  },
+  {
+   "candidateId": "world-08",
+   "sourceIds": [
+    "kiost-people"
+   ],
+   "stem": {
+    "ko": "독도를 찾은 사람이 신청하는 독도명예주민증은 어디에서 발급하나요?",
+    "en": "Which local government issues the Dokdo honorary resident card?"
+   },
+   "options": [
+    {
+     "id": "a",
+     "text": {
+      "ko": "울릉군",
+      "en": "Ulleung County"
+     },
+     "feedback": {
+      "ko": "울릉군이 2010년부터 독도 방문객 가운데 신청한 사람에게 발급해요.",
+      "en": "Ulleung County has issued it to visitors who apply since 2010."
+     }
+    },
+    {
+     "id": "b",
+     "text": {
+      "ko": "포항시",
+      "en": "Pohang City"
+     },
+     "feedback": {
+      "ko": "포항시가 아니라 독도가 속한 울릉군에서 발급해요.",
+      "en": "It is issued by Ulleung County, which includes Dokdo, not Pohang."
+     }
+    },
+    {
+     "id": "c",
+     "text": {
+      "ko": "강릉시",
+      "en": "Gangneung City"
+     },
+     "feedback": {
+      "ko": "강릉시는 강원특별자치도의 도시예요. 명예주민증은 울릉군에서 발급해요.",
+      "en": "Gangneung is in Gangwon. The card is issued by Ulleung County."
+     }
+    }
+   ],
+   "correctOptionId": "a",
+   "takeaway": {
+    "ko": "울릉군은 2010년부터 독도명예주민증을 발급하고 있어요.",
+    "en": "Ulleung County has issued Dokdo honorary resident cards since 2010."
+   },
+   "changedFromWorld": "",
+   "review": {
+    "authorReview": "self-reviewed",
+    "independentReview": "pending"
+   }
+  },
+  {
+   "candidateId": "world-10",
+   "sourceIds": [
+    "kiost-visitors",
+    "visit"
+   ],
+   "stem": {
+    "ko": "2005년 동도에 들어가는 방법은 허가제에서 무엇으로 바뀌었나요?",
+    "en": "In 2005, what replaced the permit system for entering Dongdo?"
+   },
+   "options": [
+    {
+     "id": "a",
+     "text": {
+      "ko": "신고제",
+      "en": "A notification system"
+     },
+     "feedback": {
+      "ko": "2005년부터 일반인도 신고하고 동도에 들어갈 수 있게 되었어요.",
+      "en": "From 2005 the public could enter Dongdo by notification."
+     }
+    },
+    {
+     "id": "b",
+     "text": {
+      "ko": "추첨제",
+      "en": "A lottery system"
+     },
+     "feedback": {
+      "ko": "뽑기로 정하는 방식이 아니에요. 허가제에서 신고제로 바뀌었어요.",
+      "en": "Visitors are not drawn by lot. Permits were replaced by notification."
+     }
+    },
+    {
+     "id": "c",
+     "text": {
+      "ko": "초대제",
+      "en": "An invitation system"
+     },
+     "feedback": {
+      "ko": "초대받은 사람만 가는 곳이 아니에요. 신고하고 들어가는 방식으로 바뀌었어요.",
+      "en": "Entry is not by invitation. It changed to a notification system."
+     }
+    }
+   ],
+   "correctOptionId": "a",
+   "takeaway": {
+    "ko": "2005년 동도 입도는 허가제에서 신고제로 바뀌었고, 여객선 승객의 신고는 선사가 한꺼번에 해요.",
+    "en": "In 2005 entry to Dongdo changed from permits to notification, and ferry operators notify for their passengers together."
+   },
+   "changedFromWorld": "월드의 ‘표를 사면 자동으로 신고’는 외교부 안내의 ‘여객선사가 일괄 입도신고’에 맞춰 고쳐 썼습니다.",
+   "review": {
+    "authorReview": "self-reviewed",
+    "independentReview": "pending"
+   }
+  },
+  {
+   "candidateId": "world-13",
+   "sourceIds": [
+    "kiost-people",
+    "visit"
+   ],
+   "stem": {
+    "ko": "울릉도 어부 최종덕 씨가 1981년에 독도로 옮긴 것은 무엇인가요?",
+    "en": "What did the Ulleungdo fisherman Choi Jong-deok move to Dokdo in 1981?"
+   },
+   "options": [
+    {
+     "id": "a",
+     "text": {
+      "ko": "주소",
+      "en": "His registered address"
+     },
+     "feedback": {
+      "ko": "고기잡이를 하던 최종덕 씨는 1981년에 주소를 독도로 옮겼어요.",
+      "en": "He moved his registered address to Dokdo in 1981 while fishing there."
+     }
+    },
+    {
+     "id": "b",
+     "text": {
+      "ko": "학교",
+      "en": "A school"
+     },
+     "feedback": {
+      "ko": "학교를 옮긴 것이 아니에요. 자기 주소를 독도로 옮겼어요.",
+      "en": "He did not move a school. He moved his own address."
+     }
+    },
+    {
+     "id": "c",
+     "text": {
+      "ko": "등대",
+      "en": "A lighthouse"
+     },
+     "feedback": {
+      "ko": "등대를 옮긴 것이 아니에요. 자기 주소를 독도로 옮겼어요.",
+      "en": "He did not move a lighthouse. He moved his own address."
+     }
+    }
+   ],
+   "correctOptionId": "a",
+   "takeaway": {
+    "ko": "최종덕 씨는 1965년부터 독도에 살았고 1981년에 주소를 독도로 옮겼어요.",
+    "en": "Choi Jong-deok lived on Dokdo from 1965 and moved his address there in 1981."
+   },
+   "changedFromWorld": "10월 14일이라는 날짜는 공공기관 자료에서 찾지 못해 뺐습니다.",
+   "review": {
+    "authorReview": "self-reviewed",
+    "independentReview": "pending"
+   }
+  },
+  {
+   "candidateId": "world-14",
+   "sourceIds": [
+    "geology"
+   ],
+   "stem": {
+    "ko": "독도를 이루는 암석끼리 짝지은 것은 무엇인가요?",
+    "en": "Which pair names rocks that make up Dokdo?"
+   },
+   "options": [
+    {
+     "id": "a",
+     "text": {
+      "ko": "현무암·조면암",
+      "en": "Basalt and trachyte"
+     },
+     "feedback": {
+      "ko": "독도는 화산활동으로 나온 현무암과 조면암으로 이루어져 있어요.",
+      "en": "Dokdo is made of basalt and trachyte produced by volcanic activity."
+     }
+    },
+    {
+     "id": "b",
+     "text": {
+      "ko": "화강암·대리암",
+      "en": "Granite and marble"
+     },
+     "feedback": {
+      "ko": "독도 지질 안내에서 섬을 이루는 암석으로 소개하는 것은 현무암과 조면암이에요.",
+      "en": "The geology guide names basalt and trachyte as the rocks of the island."
+     }
+    },
+    {
+     "id": "c",
+     "text": {
+      "ko": "석회암·대리암",
+      "en": "Limestone and marble"
+     },
+     "feedback": {
+      "ko": "독도는 석회암 섬이 아니라 화산섬이에요. 현무암과 조면암으로 이루어져 있어요.",
+      "en": "Dokdo is a volcanic island, not a limestone one. It is made of basalt and trachyte."
+     }
+    }
+   ],
+   "correctOptionId": "a",
+   "takeaway": {
+    "ko": "독도는 현무암과 조면암 같은 화산암으로 이루어져 있어요.",
+    "en": "Dokdo is made of volcanic rocks such as basalt and trachyte."
+   },
+   "changedFromWorld": "‘화강암이 아닌 것 고르기’는 출처에 화강암 설명이 없어 묻는 방향을 바꿨습니다.",
+   "review": {
+    "authorReview": "self-reviewed",
+    "independentReview": "pending"
+   }
+  },
+  {
+   "candidateId": "world-15",
+   "sourceIds": [
+    "facility"
+   ],
+   "stem": {
+    "ko": "독도의 시설에서 전기를 만드는 데 쓰는 설비는 무엇인가요?",
+    "en": "Which equipment produces electricity for facilities on Dokdo?"
+   },
+   "options": [
+    {
+     "id": "a",
+     "text": {
+      "ko": "디젤발전기와 태양광발전",
+      "en": "Diesel generators and solar power"
+     },
+     "feedback": {
+      "ko": "외교부의 독도 시설 안내에 디젤발전기와 태양광발전이 함께 적혀 있어요.",
+      "en": "The ministry's list of Dokdo facilities includes both diesel generators and solar power."
+     }
+    },
+    {
+     "id": "b",
+     "text": {
+      "ko": "원자력 발전소",
+      "en": "A nuclear power plant"
+     },
+     "feedback": {
+      "ko": "독도에는 원자력 발전소가 없어요. 디젤발전기와 태양광발전을 써요.",
+      "en": "There is no nuclear plant on Dokdo. Diesel generators and solar power are used."
+     }
+    },
+    {
+     "id": "c",
+     "text": {
+      "ko": "수력 발전 댐",
+      "en": "A hydroelectric dam"
+     },
+     "feedback": {
+      "ko": "독도에는 댐이 없어요. 디젤발전기와 태양광발전을 써요.",
+      "en": "There is no dam on Dokdo. Diesel generators and solar power are used."
+     }
+    }
+   ],
+   "correctOptionId": "a",
+   "takeaway": {
+    "ko": "독도에서는 디젤발전기와 태양광발전으로 전기를 만들어요.",
+    "en": "Electricity on Dokdo comes from diesel generators and solar power."
+   },
+   "changedFromWorld": "태양광이 2010년에 들어섰다는 부분은 공공기관 자료에서 찾지 못해 뺐습니다.",
+   "review": {
+    "authorReview": "self-reviewed",
+    "independentReview": "pending"
+   }
+  }
+ ],
+ "notFound": [
+  {
+   "world": 1,
+   "topic": "접안 약 150일",
+   "note": "공공기관 자료에서 찾지 못함. 2024년 여객선 운항일을 184일로 적은 기사가 있으나 접안일과 같은 뜻인지 불분명"
+  },
+  {
+   "world": 2,
+   "topic": "삽살개 1998년",
+   "note": "기사마다 1998년과 1999년으로 엇갈림"
+  },
+  {
+   "world": 3,
+   "topic": "넓은 모래사장이 없음",
+   "note": "공공기관 자료에서 직접 적은 문장을 찾지 못함"
+  },
+  {
+   "world": 4,
+   "topic": "거소투표",
+   "note": "2014년과 2016년에 선관위가 독도에 들어가 거소투표를 진행했다는 기사가 있음. 2022년에는 현장 투표를 지원하지 않았다는 기사가 있어 늘 그런 것은 아님"
+  },
+  {
+   "world": 6,
+   "topic": "dokdonensis",
+   "note": "2005년 논문 초록을 검색 결과로만 확인. 연구원 사이트는 자동 접속을 막아 원문을 열지 못함"
+  },
+  {
+   "world": 7,
+   "topic": "지역번호 054",
+   "note": "공공기관 자료에서 직접 적은 문장을 찾지 못함"
+  },
+  {
+   "world": 11,
+   "topic": "20~30분 머묾",
+   "note": "공식 안내는 1회 관람 1시간 이내. 20~30분은 공공기관 자료에서 찾지 못함"
+  },
+  {
+   "world": 12,
+   "topic": "삼봉호",
+   "note": "5001함과 삼봉호라는 이름은 기사에 있음. 2002년 취역과 이름의 유래는 확인하지 못함"
+  }
+ ]
+}

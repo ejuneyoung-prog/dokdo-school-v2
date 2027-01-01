@@ -21,6 +21,13 @@ const families=new Map();for(const q of DATA.questions){if(!families.has(q.famil
 const band=id=>BANDS.find(b=>b.id===id);
 const trackName=(p,l='ko')=>DATA.tracks[p.course?.track||band(p.ageBand)?.track||'early'][l];
 const trackKeys=Object.keys(DATA.tracks);
+/* 두 번째 바퀴: 초등 세 과정에서 열두 단원을 마치면, 같은 단원의 같은 개념을 그 과정에서
+ * 아직 내지 않은 문제로 다시 만납니다. 새 문항을 만들지 않고 문항 번호도 그대로 씁니다.
+ * 기록은 course.lap2(단원)와 course.stars(세 단원마다 섞어 풀기)에 따로 두어, 첫 바퀴의
+ * course.completed와 승급 계산은 건드리지 않습니다. 값은 난이도 상한입니다. */
+const LAP={early:2,primary:2,upper:3};
+const LAP_KEY=/^(early|primary|upper):(1[0-2]|[1-9])$/,STAR_KEY=/^(early|primary|upper):[1-4]$/;
+const dated=(map,key)=>map==null||typeof map==='object'&&!Array.isArray(map)&&Object.entries(map).every(([k,v])=>key.test(k)&&typeof v==='string'&&Number.isFinite(Date.parse(v)));
 function emptyCourse(track){return {version:2,track,unit:DATA.tracks[track].startUnit,completed:{}};}
 function migrateProfile(p){
  if(!p)return p;
@@ -38,7 +45,7 @@ function profile(ageBand,easy=false,previous=null){
 function valid(p){
  if(!p||!band(p.ageBand)||!Number.isInteger(p.stage)||p.stage<1||p.stage>4)return false;
  const c=p.course;if(c==null)return true;
- if(c.version!==2||!DATA.tracks[c.track]||!Number.isInteger(c.unit)||c.unit<1||c.unit>12||!c.completed||typeof c.completed!=='object'||Array.isArray(c.completed))return false;
+ if(c.version!==2||!DATA.tracks[c.track]||!Number.isInteger(c.unit)||c.unit<1||c.unit>12||!c.completed||typeof c.completed!=='object'||Array.isArray(c.completed)||!dated(c.lap2,LAP_KEY)||!dated(c.stars,STAR_KEY))return false;
  return Object.entries(c.completed).every(([k,v])=>/^(early|primary|upper|middle|high|adult):(1[0-2]|[1-9])$/.test(k)&&typeof v==='string'&&Number.isFinite(Date.parse(v)));
 }
 function ensureProfile(p){migrateProfile(p);if(!valid(p))throw Error('Invalid course profile.');return p;}
@@ -54,6 +61,47 @@ function unitQuestions(p,n=p.course?.unit,lang='ko'){
  const c=ensureProfile(p).course,t=DATA.tracks[c.track];n=n||c.unit;
  return t.questionIds.map(id=>ids.get(id)).filter(q=>q.unit===n).map(q=>translated(q,lang));
 }
+function trackDone(c,track=c.track){return DATA.units.every(u=>c.completed[track+':'+u.id]);}
+/* 다른 초등 과정에서 이미 마친 단원의 문제는 뒤로 미룹니다. 그 기록은 이 바퀴를 도는 동안
+ * 바뀌지 않으므로, 틀려서 같은 단원을 다시 해도 같은 다섯 문제가 나옵니다. */
+function lapQuestions(p,n=p.course?.unit,lang='ko'){
+ const c=ensureProfile(p).course,max=LAP[c.track];if(!max)return [];
+ const met=new Set();
+ for(const k of Object.keys(LAP))if(k!==c.track){
+  if(c.completed[k+':'+n])for(const id of DATA.tracks[k].questionIds)met.add(id);
+  // 다른 과정에서 두 번째 바퀴까지 돈 단원은 쉬운 두 문제를 모두 만난 것입니다.
+  if(c.lap2?.[k+':'+n])for(const q of DATA.questions)if(q.unit===+n&&q.difficulty<=2)met.add(q.id);
+ }
+ const own=new Set(DATA.tracks[c.track].questionIds);
+ return unitInfo(n).families.map(f=>{
+  const fresh=families.get(f).filter(q=>!own.has(q.id)&&q.difficulty<=max).sort((a,b)=>a.difficulty-b.difficulty);
+  return fresh.find(q=>!met.has(q.id))||fresh[0];
+ }).map(q=>translated(q,lang));
+}
+function lapState(p){
+ const c=ensureProfile(p).course,open=!!LAP[c.track]&&trackDone(c),keys=Object.keys(c.lap2||{}).filter(k=>k.startsWith(c.track+':'));
+ const stars=Object.keys(c.stars||{}).filter(k=>k.startsWith(c.track+':')).length;
+ return {open,count:keys.length,total:12,done:open&&keys.length===12,stars,starReady:open&&stars<Math.floor(keys.length/3)};
+}
+/* 세 단원마다 한 번, 그 세 단원의 문제를 섞어 다섯 개를 냅니다. */
+function starLesson(p,lang='ko',rng=Math.random){
+ const l=lapState(p);if(!l.starReady)return [];const c=p.course;
+ const units=Object.entries(c.lap2).filter(([k])=>k.startsWith(c.track+':')).map(([k,at])=>[+k.split(':')[1],at]).sort((a,b)=>a[1].localeCompare(b[1])||a[0]-b[0]).map(x=>x[0]).slice(l.stars*3,l.stars*3+3);
+ const sets=units.map(u=>shuffled(lapQuestions(p,u,lang),rng));
+ return shuffled([...sets.map(s=>s[0]),...shuffled(sets.flatMap(s=>s.slice(1)),rng).slice(0,2)],rng);
+}
+function completeStar(p,now=Date.now()){
+ const l=lapState(p);if(!l.starReady)return false;
+ (p.course.stars||(p.course.stars={}))[p.course.track+':'+(l.stars+1)]=new Date(now).toISOString();return true;
+}
+/* 이번 수업이 두 번째 바퀴의 다섯 문제였으면 그 단원을 적고 다음 단원으로 넘깁니다. */
+function completeLap(p,unit,ids,now=Date.now()){
+ const c=ensureProfile(p).course;if(!lapState(p).open)return false;
+ const lap=c.lap2||{},key=c.track+':'+unit,first=!lap[key]&&lapQuestions(p,unit).every(q=>ids.includes(q.id));
+ if(first){lap[key]=new Date(now).toISOString();c.lap2=lap;}
+ let next=unit%12+1;for(let step=1;step<=12;step++){const u=(unit-1+step)%12+1;if(!lap[c.track+':'+u]){next=u;break;}}
+ c.unit=next;return first;
+}
 function groupRecords(records,family){return (families.get(family)||[]).map(q=>({id:q.id,q,r:records[q.id]})).filter(x=>x.r);}
 function groupMastery(records,family){
  const rows=groupRecords(records,family),days=new Set();for(const {r} of rows)for(const d of r.courseIndependentDays||[])days.add(d);
@@ -63,7 +111,15 @@ function lesson(p,records={},lang='ko',n=5,rng=Math.random,mode='daily',now=Date
  ensureProfile(p);
  // A unit is a fixed set of five concepts, but presenting them in data order
 // every time made a repeated unit feel like the same lesson replayed.
- if(mode!=='review')return shuffled(unitQuestions(p,p.course.unit,lang),rng).slice(0,n);
+ if(mode==='star')return starLesson(p,lang,rng);
+ if(mode!=='review'){
+  const first=unitQuestions(p,p.course.unit,lang);
+  if(!lapState(p).open)return shuffled(first,rng).slice(0,n);
+  const second=lapQuestions(p,p.course.unit,lang);
+  if(!p.course.lap2?.[p.course.track+':'+p.course.unit])return shuffled(second,rng).slice(0,n);
+  // 두 바퀴를 다 돈 단원은 개념마다 두 문제 가운데 하나를 골라, 다섯 문제가 늘 같지 않게 합니다.
+  return shuffled(second.map(q=>rng()<.5?q:first.find(x=>x.familyId===q.familyId)),rng).slice(0,n);
+ }
  const selected=DATA.tracks[p.course.track].questionIds.map(id=>ids.get(id));
  const rows=selected.map(q=>({q,rs:groupRecords(records,q.familyId)})).filter(x=>x.rs.some(y=>y.r.courseLearned||y.r.cor>0));
  rows.sort((a,b)=>{
@@ -112,5 +168,5 @@ function advanceTrack(p,records){
  ensureProfile(p);if(!courseEvidence(p,records).ready)return false;const i=trackKeys.indexOf(p.course.track);if(i>=trackKeys.length-1)return false;
  p.course.track=trackKeys[i+1];p.course.unit=DATA.tracks[p.course.track].startUnit;return true;
 }
-return {DATA,VERSION,BANDS,STAGES,COG,DIFFICULTY,band,profile,valid,migrateProfile,ensureProfile,trackName,getQuestion,isActive,pool,unitInfo,unitQuestions,groupRecords,groupMastery,lesson,createPlacement,pickPlacement,recordPlacement,recommend,recommendUnit,courseEvidence,completeUnit,advanceTrack,shuffled};
+return {DATA,VERSION,BANDS,STAGES,COG,DIFFICULTY,band,profile,valid,migrateProfile,ensureProfile,trackName,getQuestion,isActive,pool,unitInfo,unitQuestions,lapQuestions,lapState,completeLap,completeStar,groupRecords,groupMastery,lesson,createPlacement,pickPlacement,recordPlacement,recommend,recommendUnit,courseEvidence,completeUnit,advanceTrack,shuffled};
 });

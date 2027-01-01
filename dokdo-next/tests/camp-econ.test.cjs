@@ -243,3 +243,11 @@ test('angler rank grows with the number landed (12/21)', () => {
   const old = E.tidy({ c: 7, t: 7, fish: { jari: 3 }, seen: [] });
   assert.deepEqual([old.fT, old.ru, old.rs, old.ntAt, old.ntN, old.c, old.fish.jari], [0, 0, 0, 0, 0, 7, 3]);
 });
+
+test('world grades follow the level, open one boat and one T-shirt each, and never take a boat away', () => {
+  assert.deepEqual(E.GRADES.map(g => g.lv), [1, 5, 10, 15, 20]);
+  assert.deepEqual([1, 4, 5, 9, 10, 15, 20, 99].map(L => E.grade(L).i), [0, 0, 1, 1, 2, 3, 4, 4]);
+  assert.equal(E.boatOf(1, 'raft'), 'raft'); assert.equal(E.boatOf(1, 'small'), 'small', 'someone who already sails keeps the sailing boat');
+  assert.equal(E.boatOf(6, 'raft'), 'small'); assert.equal(E.boatOf(12, 'small'), 'mid'); assert.equal(E.boatOf(2, 'small', 'big'), 'big'); assert.equal(E.boatOf(15, 'small', 'ufo'), 'big');
+  assert.deepEqual([0, 1, 2, 3].map(i => [1, 5, 10, 15].map(L => E.topOpen(i, L))), [[true, true, true, true], [false, true, true, true], [false, false, true, true], [false, false, false, true]]);
+});

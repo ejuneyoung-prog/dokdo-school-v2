@@ -24,9 +24,9 @@ function paint(){const c=cv.getContext('2d'),g=c.createLinearGradient(0,0,0,576)
  c.fillStyle='#b6d80c';c.beginPath();c.arc(912,484,58,0,7);c.fill();c.fillStyle='#232528';c.beginPath();c.moveTo(894,454);c.lineTo(894,514);c.lineTo(944,484);c.fill();tx.needsUpdate=true}
 paint();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(paint);
 const face=new T.Mesh(new T.PlaneGeometry(26.4,14.85),new T.MeshBasicMaterial({map:tx}));face.position.set(0,12.7,-.56);face.rotation.y=Math.PI;G.add(face);
-const SEATS=[[-8,-12],[0,-12],[8,-12],[-4,-17],[4,-17]];SEATS.forEach(([x,z])=>{box(6,.5,2,x,1.5,z,wood);[-2.3,2.3].forEach(d=>box(.5,1.4,1.6,x+d,.7,z,wood))});
+const SEATS=[];[-13,-15.2,-17.4].forEach((z,i)=>[-7.5,-4.5,-1.5,1.5,4.5,7.5].forEach(x=>{if(i<2||Math.abs(x)<7)SEATS.push([x,z])}));SEATS.forEach(([x,z])=>{box(2.4,.08,.5,x,.45,z,wood);[-1,1].forEach(d=>box(.08,.42,.42,x+d,.21,z,wood))});
 // 걸을 때 의자와 기둥을 비켜 간다
-P.keepOut([...SEATS.map(([x,z])=>[CX+x,CZ+z,3.7,1.8]),[CX-10,CZ,1.3,1.3],[CX+10,CZ,1.3,1.3]]);
+P.keepOut([...SEATS.map(([x,z])=>[CX+x,CZ+z,1.4,.5]),[CX-10,CZ,.8,.8],[CX+10,CZ,.8,.8]]);
 // ── 여는 곳 ──
 const go=btn('','');go.id='cine-go';go.hidden=true;go.append(hide(mk('i','','🎬')),mk('span','','영상 보기'));document.body.append(go);
 const rest=document.getElementById('p-rest');if(rest){const b=btn('','극장에서 영상 보기');b.id='v-cine';rest.append(b);b.onclick=()=>open(b)}
