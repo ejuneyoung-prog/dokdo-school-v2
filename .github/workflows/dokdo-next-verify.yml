@@ -106,6 +106,8 @@ jobs:
         if: ${{ !cancelled() }}
       - run: python tests/jaridom-browser.py ${{ matrix.engine }}
         if: ${{ !cancelled() }}
+      - run: python tests/jaridom2-browser.py ${{ matrix.engine }}
+        if: ${{ !cancelled() }}
       - run: python tests/fishing-browser.py ${{ matrix.engine }}
         if: ${{ !cancelled() }}
       - run: python tests/joystick-browser.py ${{ matrix.engine }}

@@ -1,0 +1,13 @@
+/* 자리돔 2 · 커지는 바다. 바탕 모양은 첫 편(jaridom.css)을 그대로 쓰고, 몸집 순서판만 더한다. */
+.jari2-page .j2-size small{display:inline!important;font-size:14px}
+.j2-board{position:absolute;top:calc(env(safe-area-inset-top,0px) + 104px);right:max(10px,env(safe-area-inset-right,0px));width:148px;background:#0b2230cc;color:#fff;border-radius:12px;padding:7px 9px;font-size:14px;line-height:1.35;pointer-events:none}
+.j2-board.shy{visibility:hidden}
+.j2-board>b{display:block;color:#d7ff8a;font-size:14px;margin-bottom:2px}
+.j2-board ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.j2-board li{display:grid;grid-template-columns:1.3em 1fr auto;gap:4px;align-items:baseline;white-space:nowrap}
+.j2-board li span{overflow:hidden;text-overflow:ellipsis}
+.j2-board li i{font-style:normal;font-variant-numeric:tabular-nums}
+.j2-board li.me{color:#232528;background:#d7ff8a;border-radius:6px;padding:0 4px;margin:0 -4px;font-weight:700}
+.jari2-page .j-boost.off{background:#9aa4a8;border-color:#dfe5e7}
+.jari2-page .j-boost.off span{font-size:14px}
+@media (max-height:460px){.j2-board{width:132px}}
