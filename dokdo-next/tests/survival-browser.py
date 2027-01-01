@@ -256,6 +256,17 @@ with sync_playwright() as pw:
         check('3d: the scene is drawn live', d3.evaluate(f"{T}.deck().live===1"), d3.evaluate(f"JSON.stringify({T}.deck())"))
         px = d3.evaluate(f"{T}.three().px")
         check('3d: the picture is not blank', bool(px) and sum(px[:3]) > 12, str(px))
+        # 손으로 돌려 보고 당겨 보기: 장면 한가운데(단추가 없는 곳)를 끌고, 휠을 굴린다.
+        box = d3.evaluate(f"(()=>{{const k={T}.deck();return [innerWidth/2,(k.top+k.bottom)/2]}})()")
+        d3.mouse.move(box[0], box[1]); d3.mouse.down(); d3.mouse.move(box[0] - 90, box[1] + 10, steps=6)
+        check('3d: dragging turns the view', abs(d3.evaluate(f"{T}.three().orbit.yaw")) > .3, str(d3.evaluate(f"{T}.three().orbit")))
+        d3.mouse.up()
+        d3.mouse.wheel(0, -240)
+        check('3d: the wheel brings the camp closer', d3.evaluate(f"{T}.three().orbit.zoom") < .95, str(d3.evaluate(f"{T}.three().orbit")))
+        check('3d: turning does not press anything or move the page', d3.evaluate(FIT) and d3.evaluate("scrollY===0&&!document.getElementById('play').hidden"))
+        shot(d3, 's15-3d-turned')
+        # 느린 기기에서는 장면 시간이 천천히 가므로 넉넉히 기다린다.
+        check('3d: the view comes back by itself', until(d3, f"Math.abs({T}.three().orbit.yaw)<.05", 30000), str(d3.evaluate(f"{T}.three().orbit")))
         setup(d3, "g.phase='night';g.ev='surge';g.used=['surge'];g.who='dad';g.sky='storm'")
         d3.wait_for_timeout(600)
         check('3d: the night screen fits', d3.evaluate(FIT))

@@ -23,7 +23,7 @@ function start(cv,opt){
  {const slab=new T.Mesh(new T.BoxGeometry(34,7,46),std(0x8f8f8a,.95));slab.position.copy(at(0,-11,-3.5));slab.rotation.y=yaw;camp.add(slab);const way=new T.Mesh(new T.BoxGeometry(14,7,120),std(0x86867f,.95));way.position.copy(at(0,-90,-3.6));way.rotation.y=yaw;camp.add(way);
   for(let i=-2;i<=2;i++){const b=new T.Mesh(new T.CylinderGeometry(.32,.38,.9,10),std(0x2c2f33,.6));b.position.copy(at(i*6.5,10.6,.45));camp.add(b);}}
  /* 식구: 나무 인형 모습. 누우면 옆으로 눕고, 나가면 보이지 않는다 */
- const crew={},CAP=root.DokdoCaptain;
+ const crew={},CAP=root.DokdoCaptain;let tentG=null;
  function person(id,seed,look,h,r_,f){const g=new T.Group(),who=new T.Group(),k=h/6.9;
   const body=new T.Mesh(new T.SphereGeometry(1.7,14,10),std(0x4f7fb5,.85));body.scale.y=1.15;body.position.y=1.8;
   const head=new T.Mesh(new T.SphereGeometry(1.75,16,12),std(0xf2cfa8,.85));head.position.y=4.6;
@@ -43,7 +43,7 @@ function start(cv,opt){
  const emb=[];for(let i=0;i<10;i++){const e=new T.Mesh(new T.SphereGeometry(.035,5,4),fm(0xffc36b,1));fire.add(e);emb.push(e);}
  const glowL=new T.PointLight(0xffa24a,0,36,1.5);glowL.position.set(0,1.2,0);fire.add(glowL);
  {const t=new T.Group(),cl=std(0xc9a348,.95,{side:T.DoubleSide,flatShading:true}),tent=new T.Mesh(new T.ConeGeometry(2.7,2.9,4,1,true),cl),door=new T.Mesh(new T.PlaneGeometry(1.1,1.7),std(0x3a2c18,1,{side:T.DoubleSide}));tent.position.y=1.45;tent.rotation.y=Math.PI/4;door.position.set(0,.85,1.32);door.rotation.x=-.58;t.add(tent,door);
-  t.position.copy(at(-4.3,6.6));t.rotation.y=yaw+.35;camp.add(t);
+  t.position.copy(at(-4.3,6.6));t.rotation.y=yaw+.35;camp.add(t);tentG=t;
   for(const[a,b,z,c] of[[4.1,5.6,.9,0x7a5a36],[5.2,6,.8,0x6a4c2c],[4.6,5.9,.7,0x8a6a40]]){const k=new T.Mesh(new T.BoxGeometry(z,z,z),std(c,1));k.position.copy(at(a,b,z/2+(c===0x8a6a40?.85:0)));k.rotation.y=yaw+a;camp.add(k);}}
  /* 등대(동도)와 서도의 불빛, 뗏목: 섬 모형을 받은 뒤에 놓는다 */
  const lampG=new T.Group(),beamM=new T.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:0,depthWrite:false,fog:false,side:T.DoubleSide,blending:T.AdditiveBlending}),houseM=new T.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:0,fog:false});
@@ -61,7 +61,7 @@ function start(cv,opt){
  }).catch(e=>{st.err=String(e&&e.message||e);st.dead=true;});
  if(W.pace)W.pace(r,ratio);
  /* 한 장면 그리기. o: t 시각(초), clock 0 낮 → 1 해 질 녘 → 2 밤, rough 바람, wet 비, tense 숨죽임, jolt 충격, home/down 식구, parts 재료, lamp 등대 걸음, beam SOS 번쩍, view 화면 */
- let w0=0,h0=0,slow=0,n0=0,lastT=0,look=0,far=0;const K=[V(0,0,0),V(0,0,0),V(0,0,0)],sd=V(0,1,0),fogC=new T.Color(),greyC=new T.Color(),tmp=V(0,0,0),tgt=V(0,0,0);
+ let w0=0,h0=0,slow=0,n0=0,lastT=0,look=0,far=0;const orb={y:0,p:0,z:1,held:false,idle:9},Fc=V(0,0,0),Rc=V(0,0,0);const K=[V(0,0,0),V(0,0,0),V(0,0,0)],sd=V(0,1,0),fogC=new T.Color(),greyC=new T.Color(),tmp=V(0,0,0),tgt=V(0,0,0);
  K[0].copy(F).multiplyScalar(-.45).addScaledVector(R,-.55).add(V(0,.85,0)).normalize();K[1].copy(F).applyAxisAngle(U,-.3).add(V(0,.07,0)).normalize();K[2].copy(F).applyAxisAngle(U,-.3).add(V(0,-.35,0)).normalize();
  let lastO=null;function frame(o){
   if(st.dead)return false;lastO=o;const w=Math.max(2,o.w|0),h=Math.max(2,o.h|0);if(w!==w0||h!==h0){w0=w;h0=h;r.setSize(w,h,false);cam.aspect=w/h;}
@@ -82,8 +82,13 @@ function start(cv,opt){
   const lit=o.lamp>=4;houseM.opacity=o.lamp>=2?(.35+.65*dark)*(.85+.15*Math.sin(t*6)):0;beamM.opacity=lit?(o.view==='sos'?clamp(o.beam,0,1)*.5+.08:.1+.2*dark):0;lampG.rotation.y=o.view==='sos'?yaw+Math.PI*.5:t*.55;if(lampG.userData.top)lampG.userData.top.material.color.setHex(lit?0xfff2c0:0x6f7377);
   /* 카메라: 천천히 떠다니고, 바람이 세면 흔들리고, 숨죽일 때는 다가간다. SOS를 보낼 때는 등대를 올려다본다 */
   look+=((o.view==='sos'?1:0)-look)*Math.min(1,dt*1.8);far+=((o.far||0)-far)*Math.min(1,dt*1.5+(lastT===t?1:0));const calm=o.calm?0:1,wide=w>h*1.15?.82:1;
-  const tall=clamp(h/w,1,2.1),back=mix(mix(12.5,9.5,o.tense)*(.5+.5*tall),78,far)*wide,up=mix(3.4+1.1*tall,40,far);cam.position.copy(at(Math.sin(t*.11)*1.1*calm+mix(.6,-9,look),-back,up+Math.sin(t*.17)*.25*calm));
-  tgt.copy(at(mix(.3,0,look),7,1.9)).lerp(tmp.set(LIGHT[0],lampY+4,LIGHT[1]),look*.92);cam.lookAt(tgt);
+  const tall=clamp(h/w,1,2.1),back=mix(mix(12.5,9.5,o.tense)*(.5+.5*tall),78,far)*wide,up=mix(3.4+1.1*tall,40,far);/* 손으로 돌려 보기(1/1 교수님: "살짝 돌려볼 수 있는 건 안 돼?", "줌인 줌아웃 손가락으로"): 모닥불을 가운데 두고 돈다. 손을 떼고 잠시 지나면 제자리로 천천히 돌아온다. 당겨 본 거리는 그대로 둔다. */
+  if(!orb.held){orb.idle+=dt;if(orb.idle>(o.tense>.3||o.view==='sos'?.2:5)){const k=Math.min(1,dt*1.6);orb.y-=orb.y*k;orb.p-=orb.p*k;if(Math.abs(orb.y)<.002)orb.y=0;}}
+  const cy=Math.cos(orb.y),sy=Math.sin(orb.y),bk=back*mix(orb.z,1,far),side=Math.sin(t*.11)*1.1*calm+mix(.6,-9,look),hi=Math.max(1.3,(up+orb.p*back)*mix(orb.z,1,far))+Math.sin(t*.17)*.25*calm;
+  Fc.copy(F).multiplyScalar(cy).addScaledVector(R,sy);Rc.copy(R).multiplyScalar(cy).addScaledVector(F,-sy);
+  cam.position.copy(C).addScaledVector(Rc,side).addScaledVector(Fc,-bk);cam.position.y+=hi;
+  if(tentG){const ax=cam.position.x-C.x,az=cam.position.z-C.z,bx=tentG.position.x-C.x,bz=tentG.position.z-C.z;tentG.visible=(ax*bx+az*bz)/(Math.hypot(ax,az)*Math.hypot(bx,bz)+1e-6)<.72;}/* 천막이 식구를 가리는 쪽에서는 잠시 감춘다 */
+  tgt.copy(C).addScaledVector(Rc,mix(.3,0,look)).addScaledVector(Fc,7);tgt.y+=1.9;tgt.lerp(tmp.set(LIGHT[0],lampY+4,LIGHT[1]),look*.92);cam.lookAt(tgt);
   if(calm){const j=o.jolt*o.jolt;cam.rotation.z+=Math.sin(t*.31)*.004+o.rough*(Math.sin(t*1.6)*.016+Math.sin(t*4.4)*.006)+j*Math.sin(t*71)*.03;cam.rotation.x+=o.rough*Math.sin(t*5.3)*.004+j*Math.cos(t*83)*.02;}
   cam.fov=mix(46,40,o.tense)*(w>h*1.15?.8:1);const my=clamp(o.mid==null?h/2:o.mid,0,h);cam.setViewOffset(w,h,0,Math.round((h/2-my)*(1-look*.6)),w,h);cam.updateProjectionMatrix();
   if(sea.userData.follow)sea.userData.follow(cam);r.render(s,cam);
@@ -91,7 +96,7 @@ function start(cv,opt){
   if(st.ready&&!opt.force&&n0<90&&dt>0){slow+=dt;if(++n0===90&&slow/90>.07){st.dead=true;}}
   return true;
  }
- return{frame,get ready(){return st.ready&&!st.dead;},get dead(){return st.dead;},get error(){return st.err;},pixel(){if(lastO)frame(lastO);const gl=r.getContext(),b=new Uint8Array(4);gl.readPixels(Math.floor(w0*ratio/2),Math.floor(h0*ratio*.6),1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);return[...b];}};
+ return{frame,turn(dy,dp){orb.y=(orb.y+dy+Math.PI*3)%(Math.PI*2)-Math.PI;orb.p=clamp(orb.p+dp,-.12,.9);orb.idle=0;},zoom(k){orb.z=clamp(orb.z*k,.5,1.9);orb.idle=0;},hold(v){orb.held=!!v;orb.idle=0;},orbit:()=>({yaw:orb.y,pitch:orb.p,zoom:orb.z}),get ready(){return st.ready&&!st.dead;},get dead(){return st.dead;},get error(){return st.err;},pixel(){if(lastO)frame(lastO);const gl=r.getContext(),b=new Uint8Array(4);gl.readPixels(Math.floor(w0*ratio/2),Math.floor(h0*ratio*.6),1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);return[...b];}};
 }
 root.DokdoSurvival3D={start};
 })(window);
