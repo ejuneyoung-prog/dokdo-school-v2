@@ -341,21 +341,28 @@ function boot(){
  function scene(text,cls){
   const g=s.run;if(!g)return;if(g.phase==='end'){ending();return;}hud();const st=$('story'),box=$('choices'),lines=[];box.replaceChildren();box.className='v-choices'+(g.phase==='night'?' two':'');old=hurry;hurry=null;if(text)lines.push(el('p','v-line '+(cls||''),text));$('panel').classList.remove('rolling');
   if(g.phase==='day')day(g,lines,box);else if(g.phase==='night')dusk(g,lines,box);else{$('h-act').textContent=g.day+'일째 밤';box.append(btn('v-btn lime','아침을 기다린다',morning));}
-  st.replaceChildren(...lines);st.scrollTop=0;tell(lines.map(x=>x.textContent).join(' '));mark(soft?40:330);size();
+  fold(g,lines);st.replaceChildren(...lines);st.scrollTop=0;tell(lines.map(x=>x.textContent).join(' '));mark(soft?40:330);size();
+ }
+ /* 1/1 교수님: "설명은 확장시키면 보이게". 낮에는 꼭 알아야 할 한 줄만 두고 나머지는 접는다. 날이 바뀌면 다시 접힌다. 밤에는 고르는 데 필요한 글뿐이라 접지 않는다 */
+ const CALM_MORNING='무사히 아침을 맞았어요.';let openDay=0;
+ function fold(g,lines){
+  const b=$('more'),st=$('story');let extra=0;
+  if(g.phase==='day'){const has=c=>lines.find(x=>x.classList.contains(c)),main=text0&&text0!==CALM_MORNING?has('v-line'):has('v-ask')||lines[0];for(const x of lines){const more=x!==main&&!x.classList.contains('v-keep')&&!x.classList.contains('v-warn');x.classList.toggle('v-more',more);extra+=more?1:0;}}
+  const open=openDay===g.day;b.hidden=!extra;b.setAttribute('aria-expanded',String(open));b.textContent=open?'접기 ▴':'설명 보기 ▾';st.classList.toggle('open',open);
  }
  function day(g,lines,box){
   for(const k of[...give])if(!home(g,k))give.delete(k);$('h-act').textContent=g.day+'일째 낮'+(g.day>=LAST?' · 마지막 날':'');const o=g.out;
   if(o)lines.push(el('p','v-ask'+(text0?' v-opt':''),WHO[o.who][1]+' '+WHO[o.who][0]+josa(WHO[o.who][0],'이가')+' 나간 지 '+(g.day-o.left)+'일째. '+(g.day-o.left>=PLACES[o.place].days[1]?'돌아올 때가 됐는데…':'아직 소식이 없어요.')));
-  lines.push(el('p',(o?'v-hint':'v-ask')+(text0?' v-opt':''),g.meal<1?'먹을 것이 하나도 없어요. 오늘은 모두 굶어요 ❤️ −1':'먹을 것을 아끼려면 얼굴을 눌러요. 굶으면 ❤️ −1'));
+  lines.push(el('p',(o?'v-hint':'v-ask')+(text0?' v-opt':'')+(g.meal<1?' v-keep':''),g.meal<1?'먹을 것이 하나도 없어요. 오늘은 모두 굶어요 ❤️ −1':'먹을 것을 아끼려면 얼굴을 눌러요. 굶으면 ❤️ −1'));
   if(canSOS(g)){const b=btn('v-btn lime v-sig','🗼 등대로 SOS 보내기',signal);b.dataset.sos='';box.append(b,btn('v-btn v-mapbtn','🗺️ 지도',chart));return;}
   const row=el('div','v-crew');for(const k of IDS){const away=!home(g,k),h=g.hp[k],b=btn('v-who','',()=>{if(give.has(k))give.delete(k);else if(give.size<g.meal)give.add(k);else return;SFX.tick();soft=1;scene(text0,cls0);soft=0;const f=document.querySelector('[data-who='+k+']');if(f)f.focus({preventScroll:true});}),on=give.has(k);b.dataset.who=k;b.disabled=away||(!on&&give.size>=g.meal);b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on);b.classList.toggle('away',away);b.classList.toggle('low',!away&&h<=1);
    b.setAttribute('aria-label',WHO[k][0]+', '+(away?'나가 있어요':'체력 '+h+'/4, '+(g.sick[k]?'아파요, ':'')+(on?'먹을 것을 줘요':'굶어요')));const p=el('span','v-pips');for(let i=0;i<HP;i++)p.append(el('u',i<h?'on':''));b.append(el('i','',WHO[k][1]),el('b','',WHO[k][0]),p,el('small','',away?'나감':on?'🍱 준다':h<1?'누웠어요':'굶는다'));if(!away&&g.sick[k])b.append(el('em','v-ill','🤒'));row.append(b);}
   box.append(row);const r=el('div','v-row'),ill=sickOnes(g);
   if(ill.length){if(g.care)lines.push(el('p','v-hint','🤒 오늘 밤 '+WHO[g.care.who][0]+josa(WHO[g.care.who][0],'을를')+' 돌봐요. 내일 아침을 기다려요.'));else{const b=btn('v-btn sick','🤒 '+WHO[ill[0]][0]+' 돌보기',nurse);b.dataset.care='';r.append(b);}}
   if(!o&&IDS.some(k=>canSend(g,k))&&Object.keys(PLACES).some(p=>canPlace(g,p))){const b=btn('v-btn'+(send?' hot':''),send?WHO[send.who][1]+' '+WHO[send.who][0]+' → '+PLACES[send.place].name:ill.length&&!g.care?'🔦 내보내기':'🔦 한 식구 내보내기',party);b.id='c-send';r.append(b);}
-  const radio=g.quiz&&(canGo(g)||(send&&send.place==='light'));if(radio)r.append(quizBtn());else{const b=btn('v-btn v-mapbtn',ill.length&&!g.care?'🗺️':'🗺️ 지도',chart);b.setAttribute('aria-label','지도');r.append(b);}if(r.firstChild)box.append(r);
-  if(canGo(g)){const p=goOdds(g),b=act('go','⛵ 오늘 탈출한다!','',p,'재료 −2 · 모두 ❤️ −1',sail);b.dataset.go='';box.append(b);}else if(count(g)>=NEED&&o)lines.push(el('p','v-hint','뗏목은 준비됐어요. 하지만 '+WHO[o.who][0]+' 없이는 떠날 수 없어요.'));if(g.day>=LAST-1&&!canSOS(g))lines.push(el('p','v-hint v-warn',g.day>=LAST?'🌀 오늘 밤 태풍이 와요. 지금이 마지막 기회예요!':'🌀 내일 밤 태풍이 와요. 떠날 준비를 서둘러요!'));else lines.push(el('p','v-hint',OMEN[g.sky]));
-  const n=btn('v-btn lime',give.size?'🌙 밤을 맞는다 · 🍱 '+give.size+'개 나눠 주기':'🌙 밤을 맞는다',()=>{const x=spend(s,[...give],send&&send.who,send&&send.place);if(!x)return;const w=send;keep();SFX.none();send=null;if(s.run.phase==='end'){pop(x);hush('아무도 일어나지 못했어요…',ending);return;}pop(x);scene(w?WHO[w.who][0]+josa(WHO[w.who][0],'이가')+(w.place==='shore'?' 바닷가를 따라 걸어갔어요.':' 널빤지 배를 저어 바다로 나갔어요.')+' 꼭 돌아와야 해요.':'','');});n.id='c-night';box.append(n);
+  const radio=g.quiz&&(canGo(g)||(send&&send.place==='light'));if(radio)r.append(quizBtn());if(r.firstChild)box.append(r);
+  if(canGo(g)){const p=goOdds(g),b=act('go','⛵ 오늘 탈출한다!','',p,'재료 −2 · 모두 ❤️ −1',sail);b.dataset.go='';box.append(b);}else if(count(g)>=NEED&&o)lines.push(el('p','v-hint v-keep','뗏목은 준비됐어요. 하지만 '+WHO[o.who][0]+' 없이는 떠날 수 없어요.'));if(g.day>=LAST-1&&!canSOS(g))lines.push(el('p','v-hint v-warn',g.day>=LAST?'🌀 오늘 밤 태풍이 와요. 지금이 마지막 기회예요!':'🌀 내일 밤 태풍이 와요. 떠날 준비를 서둘러요!'));else lines.push(el('p','v-hint',OMEN[g.sky]));
+  const n=btn('v-btn lime',give.size?'🌙 밤을 맞는다 · 🍱 '+give.size+'개':'🌙 밤을 맞는다',()=>{const x=spend(s,[...give],send&&send.who,send&&send.place);if(!x)return;const w=send;keep();SFX.none();send=null;if(s.run.phase==='end'){pop(x);hush('아무도 일어나지 못했어요…',ending);return;}pop(x);scene(w?WHO[w.who][0]+josa(WHO[w.who][0],'이가')+(w.place==='shore'?' 바닷가를 따라 걸어갔어요.':' 널빤지 배를 저어 바다로 나갔어요.')+' 꼭 돌아와야 해요.':'','');});n.id='c-night';const last=el('div','v-row'),mp=btn('v-btn v-mapbtn','🗺️',chart);mp.setAttribute('aria-label','지도');last.append(mp,n);box.append(last);
  }
  let text0='',cls0='';const scene0=scene;scene=function(t,k){text0=t||'';cls0=k||'';scene0(t,k);};
  const quizBtn=()=>{const b=btn('v-btn','📻 퀴즈 +20%',ask);b.dataset.radio='';return b;};
@@ -378,7 +385,7 @@ function boot(){
    if(x.shock){const q=x.shock;fresh_();SFX.crash();jolt=1;pop(q);scene(q.kind==='tide'?'🌊 밤사이 물이 차올라 '+(q.lost.length?PARTS[q.lost[0]][0]+josa(PARTS[q.lost[0]][0],'을를'):'재료를')+' 끌고 갔어요!':q.kind==='wet'?'🌊 밤사이 파도가 넘쳐 도시락이 바닷물에 젖었어요.':'💨 새벽에 천막이 무너졌어요! 모두 추위에 떨었어요.','bad');return;}
    if(x.gift){const q=x.gift,P=k=>PARTS[k][1]+' '+PARTS[k][0],what=q.kind==='lamp'?'밤사이 누가 「'+STEPS[q.step][0]+'」를 해 놓았어요':q.kind==='meal'?'🍱 먹을 것 '+q.meal+'개가 놓여 있어요':q.got&&q.got[0]?P(q.got[0])+josa(PARTS[q.got[0]][0],'이가')+' 놓여 있어요':'🍱 먹을 것이 놓여 있어요';
     hush('…바닥에 젖은 자국이 나 있어요.',()=>{fresh_();pop(q);SFX.big();glow=.7;sealDay=s.run.day;scene(['🦭 누가 다녀갔을까요? 젖은 자국 끝에, ','🦭 또 그 자국이에요. 바다 쪽에서 컹컹 소리가 났어요. ','🦭 물 위로 매끈한 머리가 올라왔다 사라졌어요. 옛날 독도에 살던 강치일까요? '][Math.max(0,s.plays-1)%3]+what+'.','good');},2600);return;}
-   fresh_();SFX.dawn();scene(d+1===LAST?'마지막 날이에요. 오늘 밤, 태풍이 와요!':LAST-g.day<=3?'하늘이 점점 검어져요. 태풍이 가까워요.':'무사히 아침을 맞았어요.','');};
+   fresh_();SFX.dawn();scene(d+1===LAST?'마지막 날이에요. 오늘 밤, 태풍이 와요!':LAST-g.day<=3?'하늘이 점점 검어져요. 태풍이 가까워요.':CALM_MORNING,'');};
   const line=x.end?'하늘이 무너지는 소리가 나요…':o0&&!x.back?WHO[o0.who][0]+josa(WHO[o0.who][0],'은는')+(g.day-o0.left>1?' 오늘도':' 아직')+' 돌아오지 않았어요.':LINES[(d-1)%LINES.length];
   hush(q0.caught&&!x.back?'콜록… 콜록…':x.shock?'쿵!! …무슨 소리죠?':line,()=>{if(!x.back){then();return;}const b=x.back,n=WHO[b.who][0];(b.who==='dog'?SFX.bark:SFX.step)();
    hush(b.who==='dog'?'…멀리서 짖는 소리가 들려요!':'저벅… 저벅… 누가 오고 있어요.',()=>{fresh_();const lame=b.hurt&&b.hp[b.who]?' 그런데 다리를 절뚝거려요.':'';pop(b);if(b.kind==='none'||b.kind==='lamp'&&!b.win)SFX.none();else SFX.big();if(b.kind==='lamp'&&b.win)glow=1;
@@ -397,6 +404,7 @@ function boot(){
  function nurse(){const g=s.run,b=$('s-list');$('s-title').textContent='누구를 돌볼까요?';b.replaceChildren(el('p','v-hint','하루에 한 식구만 돌볼 수 있어요. 내버려 두면 날마다 ❤️ −1이고, 다른 식구도 앓기 쉬워요.'),el('p','v-hint','진짜로는 주운 약을 먹지 않아요. 약은 꼭 어른에게 받아요.'));
   for(const k of sickOnes(g))for(const how of['med','nurse']){const x=btn('v-pick','',()=>{if(!care(s,k,how))return;keep();for(const y of[...give])if(give.size>s.run.meal)give.delete(y);sheet.close();if(send&&!canSend(s.run,send.who))send=null;SFX.good();scene(how==='med'?'💊 어른이 구급상자를 살펴보고 '+WHO[k][0]+'에게 맞는 약을 챙겼어요. 내일이면 나을 거예요.':'밤새 곁을 지키기로 했어요. 제발 나아야 할 텐데…',how==='med'?'good':'');});x.disabled=!canCare(g,k,how);x.dataset.cure=how;x.append(el('i','',how==='med'?'💊':'🤲'),el('b','',WHO[k][0]+(how==='med'?'에게 약 주기':' 밤새 간호하기')),el('span','',how==='med'?'내일 꼭 나아요 · 남은 약 '+g.med+'개':'🍱 −1 · 나을 확률 '+NURSE+'%'),el('small','',how==='med'?(g.med?'언제 또 구할지 몰라요':'약이 없어요. 나간 식구가 구급상자를 찾아올 수 있어요'):'낫지 않아도 그날은 더 나빠지지 않아요'));b.append(x);}
   sheet.showModal();sheet.scrollTop=0;}
+ $('more').onclick=()=>{const g=s.run;if(!g)return;openDay=openDay===g.day?0:g.day;fold(g,[...$('story').children]);size();};
  $('s-close').onclick=()=>sheet.close();sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close();});
  /* ── 지도 ── 모은 조각만 보인다. 여섯 장을 다 모으면 이름이 나타나고 월드로 가는 길이 열린다. */
  const atlas=$('atlas');function chart(){const b=$('m-box'),all=s.map.length>5;b.replaceChildren();MAPS.forEach((n,i)=>{const d=el('div',s.map.includes(i)?'on':'',s.map.includes(i)?'':'?');d.style.backgroundPosition=(i%3*50)+'% '+(i>2?100:0)+'%';b.append(d);});const g=s.run,step=g&&g.phase!=='end'?g.lamp:0,live0=!all||!!(g&&g.phase!=='end'),v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.setAttribute('viewBox','0 0 100 100');v.setAttribute('preserveAspectRatio','none');for(let i=0;i<4;i++){const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('d','M'+ROUTE[i].join(' ')+'L'+ROUTE[i+1].join(' '));l.setAttribute('class',i<step?'on':'');v.append(l);}b.append(v);ROUTE.forEach(([x,y],i)=>{const t=el('em',(i<=step?'on':'')+(live0?'':' off'),i?String(i):'🏕️');t.style.left=x+'%';t.style.top=y+'%';b.append(t);});

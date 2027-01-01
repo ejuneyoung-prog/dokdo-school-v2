@@ -99,3 +99,5 @@ html,body.surv-page{height:100%;margin:0;overflow:hidden;background:#232528}
 .rolling .v-hp2{display:none}.v-choices.two .v-roll,.v-choices.two .v-hold{grid-column:1/-1}.v-roll u{height:34px}
 @media (min-aspect-ratio:1/1){.v-float,.v-hp2{position:static;width:auto}.v-float{grid-column:1/-1}.v-play .v-box{max-height:100%}}
 @media (max-width:360px){.v-hp2{font-size:14px;padding:5px 6px;letter-spacing:-.04em;left:6px}.v-float{right:6px;padding:5px 8px;font-size:14px}.v-play .v-btn.lime{font-size:15px;padding:5px 6px}}
+.v-fold{position:absolute;top:2px;right:8px;min-height:44px;padding:0 10px;border:0;background:none;color:#d3d7db;font:700 14px/1 var(--font);cursor:pointer}.v-fold[hidden]{display:none}.v-story:not(.open) .v-more{display:none!important}.v-story.open .v-more{display:block!important}.v-row>.v-mapbtn{flex:0 0 58px;font-size:20px}.v-row>.v-btn.lime{font-size:17px}
+@media (max-aspect-ratio:1/1){.v-play .v-box{padding-top:12px}}
