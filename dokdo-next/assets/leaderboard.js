@@ -116,6 +116,9 @@ async function reportTopLevel(nick,level,correct){
  }catch(e){return{state:'error',error:String(e&&e.message||e)};}
 }
 
+/* '최상 95%' → 95. 예전 최고 단계 기록은 null입니다. */
+function climbRate(level){const m=/^최상 (\d{1,3})%$/.exec(String(level||''));return m&&+m[1]<=100?+m[1]:null;}
+function rankClimbers(tops){return tops.map(r=>({...r,rate:climbRate(r.level)})).filter(r=>r.rate!==null).sort((a,b)=>b.rate-a.rate||a.at.localeCompare(b.at));}
 /* GET <SHEET_API>?tops=1 — the top-level reachers the operator has approved.
  * A server without this branch answers with no `tops` field at all, which is
  * not the same as "nobody has been approved"; reporting both as an empty
@@ -128,7 +131,7 @@ async function fetchTops(){
   const tops=data.tops
    .filter(r=>r&&typeof r.nick==='string'&&r.nick.trim())
    .map(r=>({nick:String(r.nick).slice(0,60),level:String(r.level||'').slice(0,40),at:String(r.at||'').slice(0,25)}))
-   .slice(0,20);
+   .slice(-200);
   return{state:'ok',tops};
  }catch(e){return{state:'error',error:String(e&&e.message||e)};}
 }
@@ -160,5 +163,5 @@ async function reportDispute(d){
  }finally{clearTimeout(t);}
 }
 
-return{isConfigured,fetchWeekly,fetchLive,postEvent,loadProgress,saveProgress,fetchKhoaWeather,reportTopLevel,fetchTops,reportDispute};
+return{isConfigured,fetchWeekly,fetchLive,postEvent,loadProgress,saveProgress,fetchKhoaWeather,reportTopLevel,climbRate,rankClimbers,fetchTops,reportDispute};
 })();

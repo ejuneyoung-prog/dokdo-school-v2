@@ -26,7 +26,7 @@ function digest(snapshot){const s=snapshot.school;return print(s?.scene?{...snap
 /* 누가 무엇을 이루었는지만 본 지문입니다. 날짜가 넘어가거나 화면만 열어 본 것은 '누군가 더 쓴 기록'으로 치지 않습니다. */
 function essence({school:s,game:g}){
  const p=s?.learningProfile,o=g?.growth;
- return print([s?[s.name,s.nick,s.xp,s.gcHit,s.gcSummons,s.m,s.passed,s.badgesEver,s.visual?.unlocks,p&&[p.stage,p.completed,p.course?.completed,...(p.course?.lap2?[p.course.lap2,p.course.stars||null]:[])]]:0,g?[g.xp,g.sequence,g.best,o&&[o.cleared,o.cleanup,o.seals,o.runnerScore]]:0].flat().map(x=>x??null));
+ return print([s?[s.name,s.nick,s.xp,s.gcHit,s.gcSummons,s.m,s.passed,s.badgesEver,s.visual?.unlocks,p&&[p.stage,p.completed,p.course?.completed,...(p.course?.lap2?[p.course.lap2,p.course.stars||null]:[]),...(p.course?.climb?[p.course.climb]:[])]]:0,g?[g.xp,g.sequence,g.best,o&&[o.cleared,o.cleanup,o.seals,o.runnerScore]]:0].flat().map(x=>x??null));
 }
 function readLink(storage){
  try{const v=JSON.parse(storage.getItem(LINK));return v&&v.version===1&&typeof v.uid==='string'&&v.uid&&Number.isSafeInteger(v.revision)&&v.revision>=0&&typeof v.hash==='string'?v:null;}catch(e){return null;}
@@ -43,10 +43,12 @@ function hasContent(snapshot){
 const COUNTS=['cor','att','seen','earned','lightBest'],GROWS=['cleared','cleanup','seals','quizFlowers','runnerScore'],BESTS=['blocks','runner','rounds'],DAILY=60;
 const least=(a,b,keys)=>keys.every(k=>(a?.[k]||0)>=(b?.[k]||0)),holds=(a,b)=>(b||[]).every(x=>(a||[]).includes(x)),owns=(a,b)=>Object.keys(b||{}).every(k=>a?.[k]);
 const journey=s=>(s.visual?.journey?.legacy||0)+(s.visual?.journey?.earned||0);
+/* 두 기기의 도전 가운데 더 높이 오른 쪽을 고릅니다. 같은 단계면 더 많이 푼 쪽, 그것도 같으면 앞쪽입니다. 섞어서 더하지 않습니다. */
+const higher=(x,y)=>!y?x:!x?y:y.step>x.step||y.step===x.step&&y.asked>x.asked?y:x;
 function coversSchool(a,b){
  const w=a.weekly,v=b.weekly;
  return least(a,b,['xp','best'])&&['passed','badgesEver'].every(k=>holds(a[k],b[k]))&&owns(a.visual.unlocks,b.visual.unlocks)&&journey(a)>=journey(b)
-  &&owns(a.learningProfile?.completed,b.learningProfile?.completed)&&['completed','lap2','stars'].every(k=>owns(a.learningProfile?.course?.[k],b.learningProfile?.course?.[k]))&&(a.learningProfile?.stage||0)>=(b.learningProfile?.stage||0)
+  &&owns(a.learningProfile?.completed,b.learningProfile?.completed)&&higher(a.learningProfile?.course?.climb,b.learningProfile?.course?.climb)===(a.learningProfile?.course?.climb)&&['completed','lap2','stars'].every(k=>owns(a.learningProfile?.course?.[k],b.learningProfile?.course?.[k]))&&(a.learningProfile?.stage||0)>=(b.learningProfile?.stage||0)
   &&w.key>=v.key&&(w.key>v.key||least(w,v,['correct','eligible'])&&owns(w.credits,v.credits))
   &&Object.entries(b.m).every(([id,r])=>{const n=a.m[id];return !!n&&least(n,r,COUNTS)&&(!r.courseLearned||!!n.courseLearned)&&holds(n.courseIndependentDays,r.courseIndependentDays)&&holds(n.pilotIndependentDays,r.pilotIndependentDays);});
 }
@@ -92,7 +94,7 @@ function mergeSchool(a,b,base,now){
  const profile=pick(base,a,b,'learningProfile'),stage=max(a.learningProfile?.stage,b.learningProfile?.stage);
  if(base&&profile&&!equal(a.learningProfile,b.learningProfile)&&(equal(a.learningProfile,base.learningProfile)||equal(b.learningProfile,base.learningProfile))&&(profile.stage||0)>=stage)out.learningProfile=clone(profile);
  const p=out.learningProfile,both=pickMap=>Object.assign({},pickMap(b),pickMap(a));
- if(p){p.completed=Object.assign(both(s=>s.learningProfile?.completed),p.completed);if(p.course){p.course.completed=Object.assign(both(s=>s.learningProfile?.course?.completed),p.course.completed);for(const k of ['lap2','stars']){const all=Object.assign(both(s=>s.learningProfile?.course?.[k]),p.course[k]);if(Object.keys(all).length)p.course[k]=all;}}}
+ if(p){p.completed=Object.assign(both(s=>s.learningProfile?.completed),p.completed);if(p.course){p.course.completed=Object.assign(both(s=>s.learningProfile?.course?.completed),p.course.completed);for(const k of ['lap2','stars']){const all=Object.assign(both(s=>s.learningProfile?.course?.[k]),p.course[k]);if(Object.keys(all).length)p.course[k]=all;}const top=higher(a.learningProfile?.course?.climb,b.learningProfile?.course?.climb);if(top){p.course.climb=clone(top);if([a,b].some(s=>s.learningProfile?.course?.climb?.sent))p.course.climb.sent=true;}}}
  out.seenLevel=max(a.seenLevel,b.seenLevel);out.topReported=!!(a.topReported||b.topReported);
  return out;
 }

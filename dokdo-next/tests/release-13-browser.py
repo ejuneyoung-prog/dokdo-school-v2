@@ -254,7 +254,8 @@ try:
   if page.locator('.school-v3').count():
    check('Result translation recreates exactly one island, open details and playground action',page.locator('#lesson-result .v3-result-island').count()==1 and page.locator('#lesson-result .v3-result-details[open]').count()==1 and page.locator('#lesson-result .v3-result-play').count()==1)
   more(page);page.click('#language');wait_until(page,'document.documentElement.lang==="ko"')
-  more(page);page.click('[data-view="grade"]')
+  check('The school-grade menu is not offered to learners',page.locator('[data-view="grade"]').is_hidden())
+  page.evaluate("DokdoApp.view('grade')")
   more(page);page.click('#language');wait_until(page,'document.documentElement.lang==="en"')
   check('Grade view translates its dynamic ladder and progress in place',page.locator('#grade-ladder .grade-row-name').first.inner_text()=='Kindergarten' and 'Correct' in page.locator('#grade-view-stats').inner_text())
   check('Grade translation preserves learning achievements',page.evaluate(protected_record)==before_translation)

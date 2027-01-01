@@ -103,7 +103,7 @@ try:
    check('cancelling a map navigation preserves the active lesson and visible view',page.locator('#view-learn').is_visible() and page.locator('#view-home').is_hidden() and page.evaluate('DokdoApp.lesson.index')==before)
    page.on('dialog',page._accept_dialog)
    page.click('#leave-lesson');page.click('[data-view="learn"].nav-item');page.screenshot(path=str(OUT/'curriculum-desktop.png'),full_page=True)
-   page.click('#language');check('generated catalogue switches to English too', 'Middle school' in page.locator('#path-name').inner_text())
+   page.click('#language');check('generated catalogue switches to English too', 'Dokdo course' in page.locator('#path-name').inner_text())
    page.click('#nav-map');page.click('[data-island=east]');page.screenshot(path=str(OUT/'landform-reference.png'),full_page=True)
    check('landform mode identifies itself as a non-surveyed reference', '98.6' in page.locator('#map-card').inner_text())
    page.click('#close-map')

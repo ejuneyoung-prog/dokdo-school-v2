@@ -1,0 +1,549 @@
+{
+ "note": "기록지의 문항번호와 정답 칸만 세었습니다. 별명은 읽지 않았습니다. 난이도 1·2 문항 120개를 많이 틀린 순서로 세워 앞 60개를 '중'에 둡니다. 답한 수가 적은 문항은 평균 쪽으로 당겨 셌습니다.",
+ "asOf": "2027-01-01",
+ "averageMiss": 0.276,
+ "counts": {
+  "920001": {
+   "answered": 48,
+   "missed": 10
+  },
+  "920002": {
+   "answered": 2,
+   "missed": 1
+  },
+  "920005": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920006": {
+   "answered": 50,
+   "missed": 11
+  },
+  "920009": {
+   "answered": 49,
+   "missed": 7
+  },
+  "920010": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920013": {
+   "answered": 47,
+   "missed": 7
+  },
+  "920014": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920017": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920018": {
+   "answered": 50,
+   "missed": 7
+  },
+  "920021": {
+   "answered": 49,
+   "missed": 13
+  },
+  "920022": {
+   "answered": 2,
+   "missed": 1
+  },
+  "920025": {
+   "answered": 56,
+   "missed": 20
+  },
+  "920026": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920029": {
+   "answered": 44,
+   "missed": 7
+  },
+  "920030": {
+   "answered": 4,
+   "missed": 2
+  },
+  "920033": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920034": {
+   "answered": 46,
+   "missed": 6
+  },
+  "920037": {
+   "answered": 47,
+   "missed": 7
+  },
+  "920038": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920041": {
+   "answered": 23,
+   "missed": 6
+  },
+  "920042": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920045": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920046": {
+   "answered": 21,
+   "missed": 9
+  },
+  "920049": {
+   "answered": 22,
+   "missed": 3
+  },
+  "920050": {
+   "answered": 2,
+   "missed": 1
+  },
+  "920053": {
+   "answered": 21,
+   "missed": 3
+  },
+  "920054": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920057": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920058": {
+   "answered": 23,
+   "missed": 6
+  },
+  "920061": {
+   "answered": 16,
+   "missed": 7
+  },
+  "920062": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920065": {
+   "answered": 16,
+   "missed": 4
+  },
+  "920066": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920069": {
+   "answered": 18,
+   "missed": 8
+  },
+  "920070": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920073": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920074": {
+   "answered": 17,
+   "missed": 5
+  },
+  "920077": {
+   "answered": 16,
+   "missed": 5
+  },
+  "920078": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920081": {
+   "answered": 15,
+   "missed": 4
+  },
+  "920082": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920085": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920086": {
+   "answered": 15,
+   "missed": 5
+  },
+  "920089": {
+   "answered": 17,
+   "missed": 7
+  },
+  "920090": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920093": {
+   "answered": 15,
+   "missed": 3
+  },
+  "920094": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920097": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920098": {
+   "answered": 15,
+   "missed": 2
+  },
+  "920101": {
+   "answered": 16,
+   "missed": 7
+  },
+  "920102": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920105": {
+   "answered": 16,
+   "missed": 5
+  },
+  "920106": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920109": {
+   "answered": 16,
+   "missed": 3
+  },
+  "920110": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920113": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920114": {
+   "answered": 15,
+   "missed": 5
+  },
+  "920117": {
+   "answered": 15,
+   "missed": 2
+  },
+  "920118": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920121": {
+   "answered": 14,
+   "missed": 4
+  },
+  "920122": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920125": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920126": {
+   "answered": 14,
+   "missed": 4
+  },
+  "920129": {
+   "answered": 13,
+   "missed": 3
+  },
+  "920130": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920133": {
+   "answered": 16,
+   "missed": 7
+  },
+  "920134": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920137": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920138": {
+   "answered": 14,
+   "missed": 3
+  },
+  "920141": {
+   "answered": 14,
+   "missed": 4
+  },
+  "920142": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920145": {
+   "answered": 15,
+   "missed": 7
+  },
+  "920146": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920149": {
+   "answered": 15,
+   "missed": 5
+  },
+  "920150": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920153": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920154": {
+   "answered": 15,
+   "missed": 7
+  },
+  "920157": {
+   "answered": 14,
+   "missed": 3
+  },
+  "920158": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920161": {
+   "answered": 13,
+   "missed": 5
+  },
+  "920162": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920165": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920166": {
+   "answered": 13,
+   "missed": 5
+  },
+  "920169": {
+   "answered": 14,
+   "missed": 6
+  },
+  "920170": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920173": {
+   "answered": 15,
+   "missed": 9
+  },
+  "920174": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920177": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920178": {
+   "answered": 14,
+   "missed": 4
+  },
+  "920181": {
+   "answered": 14,
+   "missed": 3
+  },
+  "920182": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920185": {
+   "answered": 15,
+   "missed": 5
+  },
+  "920186": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920189": {
+   "answered": 14,
+   "missed": 8
+  },
+  "920190": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920193": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920194": {
+   "answered": 15,
+   "missed": 8
+  },
+  "920197": {
+   "answered": 14,
+   "missed": 7
+  },
+  "920198": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920201": {
+   "answered": 12,
+   "missed": 7
+  },
+  "920202": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920205": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920206": {
+   "answered": 11,
+   "missed": 5
+  },
+  "920209": {
+   "answered": 11,
+   "missed": 4
+  },
+  "920210": {
+   "answered": 4,
+   "missed": 0
+  },
+  "920213": {
+   "answered": 13,
+   "missed": 6
+  },
+  "920214": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920217": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920218": {
+   "answered": 15,
+   "missed": 8
+  },
+  "920221": {
+   "answered": 18,
+   "missed": 5
+  },
+  "920222": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920225": {
+   "answered": 17,
+   "missed": 3
+  },
+  "920226": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920229": {
+   "answered": 18,
+   "missed": 8
+  },
+  "920230": {
+   "answered": 1,
+   "missed": 0
+  },
+  "920233": {
+   "answered": 0,
+   "missed": 0
+  },
+  "920234": {
+   "answered": 16,
+   "missed": 0
+  },
+  "920237": {
+   "answered": 16,
+   "missed": 4
+  },
+  "920238": {
+   "answered": 1,
+   "missed": 0
+  }
+ },
+ "missed": [
+  920002,
+  920014,
+  920022,
+  920025,
+  920026,
+  920030,
+  920042,
+  920046,
+  920050,
+  920054,
+  920061,
+  920062,
+  920069,
+  920070,
+  920074,
+  920077,
+  920078,
+  920082,
+  920086,
+  920089,
+  920090,
+  920094,
+  920101,
+  920102,
+  920105,
+  920106,
+  920110,
+  920114,
+  920118,
+  920121,
+  920122,
+  920126,
+  920130,
+  920133,
+  920134,
+  920141,
+  920142,
+  920145,
+  920149,
+  920150,
+  920154,
+  920161,
+  920166,
+  920169,
+  920170,
+  920173,
+  920174,
+  920178,
+  920182,
+  920185,
+  920189,
+  920194,
+  920197,
+  920201,
+  920206,
+  920209,
+  920213,
+  920218,
+  920221,
+  920229
+ ]
+}

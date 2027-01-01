@@ -342,7 +342,15 @@ function handleTop_(body) {
   var rows = _rows_(sh);
   var want = _norm_(nick);
   for (var i = 0; i < rows.length; i++) {
-    if (_norm_(rows[i][0]) === want) return _json_({ ok: true, already: true });
+    if (_norm_(rows[i][0]) !== want) continue;
+    // 예전 최고 단계로 이미 적힌 사람이 '최상'을 통과하면 그 줄을 새 기록으로 바꿉니다. 승인 칸은 그대로 둡니다.
+    var next = String(body.level == null ? '' : body.level).slice(0, 40);
+    if (/^최상 \d{1,3}%$/.test(next) && String(rows[i][1]).indexOf('최상') !== 0) {
+      sh.getRange(i + 2, 2, 1, 3).setValues([[next, Number(body.correct) || 0,
+        Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm')]]);
+      return _json_({ ok: true, updated: true });
+    }
+    return _json_({ ok: true, already: true });
   }
   sh.appendRow([
     nick,
@@ -365,7 +373,7 @@ function handleTops_(e) {
     if (ok !== '예' && ok !== 'y' && ok !== 'yes') continue;
     out.push({ nick: String(rows[i][0]), level: String(rows[i][1]), at: String(rows[i][3]) });
   }
-  return _json_({ tops: out.slice(-20) });
+  return _json_({ tops: out.slice(-200) });
 }
 
 /* ===================== 입구 ===================== */
