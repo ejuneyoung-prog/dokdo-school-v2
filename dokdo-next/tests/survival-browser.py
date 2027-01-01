@@ -65,14 +65,15 @@ def setup(pg, js):
 
 with sync_playwright() as pw:
     exe = os.environ.get('CHROMIUM_EXECUTABLE') if engine == 'chromium' else None
-    b = getattr(pw, engine).launch(**({'executable_path': exe} if exe else {}))
-    strays, errs = [], []
+    b = getattr(pw, engine).launch(**({'executable_path': exe} if exe else {}), **({'args': ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']} if engine == 'chromium' and os.environ.get('DOKDO_GL') else {}))
+    strays, errs, asked = [], [], []
     # 이 화면은 site-config를 읽지 않지만, 나중에 읽게 되어도 운영 저장소·분석으로 나가지 않게 주소를 비운다.
     blank = re.sub(r"(apiUrl|gaId):'[^']*'", r"\1:''", (ROOT / 'assets/site-config.js').read_text(encoding='utf-8'))
 
     def guard(route):
         url = route.request.url
         if url.startswith(base + '/') or url.startswith(('data:', 'blob:')):
+            asked.append(url)
             route.continue_()
         else:
             strays.append(url)
@@ -86,7 +87,7 @@ with sync_playwright() as pw:
 
     pg = context(viewport={'width': 390, 'height': 844}, has_touch=True, device_scale_factor=2 if shots else 1).new_page()
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(base + '/survival.html')
+    pg.goto(base + '/survival.html?3d=0')  # 규칙과 화면 흐름은 그림 배경으로 본다. 움직이는 3D 배경은 맨 아래에서 따로 본다.
     check('the title fits the phone', until(pg, "!document.getElementById('title').hidden") and pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     check('the start button is on the first screen', pg.evaluate("(()=>{const r=document.getElementById('start').getBoundingClientRect();return r.top>0&&r.bottom<=innerHeight})()"))
     check('just looking saves nothing', pg.evaluate("localStorage.getItem('dokdo-survival-v2')") is None)
@@ -222,7 +223,7 @@ with sync_playwright() as pw:
     for name, w, h in (('wide', 1280, 720), ('low', 844, 390), ('small', 320, 568), ('tablet', 820, 1180)):
         w1 = context(viewport={'width': w, 'height': h}).new_page()
         w1.on('pageerror', lambda e, n=name: errs.append(n + ': ' + str(e)))
-        w1.goto(base + '/survival.html')
+        w1.goto(base + '/survival.html?3d=0')
         until(w1, "!document.getElementById('title').hidden")
         tap(w1, '#start')
         for _ in range(5):
@@ -236,6 +237,33 @@ with sync_playwright() as pw:
         check(f'{name}: night fits', w1.evaluate(FIT))
         check(f'{name}: the camp is not covered at night', w1.evaluate(SEEN), w1.evaluate(f"JSON.stringify({T}.deck())"))
         check(f'{name}: the background music runs after the first press', until(w1, f"{T}.music()&&{T}.music().state==='running'&&{T}.music().notes>0"))
+    # 움직이는 3D 배경(1/1): 켤 수 있는 브라우저에서는 월드의 선착장 장면이 보이고, 켤 수 없으면 그림 그대로다.
+    check('with 3d off, the 3d files are not asked for', not [u for u in asked if 'three' in u or 'survival3d' in u or 'world' in u], str(asked[:3]))
+    d3 = context(viewport={'width': 390, 'height': 844}).new_page()
+    d3.on('pageerror', lambda e: errs.append('3d: ' + str(e)))
+    d3.goto(base + '/survival.html?3d=1')
+    check('3d: the page shows at once, before the 3d files arrive', until(d3, "!document.getElementById('title').hidden"))
+    check('3d: loading finishes one way or the other', until(d3, f"{T}.three().tried", 30000))
+    if d3.evaluate(f"{T}.three().on"):
+        check('3d: the pier scene becomes ready', until(d3, f"{T}.three().ready", 30000), d3.evaluate(f"JSON.stringify({T}.three())"))
+        check('3d: the moving canvas is shown', until(d3, "!document.getElementById('scene3d').hidden"))
+        tap(d3, '#start')
+        for _ in range(5):
+            tap(d3, '#tale-next', wait=620)
+        setup(d3, "g.parts=['log','rope','sail'];g.day=4;g.meal=3;g.lamp=4;g.hp={dad:3,mom:1,me:4,dog:2}")
+        d3.wait_for_timeout(600)
+        check('3d: the day screen fits', d3.evaluate(FIT))
+        check('3d: the scene is drawn live', d3.evaluate(f"{T}.deck().live===1"), d3.evaluate(f"JSON.stringify({T}.deck())"))
+        px = d3.evaluate(f"{T}.three().px")
+        check('3d: the picture is not blank', bool(px) and sum(px[:3]) > 12, str(px))
+        setup(d3, "g.phase='night';g.ev='surge';g.used=['surge'];g.who='dad';g.sky='storm'")
+        d3.wait_for_timeout(600)
+        check('3d: the night screen fits', d3.evaluate(FIT))
+        shot(d3, 's15-3d-night')
+        print('note: 3d background ran in this browser')
+    else:
+        check('3d: without WebGL the picture version is shown', d3.evaluate("document.getElementById('scene3d').hidden") and not d3.evaluate(f"{T}.three().ready"))
+        print('note: this browser could not start WebGL, so only the picture fallback was checked')
     check('no page errors', not errs, str(errs[:3]))
     check('nothing is asked from outside', not strays, str(strays[:3]))
     b.close()

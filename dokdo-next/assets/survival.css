@@ -5,7 +5,7 @@ html,body.surv-page{height:100%;margin:0;overflow:hidden;background:#232528}
 .surv-page>.way{order:-1;flex:none;align-self:stretch;margin:0;position:relative;background:#232528}
 .surv-page.playing>.way{display:none}
 .v-stage{position:relative;flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:0;overflow:hidden}
-.v-stage canvas#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.v-stage canvas#scene,.v-stage canvas#scene3d{position:absolute;inset:0;width:100%;height:100%;display:block}.v-stage canvas#scene3d[hidden]{display:none}
 .v-panel{position:absolute;inset:auto 0 10px;margin:0 auto;width:min(500px,calc(100% - 24px));max-height:calc(100% - clamp(20px,22vh,220px));overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:18px;border-radius:20px;border:1px solid #51565c;background:#232528eb;display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
 .v-panel p,.v-panel h1,.v-panel h2{margin:0}.v-panel h1{font-size:33px;line-height:1.2}.v-panel h2{font-size:22px;line-height:1.4;outline:none}
 .v-eyebrow{font-size:14px;font-weight:700;letter-spacing:.04em;color:var(--lime)}
@@ -67,7 +67,7 @@ html,body.surv-page{height:100%;margin:0;overflow:hidden;background:#232528}
 /* 넓은 화면(PC, 가로로 든 휴대폰): 왼쪽은 뗏목, 오른쪽은 상태와 고르는 칸. 그림 위에 아무것도 얹지 않는다. */
 @media (min-aspect-ratio:11/10) and (min-width:600px){
  .surv-page{--side:max(350px,44vw)}
- .v-stage canvas#scene{right:auto;width:calc(100% - var(--side))}
+ .v-stage canvas#scene,.v-stage canvas#scene3d{right:auto;width:calc(100% - var(--side))}
  .v-play{left:auto;width:var(--side);background:#232528;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:12px max(14px,calc((var(--side) - 560px)/2));box-sizing:border-box;overflow:auto}
  .v-hud{position:static;padding:0;margin:0;max-width:none;flex:none}.v-day,.v-storm,.v-x,.v-meal,.v-parts{background:#33373c}
  .v-box{position:static;max-width:none;max-height:none;margin:0;padding:0;background:none;border-radius:0;flex:0 1 auto;min-height:0}

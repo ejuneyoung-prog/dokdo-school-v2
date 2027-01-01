@@ -62,3 +62,7 @@ RC3에서 이어받은 사용자 제공 코드/문항과 이번 수정 코드입
 - Taegeukgi reward markers and route/rain/snow drawing code authored for this application.
 - Gmarket Sans (SIL OFL 1.1, Reserved Font Name) and Bebas Neue (SIL OFL 1.1) ship in assets/fonts. Gmarket files are the official OTFs converted to WOFF2 without subsetting, so the name stays valid. License text sits next to the files.
 - Open-Meteo weather is a separate opt-in external service subject to its terms; data attribution remains visible.
+
+## Survival game 3D stage
+- `assets/vendor/three-0.160.0.min.js`: three.js 0.160.0 (MIT), the same build `camp/index.html` loads from the CDN; hashes in `assets/vendor/three-VENDOR.json`, licence text in `assets/vendor/three-LICENSE`. Loaded only by `survival.html`, after the page has appeared.
+- `assets/survival3d.js`: authored for this application. It reuses the World's island, sea and sky (`camp/world3d.js`, `camp/world.bin`) and character (`camp/captain.js`). The island is a model made to resemble the shape, not a survey; the camp, fire and tent on the pier are part of the game's story.
