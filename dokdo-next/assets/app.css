@@ -259,7 +259,7 @@ h1,.legacy-item,.import-preview{overflow-wrap:anywhere}
 #question-material{white-space:normal;line-height:1.8;padding:20px;border-left:3px solid #6caaaf}#question-material b{font-size:14px;color:#e8ca87}#question-material p{margin:8px 0 0}
 #teaching-text{line-height:1.95;max-width:760px}.word-help{margin:12px 0;color:#b9d3d8}.word-help summary{cursor:pointer;font-size:14px}.word-help dl{display:grid;grid-template-columns:100px 1fr;gap:8px;margin:14px 0}.word-help dd{margin:0;line-height:1.7;font-size:15px}
 .lesson-takeaway{padding:22px;border:1px solid #315664;border-radius:16px;background:#0e2d3b;text-align:left;margin:22px 0}.lesson-takeaway h3{font:500 18px GmarketSans,sans-serif}.lesson-takeaway p{line-height:1.9;color:#d3e3e7}
-#deeper-course{margin-top:20px}
+#deeper-course,#star-lesson{margin-top:20px}#star-lesson{margin-right:10px}
 @media(max-width:700px){.course-catalog{padding:17px}.course-unit-list{grid-template-columns:repeat(2,minmax(0,1fr))}.unit-button{padding:12px;grid-template-columns:25px 1fr}.unit-button b{font-size:14px}.unit-button small{font-size:14px}.word-help dl{grid-template-columns:75px 1fr}}
 @media(max-width:380px){.course-unit-list{grid-template-columns:1fr}.unit-button{min-height:72px}}
 

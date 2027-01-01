@@ -118,17 +118,21 @@ function unlock(s,key,now=Date.now()){
  Core.celebrateVisit(s,now);
  return true;
 }
-function finish(s,now=Date.now(),items=[]){
+function finish(s,now=Date.now(),items=[],mode='daily'){
  if(!Course.valid(s.learningProfile))throw Error('Age selection required.');
  Course.ensureProfile(s.learningProfile);const p=s.learningProfile;
- let completed=false,unit=null;
+ let completed=false,unit=null,lapped=false,star=false;
+ if(mode==='star')star=Course.completeStar(p,now);
  if(items.length){
   items=items.map(q=>Course.getQuestion(q.id));
   if(items.length!==5||new Set(items.map(q=>q.familyId)).size!==5||new Set(items.map(q=>q.unit)).size!==1||items.some(q=>!Course.isActive(q.id)))throw Error('Five questions from one unit are required.');
   unit=items[0].unit;
   // 틀린 문제를 다시 풀지 않고 넘어가도 수업은 끝납니다. 단원은 다섯 문제를 모두
   // 이해했을 때만 마친 것으로 치고, 아니면 같은 단원이 다음 수업에 다시 나옵니다.
-  if(items.every(q=>s.m[q.id]?.courseLearned))completed=Course.completeUnit(p,unit,now);
+  if(items.every(q=>s.m[q.id]?.courseLearned)){
+   if(Course.lapState(p).open)lapped=Course.completeLap(p,unit,items.map(q=>q.id),now);
+   else completed=Course.completeUnit(p,unit,now);
+  }
  }
  const e=Course.courseEvidence(p,s.m,Core.dayKey(now));
  const tier=Math.min(4,Math.floor(e.completed/3));
@@ -136,7 +140,7 @@ function finish(s,now=Date.now(),items=[]){
  if(completed&&tier>0)advanced=unlock(s,'stage-'+tier,now)||advanced;
  if(completed&&(unit===4||unit===5))unlock(s,'ecology-1',now);
  p.stage=Math.max(p.stage,Math.max(1,tier));activity(s,now);
- return {advanced,stage:p.stage,evidence:e,unit,completed,nextUnit:p.course.unit};
+ return {advanced,stage:p.stage,evidence:e,unit,completed,nextUnit:p.course.unit,lap:{...Course.lapState(p),lapped,star}};
 }
 function tick(s,ms,visible){
  if(!visible||!Number.isFinite(ms)||ms<=0)return;
@@ -178,6 +182,7 @@ function parseImport(text,current,now=Date.now(),allowRaw=false){
   const old=current.learningProfile.course, fresh=incoming.learningProfile?.course;
   if(!fresh)throw Error('This backup would lose the course record.');
   for(const k of Object.keys(old.completed))if(!fresh.completed[k])throw Error('This backup would lose a completed unit.');
+  for(const map of ['lap2','stars'])for(const k of Object.keys(old[map]||{}))if(!fresh[map]?.[k])throw Error('This backup would lose a second-lap unit.');
  }
  if(current)for(const [id,r] of Object.entries(current.m)){
   const n=incoming.m[id];
