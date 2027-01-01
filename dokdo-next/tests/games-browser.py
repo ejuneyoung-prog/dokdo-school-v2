@@ -158,7 +158,11 @@ with sync_playwright() as pw:
         until(pg, "document.getElementById('player-dialog').open")
         pg.locator('#runner-resume').tap()
         pg.evaluate("([hold])=>new Promise(done=>{const b=document.getElementById('runner-jump');setTimeout(()=>{b.dispatchEvent(" + HOLD + ");setTimeout(()=>{document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));done()},hold)},520)})", [hold])
-        pg.wait_for_timeout(1500)
+        # 부딪히는 쪽은 느린 기계에서도 결과가 뜰 때까지 기다리고, 지나가는 쪽은 끝나지 않는지 지켜본다
+        if over:
+            until(pg, "!document.getElementById('game-result').hidden")
+        else:
+            pg.wait_for_timeout(1500)
         ended = not pg.evaluate("document.getElementById('game-result').hidden")
         check(name, ended == over, pg.inner_text('#result-title') if ended else '')
     check('the result names what was touched', pg.inner_text('#result-title') == '낮은 나뭇가지에 닿았어요')
