@@ -277,7 +277,7 @@ function view(id,force=false){
  if(id==='learn'&&!lesson){$('learning-menu').hidden=false;$('course-catalog').hidden=false;$('lesson').hidden=true;$('lesson-result').hidden=true;renderCatalog();}
  if(id==='records')renderRecords();
  if(id==='journal')renderJournal();
- if(id==='hall')renderHall();
+ if(id==='hall'){renderHall();renderClimbHall();}
  if(id==='grade')renderGrade();
  frameLast=0;window.scrollTo({top:0,behavior:'instant'});
  $('main').focus({preventScroll:true});
@@ -320,14 +320,14 @@ async function renderApprovedTops(){
  let res;try{res=await DokdoLeaderboard.fetchTops();}catch(e){return;}
  if(!res||res.state!=='ok'||!res.tops.length)return;
  track.replaceChildren();
- const line=r=>tr(`🏆 ${r.nick}님 · 최고 단계 ${r.level} 달성`,`🏆 ${r.nick} reached the top level, ${r.level}`);
+ const line=r=>{const rate=DokdoLeaderboard.climbRate(r.level);return rate!==null?tr(`🏆 ${r.nick}님 · 최상 통과 · 정답률 ${rate}%`,`🏆 ${r.nick} cleared Expert · ${rate}% accuracy`):tr(`🏆 ${r.nick}님 · 최고 단계 ${r.level} 달성`,`🏆 ${r.nick} reached the top level, ${r.level}`);};
  for(let i=0;i<2;i++)for(const r of res.tops){const el=document.createElement('span');el.textContent=line(r);track.append(el);}
  box.hidden=false;
 }
 function renderHome(){
  const s=getS();
  if(!s){txt('greeting',tr('기록을 먼저 확인해 주세요','Please check your record first'));updateStorageStatus();return;}
- const a=M.summary(s),p=s.learningProfile;
+ sendClimb();const a=M.summary(s),p=s.learningProfile;
  const shownName=Array.from(a.name).length>25?Array.from(a.name).slice(0,25).join('')+'…':a.name;
  txt('greeting',a.name?tr(`${shownName}님, 오늘도 독도를 밝혀볼까요?`,`${shownName}, shall we brighten Dokdo today?`):tr('오늘도, 독도를 밝혀볼까요?','Shall we brighten Dokdo today?'));
  renderGradeLine('grade',s,a);
@@ -657,6 +657,7 @@ function begin(mode){
  const items=mode==='placement'?[]:C.lesson(s.learningProfile,s.m,language,5,Math.random,mode);
  if(document.body.classList.contains('school-v3')&&items.length>1){if(items[0].id===lastLessonFirst)[items[0],items[1]]=[items[1],items[0]];lastLessonFirst=items[0].id;try{if(!isolated)sessionStorage.setItem('dokdo-v3-last-first',String(lastLessonFirst));}catch(e){}}
  if(mode==='star'&&!items.length)return;
+ if(mode==='climb'&&items.length!==C.CLIMB.size)return;
  if(mode==='review'&&!items.length){toast(tr('새 독도 과정에서 배운 내용이 아직 없어요. 먼저 한 단원을 배워 주세요.','Learn a unit in the new Dokdo course before reviewing it.'));return;}
  lastResult=null;
  // 처음 푸는 수업에는 사고 활동 이름('이어보기' 등)을 붙이지 않습니다. 이어서 보는 영상처럼 읽힙니다.
@@ -708,7 +709,7 @@ function renderQuestion(teach=false){
  const q=lesson;if(!q)return;
  const s0=getS();if(s0)renderGradeLine('lesson-grade',s0,M.summary(s0));
  txt('lesson-position',`${q.index+1} / ${q.total}`);$('lesson-progress').max=q.total;$('lesson-progress').value=q.index;
- txt('lesson-mode',q.mode==='placement'?tr('시작점 찾기','Starting check'):q.mode==='review'?tr('기억 꺼내기','Recall'):q.mode==='star'?tr('섞어 풀기 도전','Mixed challenge'):tr('함께 익히기','Learn together'));
+ txt('lesson-mode',q.mode==='placement'?tr('시작점 찾기','Starting check'):q.mode==='review'?tr('기억 꺼내기','Recall'):q.mode==='star'?tr('섞어 풀기 도전','Mixed challenge'):q.mode==='climb'?tr('독도 도전 · ','Dokdo challenge · ')+C.climbState(getS().learningProfile).name[language]:tr('함께 익히기','Learn together'));
  txt('lesson-stage',C.unitInfo(q.item.unit)[language]+(q.firstClass?'':' · '+C.COG[language][q.item.cognitive]));
  $('teaching').hidden=!teach;$('question-area').hidden=teach;$('question-feedback').hidden=true;$('retry-question').hidden=true;$('next-question').hidden=true;
  txt('teaching-text',C.unitInfo(q.item.unit).reading[language]);txt('question-title',q.item.q);
@@ -772,9 +773,9 @@ async function choose(pick,skip=false){
   // 섞어 풀기는 서버와 통계에 복습으로 보냅니다. 받는 쪽이 아는 이름만 씁니다.
   if(window.DokdoLeaderboard&&mayShare()){const cur=getS();DokdoLeaderboard.postEvent({
    nick:cur.name||'',flag:cur.flag||'KR',grade:cur.grade||'K',qid:q.item.id,ok:ok?1:0,
-   run:cur.run||0,best:cur.best||0,mode:(q.mode==='star'?'review':q.mode),school:cur.school||'',schoolCode:'',schoolCat:cur.schoolCat||''
+   run:cur.run||0,best:cur.best||0,mode:(['star','climb'].includes(q.mode)?'review':q.mode),school:cur.school||'',schoolCode:'',schoolCat:cur.schoolCat||''
   }).catch(()=>{});if(DokdoLeaderboard.isConfigured?.()){if(ok)showRankToday(cur.name,q.item.id);else{const rt=$('rank-today');if(rt)rt.hidden=true;}}}
-  if(window.DokdoAnalytics)DokdoAnalytics.track('question_answered',{qid:q.item.id,correct:ok?1:0,qtype:q.item.atype||(q.mode==='star'?'review':q.mode),grade:getS().grade||'K',retry:retry?1:0});
+  if(window.DokdoAnalytics)DokdoAnalytics.track('question_answered',{qid:q.item.id,correct:ok?1:0,qtype:q.item.atype||(['star','climb'].includes(q.mode)?'review':q.mode),grade:getS().grade||'K',retry:retry?1:0});
   // A delayed storage lock may finish after the learner leaves or starts again.
   // Keep its committed rewards, but never paint an abandoned lesson over a new one.
   if(lesson!==q)return;
@@ -806,6 +807,14 @@ $('read-done').onclick=()=>{if(!lesson)return;$('teaching').hidden=true;$('quest
 $('retry-question').onclick=()=>{if(!lesson?.needsRetry||busy)return;lesson.retrying=true;lesson.answered=false;lesson.needsRetry=false;renderQuestion(false);};
 $('dont-know').onclick=()=>choose(-1,true);
 $('word-help')?.addEventListener('toggle',()=>{if(lesson&&$('word-help').open)lesson.usedHelp=true;});
+/* 최상 통과는 운영자가 승인해야 명예의 전당에 나옵니다. 나이 확인을 통과하고 닉네임이 있을 때 한 번만 보냅니다.
+ * 닉네임 없이 통과했으면 나중에 닉네임을 넣은 뒤 첫 화면에서 보냅니다. */
+let climbSending=false;
+function sendClimb(){
+ const me=getS(),c=me?.learningProfile?.course?.climb;if(climbSending||c?.step!==4||c.sent||!mayShare()||!(me.name||'').trim()||!window.DokdoLeaderboard?.isConfigured?.())return;
+ climbSending=true;DokdoLeaderboard.reportTopLevel(me.name,'최상 '+C.climbState(me.learningProfile).rate+'%',M.summary(me).correct)
+  .then(r=>r?.state==='sent_unconfirmed'?mutate(x=>{x.learningProfile.course.climb.sent=true;}):null).catch(()=>{}).finally(()=>{climbSending=false;});
+}
 async function next(){
  if(!lesson||busy||!lesson.answered)return;
  if(lesson.index+1<lesson.total){lesson.index++;nextItem();$('lesson').scrollIntoView({block:'start',behavior:'instant'});return;}
@@ -818,14 +827,15 @@ async function next(){
     p.placement={at:new Date().toISOString(),correct:q.first,total:5,suggested,answers:q.diagnostic.answers};
     p.course.unit=C.recommendUnit(q.diagnostic);return {stage:p.stage,advanced:false,unit:p.course.unit,suggested};
    }
-   return M.finish(s,Date.now(),q.mode==='daily'?q.items:[],q.mode);
+   return M.finish(s,Date.now(),q.mode==='daily'?q.items:[],q.mode,q.first);
   });
+  if(outcome.climb?.climbed)sendClimb();
   const gradeNow=getS().grade||'K';
   if(window.DokdoAnalytics){
    if(q.mode==='placement')DokdoAnalytics.track('placement_done',{correct:q.first,grade:gradeNow});
    else{
     const total=q.total||1;
-    DokdoAnalytics.track('lesson_complete',{mode:(q.mode==='star'?'review':q.mode),correct:q.first,total,percent:Math.round(100*q.first/total),grade:gradeNow});
+    DokdoAnalytics.track('lesson_complete',{mode:(['star','climb'].includes(q.mode)?'review':q.mode),correct:q.first,total,percent:Math.round(100*q.first/total),grade:gradeNow});
     if(outcome.advanced)DokdoAnalytics.track('grade_up',{grade:gradeNow,by:'lesson'});
    }
   }
@@ -871,12 +881,17 @@ function renderResult(q,outcome){
    ?tr(`이 과정의 열두 단원을 모두 마쳤어요. 이제 배운 문제가 다시 돌아옵니다. ‘기억 꺼내기 · 복습’을 서로 다른 이틀에 해서 개념 ${left}개를 더 다지면 더 깊은 과정이 열려요.`,`You have finished all twelve units. Learned questions now come back around. Review on two separate days to secure ${left} more concepts, and a deeper pathway opens.`)
    :tr('이 과정의 열두 단원을 모두 마쳤어요. 학습하기에서 더 깊은 과정을 열 수 있습니다.','You have finished all twelve units. Open a deeper pathway from the learning menu.');
  }
+ if(q.mode==='climb'){
+  const c=outcome.climb,rate=tr(`지금까지 정답률 ${c.rate}%`,`Accuracy so far ${c.rate}%`);done=document.createElement('p');done.className='course-done';
+  title.textContent=c.climbed?(c.done?tr('최상 통과! 독도 도전을 모두 마쳤어요','Expert cleared! You finished the Dokdo challenge'):tr(`통과! 다음은 ${c.name.ko}`,`Cleared! Next: ${c.name.en}`)):tr('한 번 더 해 봐요','Try once more');
+  done.textContent=c.climbed&&c.done?((getS()?.name||'').trim()&&mayShare()?tr('운영자가 확인하면 명예의 전당에 올라가요. ','You will appear in the Hall of Fame once the operator confirms. '):'')+rate:c.done||c.climbed?rate:tr('5문제 가운데 4문제를 맞히면 다음 단계로 가요. ','Get 4 of 5 right to move up. ')+rate;
+ }
  const row=document.createElement('div');row.className='button-row';
  const home=document.createElement('button');home.className='button primary';home.textContent=tr('스쿨로 돌아가기','Back to Dokdo Korea School');home.onclick=()=>view('home');
- const more=document.createElement('button');more.className='button secondary';more.textContent=tr('한 번 더 배우기','Learn a little more');more.onclick=()=>start('daily');row.append(home,more);
+ const more=document.createElement('button');more.className='button secondary';more.textContent=q.mode==='climb'?tr('이어서 도전하기','Keep climbing'):tr('한 번 더 배우기','Learn a little more');more.onclick=()=>start(q.mode==='climb'?'climb':'daily');if(q.mode==='climb'){more.className='button primary';home.className='button secondary';row.append(more,home);}else row.append(home,more);
  if(done&&getS()?.learningProfile?.course?.track==='adult'){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('복습으로 계속하기','Keep going with review');go.onclick=()=>start('review');row.append(go);}
  else if(outcome.lap?.starReady){const go=document.createElement('button');go.id='result-star';go.className='button secondary';go.textContent=tr('섞어 풀기 도전하기','Take the mixed challenge');go.onclick=()=>start('star');row.append(go);}
- else if(done){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('과정 목록 보기','Open the course list');go.onclick=()=>{view('learn');renderCatalog();};row.append(go);}
+ else if(done&&q.mode!=='climb'){const go=document.createElement('button');go.className='button secondary';go.textContent=tr('과정 목록 보기','Open the course list');go.onclick=()=>{view('learn');renderCatalog();};row.append(go);}
  // 별명이 비어 있으면 서버가 풀이 기록을 받지 않습니다(Code.gs handleEvent_). 그 사실을 여기서만 알립니다.
  let noNick=null;
  if(!(getS()?.name||'').trim()){noNick=document.createElement('p');noNick.className='fine';noNick.textContent=tr('닉네임이 없어 명예의 전당 기록에는 남지 않아요. 이 기기에는 저장돼요.','No nickname, so this is not added to the Hall of Fame. It is still saved on this device.');}
@@ -1006,6 +1021,19 @@ function renderJournalMore(){
   }
   box.append(card);
  }
+}
+/* 최상 통과자를 정답률 순으로 10명, 더 있으면 눌러서 10명씩 이어 봅니다. 승인된 사람만 서버가 내보냅니다. */
+async function renderClimbHall(count=10){
+ const box=$('hall-climb'),list=$('hall-climb-list'),more=$('hall-climb-more');if(!box)return;
+ let res;try{res=await DokdoLeaderboard.fetchTops();}catch(e){res=null;}
+ const rows=res?.state==='ok'?DokdoLeaderboard.rankClimbers(res.tops):[];
+ txt('hall-climb-title',tr('독도 도전 명예의 전당','Dokdo Challenge Hall of Fame'));
+ const draw=n=>{
+  list.replaceChildren(...rows.slice(0,n).map(r=>{const li=document.createElement('li'),name=document.createElement('b'),rate=document.createElement('span');name.textContent=r.nick;rate.textContent=tr(`정답률 ${r.rate}%`,`${r.rate}%`);li.append(name,rate);return li;}));
+  more.hidden=rows.length<=n;more.textContent=tr('더 보기','Show more');more.onclick=()=>draw(n+10);
+ };
+ txt('hall-climb-note',rows.length?tr('하·중·상·최상을 모두 통과한 사람을 정답률 순서로 보여 줘요.','Everyone who cleared all four steps, by accuracy.'):res?.state==='ok'?tr('아직 오른 사람이 없어요. 첫 번째 주인공이 되어 보세요!','No one is here yet. Be the first!'):tr('지금은 명단을 불러오지 못했어요.','The list could not be loaded right now.'));
+ draw(count);
 }
 let hallSchoolFilter='E',hallResponse=null;
 function hallShow(which){
@@ -1554,7 +1582,7 @@ document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>start(b.datas
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeDialog(b.dataset.close));
 document.querySelectorAll('[data-island]').forEach(b=>b.onclick=()=>mapFacts(b.dataset.island));
 $('brand-home').onclick=()=>toggleMap(false);$('nav-map').onclick=()=>toggleMap(!mapOpen);$('close-map').onclick=()=>toggleMap(false);
-$('start-lesson').onclick=()=>start('daily');$('start-review').onclick=()=>start('review');
+$('start-lesson').onclick=()=>start('daily');$('start-review').onclick=()=>start('review');if($('start-climb'))$('start-climb').onclick=()=>start('climb');
 $('leave-lesson').onclick=()=>view('home');$('open-settings').onclick=settings;$('change-age').onclick=()=>{closeDialog('settings-dialog');setupAge(renderHome,true);};
 wire('age-recover-link','onclick',()=>{closeDialog('age-dialog');ageNext=null;view('records');$('cloud-load-nick')?.focus();});
 $('open-sources').onclick=sources;wire('footer-sources','onclick',sources);$('arrange-beacon').onclick=beaconDialog;

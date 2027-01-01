@@ -574,3 +574,9 @@ html[lang=en] .school-v3 .brand small{letter-spacing:0;margin-right:0}
 #age-error:empty{display:none}
 /* 작은 휴대폰에서 '독도 코리아 캠퍼스'가 로그인 단추에 닿지 않게 */
 @media(max-width:359px){.school-v3 .brand>svg{display:none}}
+
+/* 독도 도전: 단추 하나 */
+.v3-climb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:20px 22px;margin-bottom:16px;border:1px solid #cfdcc8;border-radius:20px;background:#fff}
+.v3-climb h2{margin:0;font-size:1.25rem}.v3-climb p{margin:4px 0 0;font-size:1rem;color:#49634f}.v3-climb .button{flex:1 1 11rem;max-width:100%}
+.hall-climb-list{margin:12px 0;padding-left:2.2em}.hall-climb-list li{padding:8px 0;font-size:1rem}.hall-climb-list b{margin-right:12px;overflow-wrap:anywhere}
+.school-v3 #v3-start-slot #start-lesson{background:#fff;color:#23522a;border:1px solid #b9cdb4;box-shadow:none}

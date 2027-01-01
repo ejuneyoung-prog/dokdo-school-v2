@@ -9,7 +9,7 @@ const label=(id,ko,en)=>{const el=$(id);if(el)el.textContent=copy(ko,en);};
 const lines=(id,ko,en)=>{$(id)?.replaceChildren(...copy(ko,en).split('\n').map(t=>{const line=document.createElement('span');line.textContent=t;return line;}));};
 // Area choice is presentation state only; lesson, backup and progress keys are unchanged.
 const areaParams=new URLSearchParams(location.search);
-let learningEntered=areaParams.get('area')==='learn'||areaParams.get('play')==='learn';
+let learningEntered=['learn','climb'].includes(areaParams.get('area'))||areaParams.get('play')==='learn';
 const originalHome=$('brand-home').onclick,originalMap=$('nav-map').onclick;
 function syncArea(){
  document.body.classList.toggle('v3-choosing',!learningEntered);
@@ -77,6 +77,7 @@ lines('camp-title','독도 코리아\n월드','Dokdo Korea World');label('togeth
  if(p)label('v3-lesson-title',unit.ko,unit.en);else label('v3-lesson-title','나에게 맞는 첫 이야기','Your first story');
  label('v3-lesson-meta','짧은 이야기 · 5문제','A short story · 5 questions');
  label('v3-start-label',begun?'이어서 시작하기':'첫 이야기 시작하기',begun?'Continue learning':'Start my first story');
+ const climb=C.climbState(p),again=climb.done;label('v3-climb-title','독도 도전','Dokdo challenge');label('v3-climb-copy',again?'네 단계를 모두 통과했어요 · 정답률 '+climb.rate+'%':'하 → 중 → 상 → 최상',again?'All four steps cleared · '+climb.rate+'% accuracy':'Easy → Medium → Hard → Expert');label('start-climb',again?'최상 문제 더 풀기':climb.name.ko+' 도전하기',again?'More Expert questions':'Take the '+climb.name.en+' step');
  label('v3-path-title','나의 배움길','My learning path');label('v3-all-units','전체 이야기 보기 →','All stories →');label('v3-island-title','배운 만큼 자라는 내 독도','My growing Dokdo');label('v3-island-link','내 독도 꾸미기 →','Decorate my Dokdo →');
  label('v3-snapshot-note','문제를 풀면 해국이, 달리면 잔디가 자라요.','Answer questions to grow flowers. Run to grow grass.');
  label('v3-review-title','배운 이야기, 기억나나요?','Remember this story?');label('v3-review-copy','전에 만난 문제로 가볍게 떠올려요.','Recall what you learned before.');
@@ -146,4 +147,6 @@ document.addEventListener('dokdo:answered',()=>{$('v3-question-guide').hidden=tr
 document.addEventListener('dokdo:result',()=>{document.body.classList.remove('v3-in-lesson');decorateResult();});
 window.addEventListener('storage',e=>{if(e.key===G.KEY)refresh();});window.addEventListener('pageshow',refresh);
 entryArt();refresh();if(areaParams.get('profile')==='1')App.editProfile();
+// 라이브나 게시글에서 ?area=climb로 들어오면 고를 것 없이 바로 도전을 엽니다.
+if(areaParams.get('area')==='climb')setTimeout(()=>$('start-climb').click(),0);
 })();
