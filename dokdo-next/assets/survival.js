@@ -206,6 +206,11 @@ const ROUTE=[[60.3,71],[51.5,59],[40.5,50],[61.5,58],[70.5,56]];
 const MARKS=[['탕건봉', 36.8, 19.5, '', 47, 8], ['물골', 34.3, 41.5, '', 22, 12], ['서도 대한봉', 35.6, 42.2, '', 12, 24], ['보찰바위', 9.8, 79, '', 11, 89], ['코끼리바위', 39.2, 67.6, '', 25, 81], ['큰가제바위 ↑', 30, 1.5, '', 31, 7], ['삼형제굴바위', 57.7, 37.4, '', 74, 20], ['촛대바위', 54.1, 55.7, '', 62, 44], ['등대', 69.1, 60.1, '', 68, 33], ['독립문바위', 95.1, 64.6, '', 91, 48], ['천장굴', 73.6, 70.3, '', 80, 89], ['독도경비대', 71.5, 74, '', 91, 79], ['주민숙소 Lv10', 48.9, 52.5, 'go', 34, 91], ['선착장', 57.2, 70.5, 'go', 66, 90], ['정상 캠핑 Lv20', 80.2, 52.6, 'go', 82, 34]];
 function boot(){
  const $=id=>document.getElementById(id),cv=$('scene');if(!cv)return;const c=cv.getContext('2d');
+ /* 움직이는 배경: 그림이 먼저 뜨고, 3D가 준비되면 바꾼다. 주소 끝에 ?3d=0 이면 그림만, ?3d=1 이면 느린 기기에서도 3D */
+ const cv3=$('scene3d'),q3=new URLSearchParams(location.search).get('3d');let three=null,tried3=!cv3||q3==='0';
+ if(cv3&&q3!=='0'){const add=(src,sri)=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;if(sri)e.integrity=sri;e.onload=ok;e.onerror=no;document.head.appendChild(e);});
+  const go=()=>add('./assets/vendor/three-0.160.0.min.js','sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O').then(()=>add('./camp/world3d.js')).then(()=>add('./camp/flag.js')).then(()=>add('./camp/captain.js')).then(()=>add('./assets/survival3d.js')).then(()=>{three=window.DokdoSurvival3D.start(cv3,{base:'./camp/',force:q3==='1'});tried3=true;}).catch(()=>{three=null;tried3=true;});
+  if(document.readyState==='complete')setTimeout(go,300);else addEventListener('load',()=>setTimeout(go,300),{once:true});}
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,mark=ms=>window.DokdoTapGuard&&window.DokdoTapGuard.mark(ms),newSeed=()=>(Math.random()*2**32)|0;
  const read=()=>{try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null;}catch(e){return null;}};
  let raw=read(),begun=!!(raw&&raw.v===2),s=cleanSave(raw),view='title',vw=0,vh=0,raf=0,clock=0,storm=0,wetness=0,flash=0,tense=0,jolt=0,glow=0,bolt=0,boltAt=0,beam=0,data=null,pops=[],deck=null,give=new Set(),send=null,quick=1,soft=0;
@@ -230,6 +235,10 @@ function boot(){
   if(!vw)return;const g=s.run,rough=storm,side=cv.parentElement.clientWidth-vw>40,play=view==='play'||view==='sos',top=!side&&play&&!quiet?$('hud').offsetHeight:0,free=side||!play||quiet?vh:view==='sos'?$('sos').offsetTop:$('panel').offsetTop;
   // 모닥불 둘레(890~1150)를 가리는 것 없는 칸(top~free) 한가운데에 둔다.
   const k=Math.max(vw/IW,vh/IH),title=view==='title'&&!side?vh*.3:0,mid=title||(play?Math.min((top+free)/2,free-135*k):vh*.5);
+  /* 월드의 선착장을 움직이는 3D로 그린다. 켤 수 없으면 아래 그림으로 그린다. */
+  const live=three&&three.ready&&three.frame({w:vw,h:vh,t,calm,clock,rough,wet:wetness,tense,jolt,beam,view,mid,far:Math.max(sea,view==='title'||view==='tale'?.3:0),lamp:g?g.lamp:0,parts:g?g.parts:['log','rope','sail'],home:['dad','mom','me','dog'].filter(id=>!g||(home(g,id)&&g.hp[id]>0)),down:g?['dad','mom','me','dog'].filter(id=>g.hp[id]===1):[]});
+  if(cv3.hidden===!!live)cv3.hidden=!live;
+  if(live){c.clearRect(0,0,vw,vh);deck={top:mid-vh*.1,bottom:mid+vh*.08,free,hud:top,live:1};}else{
   c.fillStyle='#12202b';c.fillRect(0,0,vw,vh);c.save();
   let ox=Math.min(0,Math.max(vw-IW*k,vw/2-395*k)),oy=Math.min(0,Math.max((side||!play||quiet?vh:Math.min(vh,free+24))-IH*k,mid-1020*k));deck={top:oy+930*k,bottom:oy+1150*k,free,hud:top};
   // 바람이 세면 화면이 크게 흔들린다. 숨죽이는 순간에는 모닥불 쪽으로 다가간다.
@@ -249,6 +258,7 @@ function boot(){
   c.restore();
   if(sea>.01){const F=WIDE,kk=Math.max(vw/F.w,vh/F.h)*(1.14+tense*.35+rough*.06),sx=calm?0:Math.sin(t*.9)*vw*.012*(1+rough*2),sy=calm?0:Math.sin(t*1.3)*vh*.012*(1+rough*2),my=vh*.5,fx=Math.min(0,Math.max(vw-F.w*kk,vw/2-F.w*F.x*kk+sx)),fy=Math.min(0,Math.max(vh-F.h*kk,my-F.h*F.y*kk+sy));const one=(n,al)=>{const p=img['far-'+n];if(p&&p.naturalWidth){c.globalAlpha=al*sea;c.drawImage(p,fx,fy,F.w*kk,F.h*kk);}};one(TIMES[a],1);if(f>0)one(TIMES[a+1],f);c.globalAlpha=1;}
   if(rough>.02){c.fillStyle='rgba(14,22,32,'+(.22*rough).toFixed(3)+')';c.fillRect(0,0,vw,vh);}
+  }
   if(!calm&&rough>.02)for(let i=0;i<9;i++){const y=vh*(.08+((i*37)%80)/100),x=((i*260+t*(200+rough*900+i*40))%(vw+700))-400,q=c.createLinearGradient(x,0,x+340,0);q.addColorStop(0,'rgba(220,232,240,0)');q.addColorStop(.5,'rgba(220,232,240,'+(.16*rough)+')');q.addColorStop(1,'rgba(220,232,240,0)');c.fillStyle=q;c.fillRect(x,y,340,2+i%3);}
   if(wetness>.02){c.strokeStyle='rgba(200,222,240,'+(.42*wetness).toFixed(3)+')';c.lineWidth=1.4;c.beginPath();const sl=3+rough*13;for(let i=0;i<150;i++){const h=n=>{const q=Math.sin(i*n)*43758.5;return q-Math.floor(q);},x=(h(12.9898)*(vw+80)+(calm?0:t*(60+rough*420)))%(vw+80)-40,y=(h(78.233)*(vh+40)+(calm?0:t*(720+i%7*55)))%(vh+40)-20;c.moveTo(x,y);c.lineTo(x-sl,y+20);}c.stroke();}
   if(bolt>0){const q=bolt>.75||bolt<.55?bolt:.25;c.fillStyle='rgba(214,228,255,'+(.5*q).toFixed(3)+')';c.fillRect(0,0,vw,vh);}
@@ -358,7 +368,7 @@ function boot(){
  $('sound').onclick=()=>{s.sound=!s.sound;if(begun)keep();sounds();if(s.sound){wake();SFX.good();}musAt=0;};
  addEventListener('storage',e=>{if(e.key===KEY)location.reload();});/* 다른 창에서 이어 하면 이 창도 그 기록을 따른다(실패를 되돌릴 수 없게) */
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ac)ac.suspend().catch(()=>{});return;}if(ac)ac.resume().catch(()=>{});go();});window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
- clock=1.35;title();go();api.test={get save(){return s;},set save(v){s=v;keep();title();},scene,settle(){clock=want();},deck:()=>deck,skip(){if(quiet)quiet();},quiet:()=>!!quiet,rolling:()=>rolling,fast(v){quick=v;},feel:()=>({storm,wetness,tense,sea}),music:()=>mus?{notes:mus.count(),state:ac.state}:null};
+ clock=1.35;title();go();api.test={three:()=>({tried:tried3,on:!!three,ready:!!(three&&three.ready),dead:!!(three&&three.dead),err:three?three.error:'',px:three&&three.ready?three.pixel():null}),get save(){return s;},set save(v){s=v;keep();title();},scene,settle(){clock=want();},deck:()=>deck,skip(){if(quiet)quiet();},quiet:()=>!!quiet,rolling:()=>rolling,fast(v){quick=v;},feel:()=>({storm,wetness,tense,sea}),music:()=>mus?{notes:mus.count(),state:ac.state}:null};
 }
 const api={KEY,LAST,HP,NEED,START,WHO,IDS,PARTS,PLACES,MAPS,MARKS,ROUTE,SKY,EVENTS,FOLLOW,fresh,start,spend,canSend,trip,odds,canPick,choose,say,dawn,canGo,goOdds,launch,radioCall,starsOf,STEPS,SOS,canLamp,canSpring,canPlace,loseOf,lampOdds,canSOS,rescue,close,cleanSave,homes,lying,count,pickQuestion,makeMusic,TUNE,TUNE_LEN,INTRO,boot};
 return api;

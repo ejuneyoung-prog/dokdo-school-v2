@@ -1,0 +1,12 @@
+{
+ "name": "three",
+ "version": "0.160.0",
+ "source": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js",
+ "license": "MIT",
+ "note": "camp/index.html loads the same file from the CDN with this integrity value; survival.html loads this local copy so the game page fetches nothing from outside.",
+ "files": {
+  "three-0.160.0.min.js": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa",
+  "three-LICENSE": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d"
+ },
+ "script_integrity": "sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O"
+}
