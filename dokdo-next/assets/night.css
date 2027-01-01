@@ -49,7 +49,14 @@ html,body.night-page{height:100%;margin:0;overflow:hidden;background:#0a1119}
 .n-skip{min-height:44px;padding:0 4px;border:0;background:none;color:#e9b765;font:700 15px/1 var(--font);cursor:pointer}
 .n-said p{margin:10px 0 0;padding:10px 13px;border-radius:4px 14px 14px 14px;background:#263342;font-size:17px;line-height:1.55}
 .n-choices{flex:none;display:grid;gap:8px;grid-template-columns:1fr 1fr}
-.n-choices .talk,.n-choices .next{grid-column:1/-1}
+.n-choices .talk,.n-choices .foot,.n-choices .next,.n-choices .wide,.n-choices .claim{grid-column:1/-1}.n-choices .half{grid-column:auto}
+.n-choices .foot{background:#2b3a2a;border-color:#7d9a6a}.n-choices .claim{text-align:left;place-content:center start;font-size:16px}
+.n-nights{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+.n-night{min-width:0;min-height:46px;padding:0;border-radius:10px;border:2px solid #77664d;background:#222c38;color:#f8f0de;font:700 15px/1 var(--font);cursor:pointer;white-space:nowrap}
+.n-night.done{border-color:#d9a94f;color:#ffe3ac}.n-night[aria-pressed=true]{background:#ffcf73;border-color:#ffcf73;color:#231707}.n-night:disabled{opacity:.45;border-style:dashed;cursor:default}
+.n-step{font-size:16px;line-height:1.5;font-weight:700;color:#d8ccb4}.n-step.on{color:#c9ecaa}
+.n-said .n-home{background:#22301f;font-weight:700}
+.n-tonight{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:#ffe2a8;font-weight:700}.n-book .wet{color:#6b6252;font-style:italic}.n-book .again{list-style:none;margin-left:-20px;font-weight:700;color:#3d5a1f}
 .n-cite{margin-top:12px;padding:12px 14px;border-radius:12px;background:#22301f;border:1px solid #5d7a4e;font-size:16px;line-height:1.55}
 .n-cite b{color:#c9ecaa}.n-cite p{margin:5px 0 0}.n-cite small{display:block;margin-top:8px;font-size:14px;color:#d3dfc8}.n-cite a{color:#d9f5bf}
 .n-panel .n-cite{margin-top:0}
@@ -65,3 +72,4 @@ html,body.night-page{height:100%;margin:0;overflow:hidden;background:#0a1119}
 .night-page button:focus-visible,.night-page a:focus-visible,.night-page summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (max-width:360px){.n-hud{gap:5px;padding-left:8px;padding-right:8px}.n-clock{padding:9px 8px;font-size:18px}.n-lamps{padding:9px 7px;gap:3px}.n-tool{padding:0 9px;flex:none}.n-btn{font-size:16px;padding:9px 6px}}
 @media (max-height:620px){.playing .n-stage canvas#room{height:36%}.n-box{height:66%}.n-story{font-size:16px}}
+@media (max-height:460px){.n-choices:has(.left){grid-template-columns:repeat(3,1fr)}.n-choices:has(.left) .wide{grid-column:auto}.n-choices .n-btn{min-height:46px}}
