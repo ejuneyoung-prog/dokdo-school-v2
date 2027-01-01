@@ -35,6 +35,35 @@
 <link rel="stylesheet" href="./assets/games.css">
 <link rel="stylesheet" href="./assets/typing.css">
 <link rel="stylesheet" href="./assets/wayfinder.css">
+<style>
+/* 새 방식: 절마다 치는 법이 바뀐다 */
+.type-app [hidden]{display:none!important}
+.type-app .t-ways{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.type-app .t-ways .t-chip{min-height:44px;font-size:1rem;padding:8px 18px;cursor:pointer}
+.type-app .t-chip,.type-app .t-tabs .chip{min-height:44px}
+.type-app .t-ways i{font-style:normal;background:#b6d80c;color:#232528;border-radius:999px;padding:2px 8px;margin-left:4px;font-size:.875rem;font-weight:700}
+.type-app .t-ways .t-note{flex:1 1 15rem;line-height:1.55;word-break:keep-all}
+.type-app .t-part{background:var(--panel);border-radius:10px;padding:8px 12px;line-height:1.5;font-size:.9375rem;color:#24523b;word-break:keep-all}
+.type-app .t-part b{margin-right:8px;color:var(--accent)}
+.type-app .t-target .h{display:inline-block;min-width:.95em;text-align:center;color:#8a5a00;background:#fff3cf;border-radius:5px;margin:0 1px}
+.type-app .t-target.late{opacity:.62}
+.type-app .t-target .t-prev{display:block;font-size:1rem;font-weight:400;color:#4c6856}
+.type-app .t-picks{display:grid;gap:8px}
+.type-app .t-picks button{min-height:48px;text-align:left;padding:8px 14px;border-radius:12px;border:2px solid #b9cfb9;background:#fff;color:var(--ink);font:inherit;font-size:1.0625rem;cursor:pointer;overflow-wrap:anywhere}
+.type-app .t-picks button b{color:var(--accent);margin-right:10px}
+.type-app .t-drift{height:16px;border-radius:99px;background:#d8e6ea;overflow:hidden}
+.type-app .t-drift i{display:block;height:100%;width:100%;border-radius:99px;background:#3b86a3;transition:width .25s linear}
+.type-app .t-drift.hurry i{background:#c8641e}
+.type-app .t-mini{display:none;font-size:.9375rem;font-variant-numeric:tabular-nums;color:#24523b;margin:0 0 -6px}
+.type-app .t-say{color:var(--bad);font-size:.9375rem;min-height:1.5em;margin:-6px 0;word-break:keep-all}
+.type-app .t-say.good{color:#1c6650}
+.type-app .t-stars{font-size:2.4rem;line-height:1;color:#b98500;letter-spacing:.06em}.type-app .t-stars i,.type-app .t-parts i{font-style:normal}.type-app .off{color:#c4cfc0}
+.type-app .t-parts{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.9375rem}
+.type-app .t-parts li{display:flex;justify-content:space-between;gap:10px;background:#fffef8;border-radius:8px;padding:7px 12px}
+.type-app .t-parts b{color:#8a5a00;white-space:nowrap}
+@media(max-width:560px){.type-app .t-mini{display:block}.type-app .t-lines{min-height:0}.type-app .t-eyebrow,.type-app .t-badge{display:none}.type-app .t-hall .t-eyebrow{display:block}.type-app h1{font-size:1.75rem;margin:0 0 4px}.type-app .song .src{display:none}.type-app .song .no{grid-row:span 2}}
+@media(prefers-reduced-motion:reduce){.type-app .t-drift i{transition:none}}
+</style>
 <script defer src="./assets/ui-language.js"></script>
 <script defer src="./assets/site-config.js"></script>
 <script defer src="./assets/privacy-gate.js"></script>
@@ -56,6 +85,7 @@
   <span class="t-badge" data-en="Records are saved only on this device">기록은 이 기기에만 저장</span>
  </div>
 
+ <div class="t-ways" role="group" aria-label="치는 방식" data-en-label="Way to type"><button type="button" class="t-chip" data-way="story"><span data-en="New way">새 방식</span> <i data-en="Try this first">추천</i></button><button type="button" class="t-chip" data-way="copy" data-en="Copy typing">보고 치기</button><span class="t-note" id="way-hint"></span></div>
  <div class="t-songs" id="songs" role="group" aria-label="곡 고르기" data-en-label="Choose a song"></div>
 
  <div class="t-main">
@@ -69,12 +99,18 @@
    <div class="t-bar" aria-hidden="true"><i id="bar"></i></div>
    <span class="t-sr" id="sr-progress" aria-live="polite"></span>
    <div class="t-lines">
+    <div class="t-part" id="part" role="status" hidden><b id="part-name"></b><span id="part-tip"></span></div>
     <div class="t-target" id="target" lang="ko"></div>
+    <div class="t-drift" id="drift" aria-hidden="true" hidden><i></i></div>
+    <div class="t-picks" id="picks" lang="ko" role="group" aria-label="이어질 줄 고르기" data-en-label="Pick the next line" hidden></div>
     <div class="t-meaning" id="meaning" lang="ko"></div>
     <div class="t-next" id="next" lang="ko"></div>
    </div>
+   <p class="t-mini" id="mini"></p>
    <input id="typing" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="여기에 위 가사를 입력하세요" data-en-label="Type the lyrics above here" placeholder="위 가사를 치고 Enter" data-en-ph="Type the line, then Enter">
+   <p class="t-say" id="say" role="status"></p>
    <div class="t-row">
+    <button class="t-secondary" id="peek" type="button" data-en="Show the word" hidden>글자 보기</button>
     <div class="t-sounds" role="group" aria-label="키보드 소리" data-en-label="Key sound">
      <span class="t-lab" data-en="Key sound">키보드 소리</span>
      <button class="t-chip" data-snd="off" type="button" data-en="Off">끄기</button>
@@ -90,6 +126,8 @@
      <div><div class="t-big" id="r-cpm">0</div><span class="t-note" data-en="Average speed">평균 타수</span></div>
      <div class="t-note" id="r-detail"></div>
     </div>
+    <div class="t-stars" id="r-stars" hidden></div>
+    <ol class="t-parts" id="r-parts" hidden></ol>
     <form id="save-form">
      <input id="nick" maxlength="12" placeholder="명예의 전당에 남길 이름 (12자까지)" data-en-ph="Name for the hall of fame (up to 12 characters)" aria-label="이름" data-en-label="Name" autocomplete="off">
      <button class="primary" type="submit" id="save-btn" data-en="Add to hall of fame">명예의 전당에 올리기</button>
@@ -102,7 +140,7 @@
    <h2><span class="t-eyebrow">HALL OF FAME</span><span data-en="Dokdo Hall of Fame">독도 명예의 전당</span></h2>
    <div class="t-tabs" id="hall-tabs" role="group" aria-label="곡별 순위" data-en-label="Rankings by song"></div>
    <ol id="hall-list"></ol>
-   <span class="t-note" data-en="Only finished runs with 90% accuracy or higher are listed. Pasting is blocked.">정확도 90% 이상 완주 기록만 올라갑니다. 붙여넣기는 막혀 있습니다.</span>
+   <span class="t-note" data-en="Only finished copy-typing runs with 90% accuracy or higher are listed. Pasting is blocked.">「보고 치기」로 완주한 정확도 90% 이상 기록만 올라갑니다. 붙여넣기는 막혀 있습니다.</span>
   </aside>
  </div>
 </main>

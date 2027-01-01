@@ -8,6 +8,7 @@ assets/rhythm-charts.js 를 만든다. 생성물은 손으로 고치지 않는�
   python3 tools/rhythm/make_chart.py          # 다시 만들기
   python3 tools/rhythm/make_chart.py --check  # 생성물이 지금 분석과 같은지 확인(맥 afconvert 필요)
   python3 tools/rhythm/make_chart.py --extreme  # 극한 노트만 다시 만들기(소리 분석 없음, 어디서나 됨)
+  python3 tools/rhythm/make_chart.py --story    # 새 방식 노트만 다시 만들기(소리 분석 없음, 어디서나 됨)
 
 분석은 numpy 없이 표준 라이브러리만 쓴다. 맥의 afconvert 로 mp3 를 11025Hz 모노 WAV 로 푼다.
 """
@@ -66,6 +67,98 @@ def extreme(easy, normal, beats):
                 out.append([t, other, 0])
             k += 1
     out.sort(key=lambda n: (n[0], n[1]))
+    return out
+
+
+# 새 방식(2027-01-01): 한 곡이 다섯 마당이고, 마당마다 새로 나오는 것이 하나씩 있다.
+# 1 짧은 불빛 · 2 긴 불빛과 옆 칸으로 미는 불빛 · 3 갈림길(잔잔한 바다/높은 파도) · 4 메아리 · 5 두 칸 함께 눌러 등대 켜기
+# 극한처럼 이미 만든 쉬움·보통 노트와 박 시각만 쓴다. step 은 곡 순서(0·1·2)이고, 뒤의 곡일수록 한 걸음씩 어렵다.
+STORY_AT = (0.0, 0.18, 0.38, 0.62, 0.82)
+SHORT, SLIDE_UP, SLIDE_DOWN, ECHO_SEEN, ECHO_HIDDEN = range(5)
+# 메아리 한 마디의 박자(8분음표 자리)와 줄. 뒤로 갈수록 촘촘하다.
+ECHOES = [((0, 2, 4), (1, 2, 1)), ((0, 2, 4), (0, 1, 2)), ((0, 2, 4, 6), (3, 2, 1, 0)), ((0, 2, 3, 4), (1, 1, 2, 3)),
+          ((0, 2, 4, 5), (2, 0, 2, 3)), ((0, 1, 2, 4), (0, 1, 2, 3)), ((0, 2, 3, 4, 6), (3, 1, 0, 2, 3)), ((0, 1, 2, 4, 5), (1, 2, 0, 3, 2))]
+
+
+def story(easy, normal, beats, step):
+    bars = min(len(beats) - 1, next(i for i, t in enumerate(beats + [10 ** 9]) if t > normal[-1][0])) // 4
+    at = [int(bars * r) for r in STORY_AT] + [bars]
+
+    def when(bar, half=0):
+        """마디와 그 안의 8분음표 자리(0~7)의 시각(ms)."""
+        b, h = bar * 4 + half // 2, half % 2
+        return beats[b] + (beats[b + 1] - beats[b]) * h // 2
+
+    def between(src, a, b):
+        return [n for n in src if when(a) <= n[0] < when(b)]
+
+    on_beat = set(beats)
+    notes = [[t, l, 0, SHORT] for t, l, _ in between(easy, 0, at[1])]
+    # 2마당: 첫 마디는 쉬고, 긴 불빛 한 마디와 미는 불빛 한 마디가 번갈아 나온다.
+    for i, bar in enumerate(range(at[1] + 1, at[2])):
+        two, one = when(bar, 4) - when(bar), when(bar, 2) - when(bar)
+        if i % 2 == 0:
+            lane = (1, 2, 0, 3)[i // 2 % 4]
+            notes.append([when(bar), lane, two, SHORT])
+            if i >= 2:
+                notes.append([when(bar, 6), 3 - lane, 0, SHORT])
+            if i >= 4 and step:
+                notes.append([when(bar, 2), 3 - lane, 0, SHORT])
+        else:
+            lane, kind = ((1, SLIDE_UP), (2, SLIDE_DOWN), (0, SLIDE_UP), (3, SLIDE_DOWN))[i // 2 % 4]
+            notes.append([when(bar), lane, one, kind])
+            if i >= 3:  # 밀었던 손으로 되돌아온다
+                back = lane + 1 if kind == SLIDE_UP else lane - 1
+                notes.append([when(bar, 4), back, one, SLIDE_DOWN if kind == SLIDE_UP else SLIDE_UP])
+    # 3마당: 두 마디 동안 고르고, 한 마디 쉰 뒤 고른 길의 노트가 내려온다.
+    fork = [when(at[2]), when(at[2] + 2)]
+    branch = between(normal, at[2] + 3, at[3])
+    calm = [[t, l, 0, SHORT] for t, l, _ in branch if t in on_beat or any(when(b) <= t < when(b + 1) for b in range(at[2] + 4, at[3], 2))]
+    high, used = [], [-9999] * 4
+    for bar in range(at[2] + 3, at[3]):
+        for h in range(8):
+            t = when(bar, h)
+            src = next((n for n in branch if abs(n[0] - t) <= 2), None)
+            if src is None and h % 2 and (step == 0 or (step == 1 and bar % 2)):
+                continue
+            lane = src[1] if src else (bar + h) % 4
+            if t - used[lane] < 300:
+                lane = next(l for l in (lane ^ 1, 3 - lane, (3 - lane) ^ 1) if t - used[l] >= 300)
+            used[lane] = t
+            high.append([t, lane, 0, SHORT])
+    # 4마당: 한 마디 쉬고, 듣는 마디와 되받아치는 마디가 번갈아 온다. 앞의 절반은 되받아칠 자리도 흐리게 보인다.
+    calls, rounds = [], (at[4] - at[3] - 1) // 2
+    for i in range(rounds):
+        bar = at[3] + 1 + i * 2
+        slots, lanes = ECHOES[min(len(ECHOES) - 1, i * (2 + 2 * step) // max(1, rounds - 1))]
+        calls.append([when(bar), when(bar + 1), when(bar + 2), [[when(bar, h), l] for h, l in zip(slots, lanes)]])
+        notes += [[when(bar + 1, h), l, 0, ECHO_SEEN if i * 2 < rounds else ECHO_HIDDEN] for h, l in zip(slots, lanes)]
+    # 5마당: 한 마디 쉬고, 두 칸 함께 누르기. 절반이 지나면 사이사이에 짧은 불빛이 끼고, 끝에는 두 칸을 길게 누른다.
+    pairs = [(1, 2), (0, 3), (0, 2), (1, 3)]
+    first, last = at[4] + 1, bars - 1
+    for i, bar in enumerate(range(first, last)):
+        late = i * 2 >= last - first
+        a, b = pairs[i % 4], pairs[(i + 1) % 4]
+        for h, p in ((0, a), (4, b)) if i else ((0, a),):
+            notes += [[when(bar, h), l, 0, SHORT] for l in p]
+        if i:
+            notes.append([when(bar, 2), next(l for l in range(4) if l not in a), 0, SHORT])
+            notes.append([when(bar, 6), next(l for l in range(4) if l not in b), 0, SHORT])
+        for h, p in ((1, a), (3, a), (5, b), (7, b)) if late else ((3, a), (7, b)) if step else ((3, a),):
+            notes.append([when(bar, h), next(l for l in range(3, -1, -1) if l not in p), 0, SHORT])
+    notes += [[when(last), l, when(last, 4) - when(last), SHORT] for l in (1, 2)]
+    for part in (notes, calm, high):
+        part.sort(key=lambda n: (n[0], n[1]))
+    return {'parts': [0] + [when(b) for b in at[1:5]], 'fork': fork, 'notes': notes, 'calm': calm, 'high': high, 'calls': calls}
+
+
+def derive(d, step, names):
+    """쉬움·보통·박에서 만드는 것들. names 에 든 것만 새로 만들고 나머지는 있던 값을 둔다."""
+    out = {k: v for k, v in d.items() if k not in ('extreme', 'beats', 'story')}
+    out['extreme'] = extreme(d['easy'], d['normal'], d['beats']) if 'extreme' in names else d['extreme']
+    # 박 시각(ms). 화면의 박자선과 판정선 맥박이 쓴다. 0번째·4번째… 박이 마디 첫 박(노트 가산점과 같은 기준).
+    out['beats'] = d['beats']
+    out['story'] = story(d['easy'], d['normal'], d['beats'], step) if 'story' in names else d.get('story')
     return out
 
 
@@ -226,7 +319,7 @@ def local_norm(vals, times, win=8.0):
     return out
 
 
-def make(song):
+def make(song, order):
     samples = decode(ROOT / song['file'])
     duration = len(samples) / RATE
     lo_e, hi_e = bands(samples)
@@ -313,38 +406,39 @@ def make(song):
             free_at[lane] = t + length_ms / 1000
             notes.append([int(round(t * 1000)), lane, length_ms])
         charts[name] = notes
-    return {
+    return derive({
         'id': song['id'], 'title': song['title'], 'titleEn': song['titleEn'], 'file': './' + song['file'],
         'bpm': round(bpm, 2), 'duration': int(duration * 1000), 'easy': charts['easy'], 'normal': charts['normal'],
-        'extreme': extreme(charts['easy'], charts['normal'], [int(round(t * 1000)) for t in beats]),
-        # 박 시각(ms). 화면의 박자선과 판정선 맥박이 쓴다. 0번째·4번째… 박이 마디 첫 박(노트 가산점과 같은 기준).
         'beats': [int(round(t * 1000)) for t in beats],
-    }
+    }, order, ('extreme', 'story'))
 
 
 def render(data):
     body = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     return ('/* 독도 리듬 노트 — tools/rhythm/make_chart.py 가 만든 생성물입니다. 손으로 고치지 마세요.\n'
-            ' * 노트 한 개 = [시각(ms), 줄(0~3 = D·F·J·K), 길게 누르기 길이(ms, 0이면 짧은 노트)], beats = 박 시각(ms) */\n'
+            ' * 노트 한 개 = [시각(ms), 줄(0~3 = D·F·J·K), 길게 누르기 길이(ms, 0이면 짧은 노트)], beats = 박 시각(ms)\n'
+            ' * story = 새 방식. 노트의 네 번째 값: 0 짧은·긴 불빛, 1 오른쪽으로 밀기, 2 왼쪽으로 밀기, 3 메아리(보임), 4 메아리(안 보임) */\n'
             "(function(root){const charts=%s;if(typeof module==='object'&&module.exports)module.exports=charts;else root.DokdoRhythmCharts=charts;})(typeof globalThis!=='undefined'?globalThis:this);\n" % body)
 
 
 def stored():
-    """저장소에 있는 생성물을 읽는다(극한만 다시 만들 때)."""
+    """저장소에 있는 생성물을 읽는다(극한·새 방식만 다시 만들 때)."""
     text = OUT.read_text(encoding='utf-8')
     return json.loads(text[text.index('const charts=') + 13:text.index(";if(typeof module==='object'")])
 
 
 def main():
-    if '--extreme' in sys.argv:
-        data = []
-        for d in stored():
-            e = extreme(d['easy'], d['normal'], d['beats'])
-            data.append({k: v for k, v in d.items() if k not in ('extreme', 'beats')} | {'extreme': e, 'beats': d['beats']})
+    names = [k for k in ('extreme', 'story') if '--' + k in sys.argv]
+    if names:
+        data = [derive(d, i, names) for i, d in enumerate(stored())]
+        for d in data:
+            e, st = d['extreme'], d['story']
             print(d['id'], 'extreme', len(e), [sum(1 for n in e if n[1] == l) for l in range(4)], 'per second %.2f' % (len(e) / (d['duration'] / 1000)))
+            if st:
+                print(d['id'], 'story', len(st['notes']), 'calm', len(st['calm']), 'high', len(st['high']), 'echoes', len(st['calls']), 'parts', st['parts'])
         OUT.write_text(render(data), encoding='utf-8')
         return
-    data = [make(s) for s in SONGS]
+    data = [make(s, i) for i, s in enumerate(SONGS)]
     text = render(data)
     if '--check' in sys.argv:
         ok = OUT.read_text(encoding='utf-8') == text
