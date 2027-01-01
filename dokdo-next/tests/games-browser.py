@@ -136,7 +136,7 @@ with sync_playwright() as pw:
     until(pg, "document.getElementById('player-dialog').open")
     pg.locator('#runner-resume').tap()
     check('the guard in an old run cheers instead of stopping the dog', until(pg, "[...document.querySelectorAll('.feedback-label')].some(e=>e.textContent.includes('응원'))", 3000))
-    pg.wait_for_timeout(700)
+    pg.wait_for_timeout(2600)
     pg.locator('#runner-pause').tap()
     check('and the run goes on', until(pg, GAME + '.elapsed>1') and pg.evaluate(GAME + '.over') is False)
 
