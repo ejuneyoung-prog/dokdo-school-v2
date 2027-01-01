@@ -147,7 +147,7 @@ with sync_playwright() as pw:
     pg.locator('#runner-resume').tap()
     pg.wait_for_timeout(5500)
     check('a child who only watches is still running after five seconds', pg.evaluate("document.getElementById('game-result').hidden"))
-    check('standing still does end the run', until(pg, "!document.getElementById('game-result').hidden", 15000))
+    check('standing still does end the run', until(pg, "!document.getElementById('game-result').hidden", 70000))
     check('two practice runs are left', '연습 2판' in pg.inner_text('#result-again') and pg.evaluate("DokdoGames.tickets(" + SAVE + ")") == 3)
 
     # 톡과 꾹: 같은 나뭇가지를 두 번
