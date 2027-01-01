@@ -89,7 +89,7 @@ test('the evening sign tells the truth about the weather, and an old save opens 
 test('sound wakes through the iPhone silent switch, only where the player left sound on',()=>{const f=read('assets/ios-sound.js');a.match(f,/audioSession/);a.ok(fs.existsSync(path.join(__dirname,'../assets/music/quiet.wav')));for(const h of['survival','night','expedition','jaridom','typing','gangchi','rhythm','games']){a.match(read(h+'.html'),/ios-sound\.js/,h);a.match(read('assets/'+h+'.js'),/DokdoLoud/,h);}});
 test('sending someone out reads as an expedition, and the low quiet music is the one the professor chose',()=>{
  a.match(src,/탐험 보내기/);a.doesNotMatch(src.slice(src.indexOf('function boot'))+html.replace(/<!--[\s\S]*?-->/g,''),/'[^'\n]*(내보내기|내보낼까요|나감)|내보내고 기다리기/);a.match(html,/부서진 선착장도 이야기 속/);
- a.equal(E.TUNE.length,8);a.equal(E.DAY,undefined);a.match(src,/to\(fire\.gain/);});
+ a.equal(E.TUNE.length,8);a.equal(E.DAY,undefined);a.doesNotMatch(src,/fire\.gain/);});
 test('two can go together: lunches packed, fewer empty hands, half the injuries, both rest, and a night alone is harder',()=>{
  const s=run(4,g=>{g.meal=8;}),g=s.run;a.equal(E.canJoin(g,'dad','mom','far'),true);a.equal(E.canJoin(g,'dog','mom','far'),false,'a grown-up leads');a.equal(E.canJoin(g,'dad','me','far'),false);a.equal(E.canJoin(g,'dad','me','light'),false);a.equal(E.canJoin(g,'dad','me','shore'),true);a.equal(E.canJoin(g,'dad','dog','light'),false);
  for(const place of['shore','far','spring'])for(const m of['mom','dog','me']){const A=E.trip('dad',place),B=E.trip('dad',place,m);a.equal(B.food+B.part+B.none,100);a.ok(B.none<A.none&&B.hurt<=A.hurt/2+.5);}

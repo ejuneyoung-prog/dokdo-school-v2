@@ -222,21 +222,11 @@ function makeMusic(ac,dest){
  const note=(f,t,k=1)=>{for(const[m,v]of[[1,.3*k],[2.005,.07*k],[3.01,.018*k]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+4.4);o.connect(g).connect(bell);o.start(t);o.stop(t+4.5);}};
  // 멀리서 부르는 듯한 소리: 천천히 미끄러지며 떨리는 가는 음. 한 바퀴(32초)에 두 번, 메아리 속으로 사라진다
  const call=(a,b,t)=>{const o=ac.createOscillator(),v=ac.createOscillator(),vg=ac.createGain(),g=ac.createGain();o.type='sine';v.frequency.value=4.6;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(5,t+2);v.connect(vg).connect(o.frequency);o.frequency.setValueAtTime(a,t);o.frequency.setValueAtTime(a,t+1.4);o.frequency.exponentialRampToValueAtTime(b,t+3.6);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.17,t+1.5);g.gain.linearRampToValueAtTime(.1,t+3.4);g.gain.exponentialRampToValueAtTime(.0001,t+5.6);o.connect(g).connect(bell);for(const x of[o,v]){x.start(t);x.stop(t+5.7);}};
- /* 모닥불(1/2 교수님: "장작 타는 소리는 만들어서", "ASMR 같은 느낌도 나게"): 낮게 웅웅대는 불길, 사각거리는 잔불, 왼쪽 오른쪽에서 톡톡 튀는 장작. 열넷 초를 그 자리에서 만들어 되풀이한다. 받아 오는 파일 없음 */
- const fire=G(0);{const sr=ac.sampleRate,N=sr*14|0,fb_=ac.createBuffer(2,N,sr),ch=[fb_.getChannelData(0),fb_.getChannelData(1)];let sd=4242;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;},T2=Math.PI*2;
-  for(const x of ch){let a=0,h=0,p=0;for(let j=0;j<N;j++){const w=R()*2-1,u=j/N*T2;a+=.012*(w-a);h+=.35*(w-h);const hi=w-h;p=p*.78+hi*.22;x[j]=a*1.0*(.75+.25*Math.sin(u*5+1)*Math.sin(u*3))+p*.016*(.6+.4*Math.sin(u*7));}}
-  const snap=(at,amp,f,d,pan)=>{const n=Math.min(N,d*6*sr|0),w=T2*f/sr;let y1=0,y2=0;const q=Math.exp(-1/(d*sr)),k=2*q*Math.cos(w);for(let j=0;j<n;j++){const e=j<d*sr*.6?(R()*2-1)*Math.exp(-j/(d*sr*.25)):0,y=e+k*y1-q*q*y2;y2=y1;y1=y;const v=(y*.16+e*.55)*amp,i2=(at+j)%N;ch[0][i2]+=v*(1-pan);ch[1][i2]+=v*pan;}};
-  /* 잔불은 쉼 없이 사각사각, 장작은 1초에 한두 번 톡, 가끔 딱 하고 터지며 부스러기가 흩어진다 */
-  for(let s0=0;s0<14;s0+=.015+R()*R()*.16)snap(s0*sr|0,.05+R()*R()*.2,1800+R()*4200,.0006+R()*.0016,.1+R()*.8);
-  for(let s0=.2;s0<14;s0+=.25+R()*.85)snap(s0*sr|0,.22+R()*.3,900+R()*1900,.002+R()*.003,.15+R()*.7);
-  for(let s0=.9;s0<13.6;s0+=1.3+R()*2.2){const at=s0*sr|0,pan=.2+R()*.6;snap(at,.6+R()*.3,620+R()*700,.005+R()*.004,pan);snap(at,.35,240+R()*120,.011,pan);const m=5+(R()*9|0);for(let q=0;q<m;q++)snap(at+((.015+R()*R()*.4)*sr|0),.08+R()*.2,2000+R()*3800,.0008+R()*.0018,pan*.6+R()*.4);}
-  for(const x of ch)for(let j=0;j<N;j++)x[j]=.42*Math.tanh(x[j]*1.5);/* 튀는 소리가 귀를 찌르지 않게 둥글린다 */
-  const q=ac.createBufferSource();q.buffer=fb_;q.loop=true;q.start();q.connect(fire).connect(master);}
  return{count:()=>i,
   /** 다음 음을 미리 걸어 둔다. */
   tick(until){for(;;){const t=t0+Math.floor(i/TUNE.length)*TUNE_LEN+TUNE[i%TUNE.length][1];if(t>until)return;if(t>=ac.currentTime){note(TUNE[i%TUNE.length][0],t);note(TUNE[i%TUNE.length][0]*2,t+1.6,.4);/* 한 옥타브 위에서 작게 되받는 소리 */if(i%8===3)call(622.25,440,t+1.6);if(i%8===7)call(466.16,554.37,t+1.6);}i++;}},
   /** deep 0(낮)~1(밤), gale 0~1(바람), on 소리 켜짐, wet_ 0~1(비) */
-  set(deep,gale,on,wet_){const t=ac.currentTime,to=(p,v,k)=>p.setTargetAtTime(v,t,k);to(master.gain,on?.95+.1*deep:0,on?1.2:.12);to(pad.gain,.5+.4*deep,1.5);to(bell.gain,.34+.2*deep,1.5);to(fire.gain,(.7+.3*deep)*(1-.45*(wet_||0))*(1-.3*gale),1);to(wind.gain,.05+2.3*gale,.8);to(rain.gain,.62*(wet_||0),.8);to(low.frequency,1150-350*deep,1.5);}};
+  set(deep,gale,on,wet_){const t=ac.currentTime,to=(p,v,k)=>p.setTargetAtTime(v,t,k);to(master.gain,on?.95+.1*deep:0,on?1.2:.12);to(pad.gain,.5+.4*deep,1.5);to(bell.gain,.34+.2*deep,1.5);to(wind.gain,.05+2.3*gale,.8);to(rain.gain,.62*(wet_||0),.8);to(low.frequency,1150-350*deep,1.5);}};
 }
 /* ───────── 화면 ───────── */
 const TIMES=['day','dusk','night'],IW=780,IH=1688,BAND=[743,472];/* 식구·뗏목 그림은 전체 그림의 743부터 472줄만 잘라 둔 것 */
