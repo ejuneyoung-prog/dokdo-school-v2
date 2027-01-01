@@ -230,7 +230,7 @@ function boot(){
  let raw=read(),begun=!!(raw&&raw.v===1),s=cleanSave(raw,newSeed()),view='title',vw=0,vh=0,raf=0,walk=1,shake=0,from={x:0,y:0},pop=[],data=null,busy=false,sure=false;
  const keep=()=>{begun=true;try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}};
  // 소리(합성음)
- let ac=null;const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});};
+ let ac=null;const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(s.sound&&window.DokdoLoud)window.DokdoLoud();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});};
  const tone=(f,d,v,type,to,at)=>{if(!s.sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(at||0);o.type=type||'triangle';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02);};
  const SFX={find:()=>[523,659].forEach((f,i)=>tone(f,.2,.06,'triangle',0,i*.08)),big:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.25,.06,'triangle',0,i*.08)),rest:()=>tone(330,.5,.05,'sine',440),quiet:()=>tone(220,.2,.03,'sine',180),nest:()=>[900,700].forEach((f,i)=>tone(f,.12,.03,'triangle',f*.8,i*.14)),hit:()=>tone(120,.35,.12,'sawtooth',50),good:()=>SFX.find(),miss:()=>SFX.hit(),rock:()=>SFX.big(),step:()=>tone(180,.08,.03,'sine',140)};
  function bank(){if(data||bank.on)return;bank.on=true;const e=document.createElement('script');e.src='./assets/course-data.js';e.onload=()=>{data=window.DokdoCourseData||null;};e.onerror=()=>{bank.on=false;e.remove();};document.head.append(e);}
@@ -401,7 +401,7 @@ function boot(){
  $('c-go').onclick=()=>{wake();bank();if(!depart(s,newSeed()))return;keep();walk=1;pop=[];show('play');scene();};
  $('c-build').onclick=()=>{const st=s.stage;if(!build(s))return;keep();SFX.big();$('m-title').textContent=st===1?'뗏목이 떴어요!':st===2?'구명조끼를 입었어요!':'돛이 바람을 안았어요!';$('m-text').textContent=st===1?'통나무를 밧줄로 묶고 부표를 달았어요. 이제 바닷가를 떠나 섬 앞바다로 나가요. 여기서는 낌새가 모두 새로워요. 남은 재료는 창고에 두었어요.':st===4?'돛대를 세우고 돛천을 펼쳤어요. 이제 뗏목이 아니라 돛단배예요. 4단계까지 모두 해냈어요!':'부표와 돛천을 엮어 만들었어요. 이제 안개 속 물길로 들어가 바위 세 곳을 찾아요.';$('m-next').textContent=st===4?'기지로 돌아가기':'다음 단계로';show('made','m-title');};
  $('m-next').onclick=forward;$('r-next').onclick=forward;$('leave').onclick=()=>{busy=false;walk=1;title();};$('c-home').onclick=title;
- $('sound').onclick=()=>{s.sound=!s.sound;if(begun)keep();sounds();if(s.sound){wake();SFX.find();}};
+ $('sound').onclick=()=>{s.sound=!s.sound;if(begun)keep();sounds();if(s.sound){wake();SFX.find();}else if(window.DokdoLoud)window.DokdoLoud.stop();};
  $('reset').onclick=()=>{if(!sure){sure=true;$('reset').textContent='정말 지울까요? 모은 것과 수첩이 모두 사라져요. 한 번 더 누르면 지워요';mark(700);return;}const sound=s.sound;s=fresh(newSeed());s.sound=sound;begun=false;try{localStorage.removeItem(KEY);}catch(e){}title();};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeLoop();});window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
  title();wakeLoop();

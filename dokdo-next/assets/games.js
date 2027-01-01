@@ -54,7 +54,7 @@ function fail(error){blocked=true;paused=true;cancelAnimationFrame(frame);const 
 function read(){const raw=localStorage.getItem(G.KEY);const s=raw===null?G.fresh():G.validate(JSON.parse(raw));storageRaw=raw;G.adoptLearning(s,window.DokdoGarden?.learning()||0);return G.roll(s);}
 function tx(change){const run=()=>{if(blocked)throw Error('저장 상태를 확인해 주세요.');const s=read(),result=change(s);G.validate(s);const raw=JSON.stringify(s);localStorage.setItem(G.KEY,raw);storageRaw=raw;record=s;return result;};const job=queue.then(()=>navigator.locks?.request?navigator.locks.request(G.KEY,run):run());queue=job.catch(()=>{});return job;}
 // Only explicit play/toggle gestures resume this one context. Effects never touch BGM.
-function ensureEffects(){if(!effectsOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch(e){}}
+function ensureEffects(){if(!effectsOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(window.DokdoLoud)window.DokdoLoud();if(audio.state!=='running')audio.resume().catch(()=>{});}catch(e){}}
 function tone(freq=600,delay=0){
  if(!effectsOn||!audio||audio.state!=='running'||effectVoices>=12)return;
  let oscillator,gain,counted=false,finished=false;

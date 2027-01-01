@@ -191,7 +191,8 @@ async function start(){
  song=CH.find(s=>s.id===prefs.song)||CH[0];if(!song)return;
  const a=ctx();if(!a){$('status').textContent=tr('이 브라우저는 소리 재생을 지원하지 않습니다.','This browser cannot play audio here.');return;}
  loading=true;$('start').disabled=true;$('status').textContent=tr('곡을 불러오는 중… (2~4MB)','Loading the song… (2–4 MB)');
- if(a.state==='suspended')await a.resume();
+ if(root.DokdoLoud)root.DokdoLoud();
+ if(a.state!=='running')await a.resume();
  let buf;try{buf=await load(song);}catch(e){$('status').textContent=tr('곡을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.','Could not load the song. Check the connection and try again.');loading=false;$('start').disabled=false;return;}
  loading=false;$('status').textContent='';$('start').disabled=false;
  begin(buf);}

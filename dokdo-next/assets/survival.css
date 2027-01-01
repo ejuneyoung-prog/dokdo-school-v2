@@ -90,3 +90,12 @@ html,body.surv-page{height:100%;margin:0;overflow:hidden;background:#232528}
 .v-map em.off{display:none}
 .v-hint.v-warn{color:#ffd23f;font-weight:700}
 .v-hp2{font-size:14px;color:#d3d7da;letter-spacing:.2px}.v-pick:disabled{opacity:.45;border-style:dashed;cursor:default}
+/* 1/1 교수님: "카드 밑에 게 너무 커서 위에 가족들을 다 가려". 두 선택을 나란히 놓고, 퀴즈와 체력은 카드 위로 뺐다 */
+@media (max-aspect-ratio:1/1) and (min-height:641px){.v-play .v-box{max-height:50%;gap:6px;padding-top:9px}}.v-choices.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}.v-choices.two>.v-act2{padding:7px 5px;gap:2px;justify-content:center;min-height:84px}.v-choices.two>.v-act2 b{font-size:15px}.v-choices.two .v-l2{gap:1px 6px}.v-choices.two>.v-btn.lime{grid-column:1/-1;min-height:50px}
+.v-float{position:absolute;right:12px;bottom:calc(100% + 8px);width:auto;min-height:44px;padding:6px 13px;font-size:15px;background:#232528e6}
+.v-hp2{position:absolute;left:12px;bottom:calc(100% + 12px);padding:6px 10px;border-radius:12px;background:#232528d9;font-size:14px;line-height:1.5;white-space:nowrap}.v-story .v-hp2{margin:0}
+.v-who{position:relative}@media (max-aspect-ratio:1/1){.v-who{padding:4px 2px}.v-who i{font-size:25px}}.v-meal b{white-space:nowrap}.v-ill{position:absolute;top:-9px;right:1px;font-style:normal;font-size:19px;line-height:1.2}.v-btn.sick{border-color:#ff8a6b;color:#ffb09a}.v-row>.v-mapbtn{flex:.55}
+.v-hurry{position:relative;height:23px;border-radius:9px;background:#51565c;overflow:hidden}.v-hurry u{display:block;height:100%;width:100%;border-radius:9px;background:#5f7200}.v-hurry u.red{background:#b0432a}.v-hurry span{position:absolute;inset:0;display:grid;place-content:center;font-size:14px;font-weight:700;line-height:1;color:#fff}
+.rolling .v-hp2{display:none}.v-choices.two .v-roll,.v-choices.two .v-hold{grid-column:1/-1}.v-roll u{height:34px}
+@media (min-aspect-ratio:1/1){.v-float,.v-hp2{position:static;width:auto}.v-float{grid-column:1/-1}.v-play .v-box{max-height:100%}}
+@media (max-width:360px){.v-hp2{font-size:14px;padding:5px 6px;letter-spacing:-.04em;left:6px}.v-float{right:6px;padding:5px 8px;font-size:14px}.v-play .v-btn.lime{font-size:15px;padding:5px 6px}}

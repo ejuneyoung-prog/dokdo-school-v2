@@ -245,7 +245,7 @@ const SKY=150;
 const WORLD_BOTTOM=yOf(300)+220,BOAT_X=.34;
 
 // ── 소리 ──
-let ac=null;function actx(){if(!ac){try{ac=new (root.AudioContext||root.webkitAudioContext)();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac;}
+let ac=null;function actx(){if(!ac){try{ac=new (root.AudioContext||root.webkitAudioContext)();}catch(e){}}if(ac&&ac.state!=='running')ac.resume().catch(()=>{});return ac;}
 function tone(f1,f2,dur,g,type,delay=0){const a=actx();if(!a)return;const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+delay;o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t+dur);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(a.destination);o.start(t);o.stop(t+dur+.05);}
 const sfx={bite(){tone(880,660,.12,.2,'square');tone(880,660,.12,.2,'square',.16);},reel(){tone(320+Math.random()*60,300,.04,.05,'triangle');},
  fanfare(rare){[523,659,784,1047].forEach((f,i)=>tone(f,f,.22,.18,'triangle',i*.09));if(rare)[1319,1568].forEach((f,i)=>tone(f,f,.35,.12,'sine',.4+i*.12));},

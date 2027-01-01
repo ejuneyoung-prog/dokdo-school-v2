@@ -231,7 +231,7 @@ function boot(){
  const cam={x:W/2,y:H/2};
  // 소리(합성음)
  let ac=null;const tone=(f,d,type,v,to)=>{if(!save.sound||!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v||.08,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);};
- const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});};
+ const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(save.sound&&window.DokdoLoud)window.DokdoLoud();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});};
  const SCALE=[392,440,523,587,659,784,880,1047];
  // 문제 은행은 놀이를 시작한 뒤에 받는다(첫 화면을 가볍게).
  function bank(){if(data||bank.on)return;bank.on=true;const s=document.createElement('script');s.src='./assets/course-data.js';s.onload=()=>{data=window.DokdoCourseData||null;};s.onerror=()=>{bank.on=false;};document.head.append(s);}
@@ -404,7 +404,7 @@ function boot(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};pause(true);}});window.addEventListener('pagehide',stash);window.addEventListener('blur',()=>{keys={};boost=false;});
  $('start').onclick=()=>start();$('again').onclick=()=>start();$('restart').onclick=()=>{stash();start();};$('resume').onclick=()=>pause(false);$('pause').onclick=()=>pause(true);
  $('quit').onclick=()=>{rescue(Object.assign(g,{state:'crash'}),false);paused=false;finish();};$('home').onclick=()=>{g=null;only('title');title();draw(0);$('start').focus({preventScroll:true});};
- $('sound').onclick=$('sound2').onclick=()=>{save.sound=!save.sound;keep();title();if(save.sound){wake();tone(660,.12,'triangle',.06);}};
+ $('sound').onclick=$('sound2').onclick=()=>{save.sound=!save.sound;keep();title();if(save.sound){wake();tone(660,.12,'triangle',.06);}else if(window.DokdoLoud)window.DokdoLoud.stop();};
  window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
  title();size();
  api.test={start,get game(){return g;},get data(){return data;},pause,ask:()=>{g.state='crash';g.hit='net';ask();},hud,events};

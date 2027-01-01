@@ -12,6 +12,7 @@ function play(who,seed,s=E.fresh()){
    const quiz=()=>{if(g.quiz&&R()<(any?.5:1))E.radioCall(s,R()<(any?.35:.6));};if(E.canGo(g))quiz();
    if(E.canSOS(g)){E.rescue(s);continue;}
    if(E.canGo(g)){const p=E.goOdds(g),left=E.LAST-g.day,min=any?0:who==='bold'?50:left<1?0:left<2?50:g.meal<2?60:80;if(p>=min&&(!any||R()<.4)){E.launch(s);continue;}}
+   const ill=E.sickOnes(g);if(ill.length&&!g.care&&(!any||R()<.5)){const k=any?pk(ill):ill.slice().sort((a,b)=>g.hp[a]-g.hp[b])[0];if(any)E.care(s,k,pk(['med','nurse']));else if(!E.care(s,k,'med')&&g.meal>2)E.care(s,k,'nurse');}
    const h=E.homes(g).sort((a,b)=>g.hp[a]-g.hp[b]),give=any?h.filter(()=>R()<.5):h.filter(k=>g.hp[k]<=(g.meal>=6?3:2)).slice(0,g.meal),can=E.IDS.filter(k=>E.canSend(g,k)&&(any||g.hp[k]>=(who==='lamp'?2:3)));let to=null,pl;
    if(can.length&&(!any||R()<.5)&&!(!any&&who!=='lamp'&&g.day>=E.LAST-2&&E.count(g)>=3)){const men=can.filter(k=>E.canLamp(g,k));
     if(any){to=pk(can);pl=pk(['shore','far',...(E.canLamp(g,to)?['light']:[]),...(E.canSpring(g,to)?['spring']:[])]);}

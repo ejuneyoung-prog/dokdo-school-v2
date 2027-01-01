@@ -6,7 +6,7 @@
 'use strict';
 const VIEW=262*Math.PI/180;/* 바라보는 쪽: 서쪽 바다와 서도 남쪽 끝. 하늘과 해넘이가 보인다 */
 const CAMP=[5,2.9,137.5],HOUSE=[-83.5,-16.3],LIGHT=[253.2,221.9];/* 월드의 선착장, 서도 주민숙소, 동도 등대 자리 */
-const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mix=(a,b,t)=>a+(b-a)*t,n01=v=>Math.max(0,Math.min(1,v)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function start(cv,opt){
  const T=root.THREE,W=root.DokdoWorld3D;if(!T||!W||!cv)return null;opt=opt||{};let r;
  try{r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'low-power'});}catch(e){return null;}
@@ -26,18 +26,20 @@ function start(cv,opt){
  {const slab=new T.Mesh(new T.BoxGeometry(34,7,46),std(0x8f8f8a,.95));slab.position.copy(at(0,-11,-3.5));slab.rotation.y=yaw;camp.add(slab);const way=new T.Mesh(new T.BoxGeometry(14,7,120),std(0x86867f,.95));way.position.copy(at(0,-90,-3.6));way.rotation.y=yaw;camp.add(way);
   for(let i=-2;i<=2;i++){const b=new T.Mesh(new T.CylinderGeometry(.32,.38,.9,10),std(0x2c2f33,.6));b.position.copy(at(i*6.5,10.6,.45));camp.add(b);}}
  /* 식구: 나무 인형 모습. 누우면 옆으로 눕고, 나가면 보이지 않는다 */
+ /* 앞(+z)이 어느 쪽을 보는지 각도로 바로 잰다. lookAt 뒤의 rotation.y만 쓰면 뒤쪽을 볼 때 값이 접혀 모두 한쪽만 보게 된다(1/1 교수님: "왜 다 한쪽 방향만 보고 있어?") */
+ const facing=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
  const crew={},CAP=root.DokdoCaptain;let tentG=null;
  function person(id,seed,look,h,r_,f){const g=new T.Group(),who=new T.Group(),k=h/6.9;
   const body=new T.Mesh(new T.SphereGeometry(1.7,14,10),std(0x4f7fb5,.85));body.scale.y=1.15;body.position.y=1.8;
   const head=new T.Mesh(new T.SphereGeometry(1.75,16,12),std(0xf2cfa8,.85));head.position.y=4.6;
   const hair=new T.Mesh(new T.SphereGeometry(1.86,16,12,0,Math.PI*2,0,1.45),std(0x3a2a22,.9));hair.position.y=4.72;hair.rotation.x=.18;who.add(body,head,hair);
   if(CAP){try{CAP.dress(who,seed,T);CAP.wear(who,look,T);}catch(e){}}who.scale.setScalar(k);g.add(who);
-  g.position.copy(at(r_,f));g.lookAt(C.x,g.position.y,C.z);g.userData={h,who,home:g.position.clone(),ry:g.rotation.y};camp.add(g);crew[id]=g;}
+  g.position.copy(at(r_,f));const ry=facing(g.position,C);g.rotation.y=ry;g.userData={h,who,home:g.position.clone(),ry};camp.add(g);crew[id]=g;}
  person('dad',.13,{cut:0,hair:0,skin:2,top:3},2.3,-2.7,.9);person('mom',.55,{cut:2,hair:1,skin:1,top:1},2.15,-1.3,2.7);person('me',.81,{cut:1,hair:0,skin:1,top:0},1.7,2.7,.8);
  {const g=new T.Group(),fur=std(0xb89b6a,1),dk=std(0x8e744c,1),b=new T.Mesh(new T.SphereGeometry(.42,14,10),fur),hd=new T.Mesh(new T.SphereGeometry(.3,14,10),fur),mz=new T.Mesh(new T.SphereGeometry(.15,10,8),dk),tl=new T.Mesh(new T.SphereGeometry(.13,8,6),fur);
   b.scale.set(.85,.8,1.35);b.position.y=.5;hd.position.set(0,.86,.5);mz.position.set(0,.8,.78);tl.position.set(0,.78,-.62);g.add(b,hd,mz,tl);
   for(const x of[-1,1]){const e=new T.Mesh(new T.SphereGeometry(.13,8,6),dk);e.scale.set(.6,1.3,.8);e.position.set(x*.25,.86,.42);g.add(e);for(const z of[-.32,.36]){const l=new T.Mesh(new T.CylinderGeometry(.09,.09,.42,8),fur);l.position.set(x*.2,.2,z);g.add(l);}}
-  g.position.copy(at(1.4,2.6));g.lookAt(C.x,g.position.y,C.z);g.userData={h:.9,home:g.position.clone(),ry:g.rotation.y,tail:tl};camp.add(g);crew.dog=g;}
+  g.position.copy(at(1.4,2.6));const ry=facing(g.position,C);g.rotation.y=ry;g.userData={h:.9,home:g.position.clone(),ry,tail:tl};camp.add(g);crew.dog=g;}
  /* 모닥불, 천막, 짐 */
  const fire=new T.Group();fire.position.copy(C);camp.add(fire);
  for(let i=0;i<5;i++){const l=new T.Mesh(new T.CylinderGeometry(.09,.11,1.15,7),std(0x3b2414,1));l.rotation.set(Math.PI/2-.35,i*1.257,0);l.position.y=.16;fire.add(l);}
@@ -79,8 +81,21 @@ function start(cv,opt){
   const dark=clamp((ck-.4)/1.6,0,1),fl=1+Math.sin(t*9)*.09+Math.sin(t*21.3)*.07+o.rough*Math.sin(t*33)*.12;const lean=o.rough*(.3+.25*Math.sin(t*3.1));flame.scale.set(fl,fl*(1+Math.sin(t*13)*.14),fl);mid.scale.set(1,1+Math.sin(t*16+1)*.16,1);core.scale.setScalar(.9+.1*Math.sin(t*17));flame.rotation.z=mid.rotation.z=core.rotation.z=-lean;flame.rotation.y=t*2.3;mid.rotation.y=-t*3.1;
   emb.forEach((e,i)=>{const q=(t*(.28+i*.017)+i*.37)%1;e.position.set(Math.sin(t*1.3+i*2)*.18+lean*q*2.4,.5+q*2.6,Math.cos(t*1.1+i*1.7)*.18);e.material.opacity=1-q;e.visible=!o.calm;});glowL.intensity=(9+70*dark)*fl;
   /* 식구 */
-  for(const id in crew){const c=crew[id],u=c.userData,home=o.home.includes(id),down=o.down.includes(id);c.visible=home;if(!home)continue;c.position.copy(u.home);
-   if(down){c.rotation.set(0,u.ry,Math.PI/2);c.position.y=u.home.y+(id==='dog'?.25:u.h*.16);}else{c.rotation.set(Math.sin(t*1.1+u.h*7)*.025*(1+o.rough*3),u.ry,Math.sin(t*.8+u.h*3)*.02*(1+o.rough*3));if(u.tail)u.tail.position.x=Math.sin(t*9)*.09;}}
+  const sick=o.sick||[],seaP=at(0,60),wake=Object.keys(crew).filter(id=>o.home.includes(id)&&!o.down.includes(id)),beat=Math.floor(t/7),busy=o.tense>.2||o.rough>.5;
+  let k0=0;for(const id in crew){const c=crew[id],u=c.userData,home=o.home.includes(id),down=o.down.includes(id),n=k0++;c.visible=home;if(!home){u.out=0;continue;}
+   /* 보는 곳: 거의 늘 모닥불. 가끔 서로를 보거나 바다를 본다. 급한 밤에는 모두 바다를, 다투는 밤에는 서로를 본다 */
+   const turn=(beat*7+n*3)%8,pal=crew[wake[(n+1+beat)%Math.max(1,wake.length)]],see=o.ev==='fight'&&pal&&pal!==c?pal.position:['horn','light','surge','crate','voice','barrel'].includes(o.ev)||o.rough>.7?seaP:!busy&&turn===0?seaP:!busy&&turn===3&&pal&&pal!==c?pal.position:C;
+   /* 낮에는 한 사람씩 바다 쪽으로 몇 걸음 걸어가 살펴보고 돌아온다. 보리는 불 둘레를 어슬렁거린다 */
+   const walk=!o.calm&&!down&&!busy&&!o.ev&&ck<1.2&&(id==='dog'?turn<4:id!=='me'&&turn===0)?1:0,old=u.out||0;u.out=old+(walk-old)*Math.min(1,dt*.7);
+   tmp.copy(u.home);if(u.out>.01){if(id==='dog')tmp.lerp(at(Math.sin(t*.35)*3.1,1.6+Math.cos(t*.35)*2.2),u.out);else tmp.lerp(at(n*1.6-1.2,7.6),u.out);}
+   const mx=tmp.x-c.position.x,mz=tmp.z-c.position.z,sp=dt>0?Math.hypot(mx,mz)/dt:0,moving=sp>.25&&sp<6;c.position.copy(tmp);if(u.who&&CAP&&CAP.stride)CAP.stride(u.who,moving&&!o.calm?Math.min(1,sp*.7):0,t*1000);
+   const wantY=down?u.ry:moving?Math.atan2(mx,mz):facing(c.position,see);if(u.yaw==null)u.yaw=wantY;let dy=(wantY-u.yaw+Math.PI*3)%(Math.PI*2)-Math.PI;u.yaw+=dy*(o.calm?1:Math.min(1,dt*3.2));
+   const shiver=sick.includes(id)&&!o.calm?Math.sin(t*38)*.014:0;
+   /* 눕기: 불 쪽에 머리를 두고 등을 대고 눕는다. 아프면 떤다 */
+   if(down){c.rotation.set(-Math.PI/2+.12,u.yaw+(id==='dog'?0:Math.PI*.5),shiver,'YXZ');c.position.y=u.home.y+(id==='dog'?.3:.3);if(id==='dog')c.rotation.set(0,u.yaw,Math.PI/2+shiver,'YXZ');else{c.position.x+=shiver;}}
+   else c.rotation.set(Math.sin(t*1.1+u.h*7)*.025*(1+o.rough*3),u.yaw,Math.sin(t*.8+u.h*3)*.02*(1+o.rough*3),'YXZ');
+   if(u.who&&CAP&&CAP.pose&&!down)CAP.pose(u.who,!busy&&!moving&&see===C&&n01(ck)>.3?.16:0,t*1000,true);
+   if(u.tail)u.tail.position.x=Math.sin(t*9)*.09;}
   /* 뗏목: 재료가 생기면 선착장 옆 물 위에 뜬다 */
   const np=o.parts.length;raft.visible=st.ready&&np>0;if(raft.visible){const p=at(4.5,32),ty=W.waveAt?W.waveAt(p.x,p.z,t,g):0;raft.position.set(p.x,ty-.1,p.z);raft.rotation.x=Math.sin(t*.9)*.03*(1+g*2);raft.rotation.z=Math.sin(t*1.2+1)*.04*(1+g*2);if(sail)sail.visible=o.parts.includes('sail')||np>=3;}
   /* 수수께끼의 손님: 도움이 온 날, 물 위로 머리가 올라왔다 내려갔다 한다 */

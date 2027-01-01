@@ -268,7 +268,7 @@ function drawEnd(){const star=p=>{const i=doc.createElement('i');i.textContent='
  $('save-msg').textContent=lastResult.first?tr('첫 기록을 남겼어요. 다음 판에는 다른 줄이 나와요.','First record saved. Different lines come up next time.'):lastResult.better?tr('새 최고 기록이에요!','New best!'):tr('다음 판에는 다른 줄이 나와요. 한 번 더 해 볼까요?','Different lines come up next time. Once more?');}
 
 // 키보드 소리 (Web Audio로 직접 만든 소리)
-let ac=null;function ctx(){if(!ac){try{ac=new (root.AudioContext||root.webkitAudioContext)();}catch(e){ac=null;}}if(ac&&ac.state==='suspended')ac.resume();return ac;}
+let ac=null;function ctx(){if(!ac){try{ac=new (root.AudioContext||root.webkitAudioContext)();}catch(e){ac=null;}}if(snd!=='off'&&root.DokdoLoud)root.DokdoLoud();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});return ac;}
 function noise(a,dur,freq,type,gain){const len=Math.floor(a.sampleRate*dur),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const src=a.createBufferSource();src.buffer=buf;const f=a.createBiquadFilter();f.type=type;f.frequency.value=freq;const g=a.createGain();g.gain.value=gain;src.connect(f).connect(g).connect(a.destination);src.start();}
 function tone(a,f1,f2,dur,gain,type){const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02);}
 function play(kind,enter){if(snd==='off')return;const a=ctx();if(!a)return;const v=.9+Math.random()*.2;

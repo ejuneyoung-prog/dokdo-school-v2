@@ -134,7 +134,8 @@ const RMQ=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'
 let AC=null,master=null,noiseBuf=null,lastSnd={};
 function initAudio(){
  try{
-  if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}
+  if(save.sound&&window.DokdoLoud)window.DokdoLoud();
+  if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}
   const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
   AC=new A();master=AC.createGain();master.gain.value=0.25;master.connect(AC.destination);
   const n=AC.sampleRate*0.4|0;noiseBuf=AC.createBuffer(1,n,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
@@ -1199,7 +1200,7 @@ function act(a,el){
   case 'tab':G.bookTab=el.dataset.tab;G.detail=null;showBook();{const t=scr.querySelector('.tab[aria-selected="true"]');if(t)t.focus({preventScroll:true})}break;
   case 'card':G.detail=el.dataset.id;if(G.state!=='book')openBook('result',el.dataset.id);else showBook();break;
   case 'backlist':G.detail=null;showBook();break;
-  case 'sound':save.sound=!save.sound;persist();if(save.sound)initAudio();
+  case 'sound':save.sound=!save.sound;persist();if(save.sound)initAudio();else if(window.DokdoLoud)window.DokdoLoud.stop();
    if(G.state==='pause')showPause();else showTitle();{const b=scr.querySelector('[data-act="sound"]');if(b)b.focus({preventScroll:true})}break;
   case 'pause':pauseGame();break;
   case 'resume':resumeGame();break;

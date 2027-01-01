@@ -185,7 +185,7 @@ function boot(){
  let g=null,vw=0,vh=0,raf=0,open=0,openTo=0,scare=0,beamOff=0,typing=null,knockT=0,shown='',picked=0,on=false;
  /* 소리: 바람, 노크, 지지직, 낮은 울림. 모두 합성음 */
  let ac=null,wind=null;
- const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});};
+ const wake=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)try{ac=new A();}catch(e){}}if(save.sound&&window.DokdoLoud)window.DokdoLoud();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});};
  const noise=()=>{if(!noise.b){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise.b=b;}const s=ac.createBufferSource();s.buffer=noise.b;return s;};
  function breeze(on){if(!ac)return;if(on&&save.sound&&!wind){const s=noise(),f=ac.createBiquadFilter(),v=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();s.loop=true;f.type='bandpass';f.frequency.value=330;f.Q.value=.8;v.gain.value=.05;l.frequency.value=.13;lg.gain.value=170;l.connect(lg).connect(f.frequency);s.connect(f).connect(v).connect(ac.destination);s.start();l.start();wind={s,l};}else if((!on||!save.sound)&&wind){wind.s.stop();wind.l.stop();wind=null;}}
  /* 스산한 배경음: 어긋난 낮은 음, 드문드문 울리는 오르골, 멀리서 미끄러지는 가는 소리. 받아 오는 파일은 없고 가락도 새로 지었다.
@@ -347,7 +347,7 @@ function boot(){
  $('skip').onclick=finishTyping;$('story').addEventListener('click',finishTyping);
  $('start').onclick=()=>start(false);$('start-soft').onclick=()=>start(true);$('again').onclick=()=>start();$('home').onclick=()=>{g=null;openTo=0;panel('title');title();size();$('start').focus({preventScroll:true});};
  $('leave').onclick=()=>{clearInterval(typing);typing=null;breeze(false);hush();g=null;haunt();openTo=0;panel('title');title();size();$('start').focus({preventScroll:true});};
- $('sound').onclick=$('sound2').onclick=()=>{save.sound=!save.sound;keep();sounds();if(save.sound)wake();else hush();breeze(!!(g&&!g.end));haunt();};
+ $('sound').onclick=$('sound2').onclick=()=>{save.sound=!save.sound;keep();sounds();if(save.sound)wake();else{hush();if(window.DokdoLoud)window.DokdoLoud.stop();}breeze(!!(g&&!g.end));haunt();};
  document.addEventListener('visibilitychange',()=>{if(document.hidden){breeze(false);hush();haunt();}else{if(g&&!g.end){wake();breeze(true);}go();}});
  window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);
  title();panel('title');size();go();
