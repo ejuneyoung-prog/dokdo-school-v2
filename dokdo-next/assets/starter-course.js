@@ -28,6 +28,11 @@ const trackKeys=Object.keys(DATA.tracks);
 const LAP={early:2,primary:2,upper:3};
 const LAP_KEY=/^(early|primary|upper):(1[0-2]|[1-9])$/,STAR_KEY=/^(early|primary|upper):[1-4]$/;
 const dated=(map,key)=>map==null||typeof map==='object'&&!Array.isArray(map)&&Object.entries(map).every(([k,v])=>key.test(k)&&typeof v==='string'&&Number.isFinite(Date.parse(v)));
+/* 독도 도전: 하 → 중 → 상 → 최상. 단추 하나로 차례로만 올라갑니다. 한 판은 다섯 문제이고, 넷을 처음에 맞히면 다음 단계입니다.
+ * 하·중은 쉬운 문항을 실제로 많이 틀린 순서로 나눈 것(tools/content/miss-rank.json), 상·최상은 자료를 읽는 난이도 3·4입니다. */
+const CLIMB={size:5,pass:4,names:{ko:['하','중','상','최상'],en:['Easy','Medium','Hard','Expert']}};
+const MISSED=new Set([2,14,22,25,26,30,42,46,50,54,61,62,69,70,74,77,78,82,86,89,90,94,101,102,105,106,110,114,118,121,122,126,130,133,134,141,142,145,149,150,154,161,166,169,170,173,174,178,182,185,189,194,197,201,206,209,213,218,221,229].map(n=>n+920000));
+const goodClimb=c=>c==null||typeof c==='object'&&!Array.isArray(c)&&['step','right','asked'].every(k=>Number.isSafeInteger(c[k])&&c[k]>=0)&&c.step<=4&&c.right<=c.asked&&(c.doneAt==null||typeof c.doneAt==='string'&&Number.isFinite(Date.parse(c.doneAt)));
 function emptyCourse(track){return {version:2,track,unit:DATA.tracks[track].startUnit,completed:{}};}
 function migrateProfile(p){
  if(!p)return p;
@@ -45,7 +50,7 @@ function profile(ageBand,easy=false,previous=null){
 function valid(p){
  if(!p||!band(p.ageBand)||!Number.isInteger(p.stage)||p.stage<1||p.stage>4)return false;
  const c=p.course;if(c==null)return true;
- if(c.version!==2||!DATA.tracks[c.track]||!Number.isInteger(c.unit)||c.unit<1||c.unit>12||!c.completed||typeof c.completed!=='object'||Array.isArray(c.completed)||!dated(c.lap2,LAP_KEY)||!dated(c.stars,STAR_KEY))return false;
+ if(c.version!==2||!DATA.tracks[c.track]||!Number.isInteger(c.unit)||c.unit<1||c.unit>12||!c.completed||typeof c.completed!=='object'||Array.isArray(c.completed)||!dated(c.lap2,LAP_KEY)||!dated(c.stars,STAR_KEY)||!goodClimb(c.climb))return false;
  return Object.entries(c.completed).every(([k,v])=>/^(early|primary|upper|middle|high|adult):(1[0-2]|[1-9])$/.test(k)&&typeof v==='string'&&Number.isFinite(Date.parse(v)));
 }
 function ensureProfile(p){migrateProfile(p);if(!valid(p))throw Error('Invalid course profile.');return p;}
@@ -102,6 +107,26 @@ function completeLap(p,unit,ids,now=Date.now()){
  let next=unit%12+1;for(let step=1;step<=12;step++){const u=(unit-1+step)%12+1;if(!lap[c.track+':'+u]){next=u;break;}}
  c.unit=next;return first;
 }
+function climbState(p){
+ const c=p&&ensureProfile(p).course.climb||{step:0,right:0,asked:0},done=c.step>=4,at=Math.min(3,c.step);
+ return {step:c.step,at,done,right:c.right,asked:c.asked,rate:c.asked?Math.round(100*c.right/c.asked):0,name:{ko:CLIMB.names.ko[at],en:CLIMB.names.en[at]}};
+}
+function climbPool(at){return DATA.questions.filter(q=>at===0?q.difficulty<=2&&!MISSED.has(q.id):at===1?MISSED.has(q.id):q.difficulty===at+1);}
+/* 아직 못 맞힌 문제부터, 서로 다른 개념으로 다섯 개를 냅니다. */
+function climbLesson(p,records={},lang='ko',rng=Math.random){
+ const pool=shuffled(climbPool(climbState(p).at),rng).sort((a,b)=>(records[a.id]?.cor>0)-(records[b.id]?.cor>0)),used=new Set(),out=[];
+ for(const q of pool)if(out.length<CLIMB.size&&!used.has(q.familyId)){used.add(q.familyId);out.push(translated(q,lang));}
+ return shuffled(out,rng);
+}
+/* 정답률은 도전에서 처음 고른 답만, 중간에 나간 판까지 모두 셉니다. 최상을 통과하면 그때 값으로 굳습니다. */
+function climbAnswer(p,ok){
+ const c=ensureProfile(p).course,x=c.climb||(c.climb={step:0,right:0,asked:0});if(x.step>=4)return;
+ x.asked++;if(ok)x.right++;
+}
+function climbFinish(p,first,now=Date.now()){
+ const c=ensureProfile(p).course,x=c.climb;if(!x||x.step>=4||!(first>=CLIMB.pass&&first<=CLIMB.size))return false;
+ x.step++;if(x.step===4)x.doneAt=new Date(now).toISOString();return true;
+}
 function groupRecords(records,family){return (families.get(family)||[]).map(q=>({id:q.id,q,r:records[q.id]})).filter(x=>x.r);}
 function groupMastery(records,family){
  const rows=groupRecords(records,family),days=new Set();for(const {r} of rows)for(const d of r.courseIndependentDays||[])days.add(d);
@@ -112,6 +137,7 @@ function lesson(p,records={},lang='ko',n=5,rng=Math.random,mode='daily',now=Date
  // A unit is a fixed set of five concepts, but presenting them in data order
 // every time made a repeated unit feel like the same lesson replayed.
  if(mode==='star')return starLesson(p,lang,rng);
+ if(mode==='climb')return climbLesson(p,records,lang,rng);
  if(mode!=='review'){
   const first=unitQuestions(p,p.course.unit,lang);
   if(!lapState(p).open)return shuffled(first,rng).slice(0,n);
@@ -168,5 +194,5 @@ function advanceTrack(p,records){
  ensureProfile(p);if(!courseEvidence(p,records).ready)return false;const i=trackKeys.indexOf(p.course.track);if(i>=trackKeys.length-1)return false;
  p.course.track=trackKeys[i+1];p.course.unit=DATA.tracks[p.course.track].startUnit;return true;
 }
-return {DATA,VERSION,BANDS,STAGES,COG,DIFFICULTY,band,profile,valid,migrateProfile,ensureProfile,trackName,getQuestion,isActive,pool,unitInfo,unitQuestions,lapQuestions,lapState,completeLap,completeStar,groupRecords,groupMastery,lesson,createPlacement,pickPlacement,recordPlacement,recommend,recommendUnit,courseEvidence,completeUnit,advanceTrack,shuffled};
+return {DATA,VERSION,BANDS,STAGES,COG,DIFFICULTY,band,profile,valid,migrateProfile,ensureProfile,trackName,getQuestion,isActive,pool,unitInfo,unitQuestions,lapQuestions,lapState,completeLap,completeStar,CLIMB,climbState,climbPool,climbAnswer,climbFinish,groupRecords,groupMastery,lesson,createPlacement,pickPlacement,recordPlacement,recommend,recommendUnit,courseEvidence,completeUnit,advanceTrack,shuffled};
 });

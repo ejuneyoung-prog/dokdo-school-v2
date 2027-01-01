@@ -322,3 +322,10 @@ test('두 기기에서 따로 돈 두 번째 바퀴는 합쳐지고 어느 쪽�
  for(const d of [one,two])a.deepEqual(Object.keys(d.school().learningProfile.course.lap2).sort(),['primary:3','primary:7']);
  for(const d of [one,two])a.deepEqual(Object.keys(d.school().learningProfile.course.stars),['primary:1']);
 });
+
+test('두 기기의 독도 도전은 더 높이 오른 쪽으로 모이고 섞어 더하지 않는다',async()=>{
+ const sv=server(),one=device(),two=device();one.learn(920001);const s1=one.login(sv.as('A')),s2=two.login(sv.as('A'));await s1.sync('mine');await s2.sync();
+ const put=(d,climb)=>{const s=d.school();s.learningProfile.course.climb=climb;d.storage.setItem(M.KEY,JSON.stringify(s));};
+ put(one,{step:1,right:18,asked:30});put(two,{step:2,right:17,asked:20});await s1.sync();await s2.sync();await s1.sync();
+ for(const d of [one,two])a.deepEqual(d.school().learningProfile.course.climb,{step:2,right:17,asked:20});
+});

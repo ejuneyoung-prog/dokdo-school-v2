@@ -9,7 +9,7 @@ const label=(id,ko,en)=>{const el=$(id);if(el)el.textContent=copy(ko,en);};
 const lines=(id,ko,en)=>{$(id)?.replaceChildren(...copy(ko,en).split('\n').map(t=>{const line=document.createElement('span');line.textContent=t;return line;}));};
 // Area choice is presentation state only; lesson, backup and progress keys are unchanged.
 const areaParams=new URLSearchParams(location.search);
-let learningEntered=areaParams.get('area')==='learn'||areaParams.get('play')==='learn';
+let learningEntered=['learn','climb'].includes(areaParams.get('area'))||areaParams.get('play')==='learn';
 const originalHome=$('brand-home').onclick,originalMap=$('nav-map').onclick;
 function syncArea(){
  document.body.classList.toggle('v3-choosing',!learningEntered);
@@ -57,7 +57,7 @@ function refresh(){
  label('v3-about-by','유튜브 채널 독도코리아가 운영합니다.','Run by the Dokdo Korea YouTube channel.');label('v3-about-2017','유튜브 채널 시작','YouTube channel begins');label('v3-about-2025','첫 음원 「독도 : 혼문」 발매','First album, Dokdo : Honmun');label('v3-about-2026','독도 코리아 스쿨 시작','Dokdo Korea School begins');label('v3-channel-about','채널 소개·연혁 전체 보기 →','About the channel & full history →');label('channel-operator','독도 코리아 스쿨은 유튜브 채널 독도코리아가 직접 만들고 운영합니다.','Dokdo Korea School is made and run by the Dokdo Korea YouTube channel.');label('channel-history-title','걸어온 길','Our story so far');label('channel-history-1','유튜브 채널 독도코리아 시작','The Dokdo Korea YouTube channel begins');label('channel-history-2','구독자 1만 명','10,000 subscribers');label('channel-history-3','첫 음원 Vol.1 「독도 : 혼문」 발매','First album, Vol.1 Dokdo : Honmun');label('channel-history-4','독도 퀴즈 100문제 연재','100 Dokdo quiz questions, posted in series');label('channel-history-5','독도코리아레이블 사업자 등록','Dokdo Korea Label registered as a business');label('channel-history-6','독도 코리아 스쿨 시작 · 구독자 7만 명','Dokdo Korea School begins · 70,000 subscribers');
  label('v3-channel-title','독도코리아 채널','Dokdo Korea Channel');label('v3-channel-copy','음악과 영상으로 독도의 이야기를 전합니다.','Sharing Dokdo’s story through music and video.');label('v3-channel-home','← 메인으로 돌아가기','← Back to the main menu');label('v3-latest-title','최근 공개 영상','Recent public videos');label('youtube-channel-link','채널에서 전체 영상 보기 ↗','All videos on YouTube ↗');label('channel-feed-retry','다시 불러오기','Try again');label('v3-channel-feed-note','공식 공개 영상 목록은 최대 15분간 보관됩니다. 눌러서 YouTube에서 보며, 자동으로 재생하지 않습니다.','The official public feed is cached for up to 15 minutes. Open a video on YouTube to watch; nothing plays automatically.');
  label('v3-main-language','English','한국어');$('v3-main-language').setAttribute('aria-label',copy('Switch to English','한국어로 바꾸기'));
- label('v3-entry-title','내 독도 학력은 몇 학년?','What’s your Dokdo grade?');label('v3-entry-description','배우고, 놀며 독도와 가까워져요.','Learn, play, and get closer to Dokdo.');
+ label('v3-entry-title','독도 문제, 한번 풀어 볼까요?','Ready for a Dokdo question?');label('v3-entry-description','배우고, 놀며 독도와 가까워져요.','Learn, play, and get closer to Dokdo.');
  lines('v3-choice-learn-title','독도 코리아\n스쿨','Dokdo Korea School');label('v3-choice-learn-description','문제를 풀며 독도를 알아가요.','Discover Dokdo, one question at a time.');label('v3-choice-learn-action','스쿨 들어가기 →','Start learning →');
 lines('camp-title','독도 코리아\n월드','Dokdo Korea World');label('together-desc','독도 앞바다에 내 배 띄우기','Your own boat by Dokdo (in Korean)');label('camp-desc','낚시하고 배도 키우며 천천히 지내요.','Fish, grow your boat and take it slow.');label('camp-action','섬 생활하러 가기 →','Live island life →');
  lines('v3-choice-play-title','독도 코리아\n어드벤처','Dokdo Korea Adventure');label('v3-choice-play-description','게임하며 나의 섬을 가꿔요.','Play games and grow your own island.');label('v3-choice-play-action','어드벤처 들어가기 →','Start playing →');
@@ -77,6 +77,7 @@ lines('camp-title','독도 코리아\n월드','Dokdo Korea World');label('togeth
  if(p)label('v3-lesson-title',unit.ko,unit.en);else label('v3-lesson-title','나에게 맞는 첫 이야기','Your first story');
  label('v3-lesson-meta','짧은 이야기 · 5문제','A short story · 5 questions');
  label('v3-start-label',begun?'이어서 시작하기':'첫 이야기 시작하기',begun?'Continue learning':'Start my first story');
+ const climb=C.climbState(p),again=climb.done;label('v3-climb-title','독도 도전','Dokdo challenge');label('v3-climb-copy',again?'네 단계를 모두 통과했어요 · 정답률 '+climb.rate+'%':'하 → 중 → 상 → 최상',again?'All four steps cleared · '+climb.rate+'% accuracy':'Easy → Medium → Hard → Expert');label('start-climb',again?'최상 문제 더 풀기':climb.name.ko+' 도전하기',again?'More Expert questions':'Take the '+climb.name.en+' step');
  label('v3-path-title','나의 배움길','My learning path');label('v3-all-units','전체 이야기 보기 →','All stories →');label('v3-island-title','배운 만큼 자라는 내 독도','My growing Dokdo');label('v3-island-link','내 독도 꾸미기 →','Decorate my Dokdo →');
  label('v3-snapshot-note','문제를 풀면 해국이, 달리면 잔디가 자라요.','Answer questions to grow flowers. Run to grow grass.');
  label('v3-review-title','배운 이야기, 기억나나요?','Remember this story?');label('v3-review-copy','전에 만난 문제로 가볍게 떠올려요.','Recall what you learned before.');
@@ -146,4 +147,15 @@ document.addEventListener('dokdo:answered',()=>{$('v3-question-guide').hidden=tr
 document.addEventListener('dokdo:result',()=>{document.body.classList.remove('v3-in-lesson');decorateResult();});
 window.addEventListener('storage',e=>{if(e.key===G.KEY)refresh();});window.addEventListener('pageshow',refresh);
 entryArt();refresh();if(areaParams.get('profile')==='1')App.editProfile();
+// 설명은 평소에 감추고 i를 누르면 보입니다.
+function infoButton(host,box){
+ if(!host||host.querySelector('.info-i'))return;const b=document.createElement('button');b.type='button';b.className='info-i';b.textContent='i';
+ const paint=()=>{const on=box.classList.contains('show-info');b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-label',on?copy('설명 접기','Hide details'):copy('설명 보기','Show details'));};
+ b.onclick=()=>{box.classList.toggle('show-info');paint();};paint();host.append(b);
+}
+infoButton($('v3-climb-title').parentElement,document.querySelector('.v3-home'));
+document.addEventListener('dokdo:question',()=>{const box=$('lesson');box.classList.toggle('compact',App.lesson?.mode==='climb');box.classList.remove('show-info');if(App.lesson?.mode==='climb')infoButton(document.querySelector('#lesson .lesson-context'),box);});
+document.addEventListener('dokdo:result',()=>{const box=$('lesson-result');box.classList.remove('show-info');if(box.classList.contains('compact'))infoButton(box.querySelector('.result-score'),box);});
+// 라이브나 게시글에서 ?area=climb로 들어오면 고를 것 없이 바로 도전을 엽니다.
+if(areaParams.get('area')==='climb')setTimeout(()=>$('start-climb').click(),0);
 })();
