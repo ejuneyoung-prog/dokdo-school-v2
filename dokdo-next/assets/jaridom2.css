@@ -22,3 +22,9 @@
 .j2-modes[hidden]{display:none}
 .jari2-page .j-goal span{font-weight:700}.jari2-page .j-hud.open .j-goal{background:#fff6be;box-shadow:0 0 0 3px #e0962a}.j2-life{top:calc(env(safe-area-inset-top,0px) + 98px)}.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 146px)}
 @media (max-height:460px){.j2-life{top:calc(env(safe-area-inset-top,0px) + 96px)}.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 96px)}}
+/* 바다 스무 곳 고르기, 새 물고기 쪽지 */
+.j2-pick[hidden],#resume-sea[hidden]{display:none}.j2-pick summary{min-height:44px;display:flex;align-items:center;font-weight:700;font-size:16px;cursor:pointer}
+.j2-pick .j2-seas{display:grid;gap:7px}.j2-pick .j2-seas::before{content:none}.j2-seas>div{display:grid;grid-template-columns:5.6em repeat(5,minmax(0,1fr));gap:6px;align-items:center;font-size:15px;font-weight:700}
+.j2-meet{text-align:center;justify-items:center}.j2-meet>*{max-width:100%}.j2-meet canvas{width:100%;height:auto;aspect-ratio:640/300;border-radius:16px}.j2-meet h2{font-size:30px}.j2-meet .primary{width:100%}.j2-gift{margin:0;padding:9px 14px;border-radius:12px;background:#d7ff8a;color:#232528;font-weight:700;font-size:16px}
+.j2-pick summary::after{content:'▾';margin-left:8px}.j2-pick[open] summary::after{content:'▴'}
+@media (max-height:640px){.j2-meet{gap:8px;padding:14px 16px}.j2-meet canvas{width:auto;height:min(112px,24vh);margin:0 auto}.j2-meet h2{font-size:24px;margin:0}}

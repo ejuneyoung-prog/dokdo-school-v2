@@ -2,6 +2,7 @@
    2027-01-02 다시 짬: "아이템이 다양해야", "부스터도", "조작이 너무 힘들어", "어장이 몸이 커지는 만큼 조금씩 커져야", "플랑크톤을 먹는 새끼부터 자라나는 모습", "너무 쉽게 멈춘다".
    다 자라면 바다가 넓어지고 나는 다시 작아 보인다. 그 바다에는 다른 물고기와 다른 규칙이 있다.
    2027-01-03 더함: "몸을 2배로 키우는 아이템", "다른 애들도 새우 먹어 가지고 몸을 키우려고", "목표를 명확하게", "뭘 먹으면 친구를 호출 … 몇 초 동안 보호", "5초 무적".
+   2027-01-04 더함: "다 자라면 끝이 아니고 다음 단계 고기로 … 20단계까지", "마지막에는 청새치, 상어", "상어도 자리돔한테 먹힐 수도 있어, 작으면 … 그런 세계관". 종류가 아니라 크기가 이기는 바다다.
    한 마리가 자라는 놀이다. 첫 편(assets/jaridom.js)은 떼가 길어지는 놀이이고 저장도 따로 한다. 기록은 이 기기에만 저장한다.
    위쪽 절반은 화면 없이도 도는 규칙(검사에서 그대로 쓴다), 아래쪽 boot는 그림·조작·소리다. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else{root.DokdoJari2=api;api.boot();}})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -13,15 +14,48 @@ const KINDS=[
  {name:'용치놀래기',body:'#e0764a',belly:'#ffd9a8',long:1.25,tall:.72},{name:'망상어',body:'#b9a17a',belly:'#f1e5cb',long:1,tall:1},
  {name:'벵에돔',body:'#3f5f6e',belly:'#9fc0c8',long:1.05,tall:1},{name:'말쥐치',body:'#8d8f7a',belly:'#dcdab8',long:1.1,tall:1.12},
  {name:'돌돔',body:'#d6d6cb',belly:'#f6f6ee',stripe:'#2b2b2b',long:1,tall:1.08},{name:'연어병치',body:'#7d9aa6',belly:'#dfeaf0',long:1.25,tall:.85},
- {name:'방어',body:'#4f78a8',belly:'#eef3c4',long:1.5,tall:.78},{name:'혹돔',body:'#9a4f45',belly:'#d9a892',long:1.2,tall:1.02,hump:true}];
-/* 바다 다섯 곳. cm은 그 바다에서 자라는 몸길이. 새끼 0.5~1.5cm와 어른의 크기는 자료에서, 그 사이는 놀이를 위해 나눈 것이다.
-   kinds [작은 쪽, 큰 쪽], big 나보다 큰 물고기 수, pace 다른 물고기 빠르기, see 나를 알아채는 거리, grow 먹은 것이 몸이 되는 비율(클수록 오래 먹어야 자란다), bad 쓰레기 수, smart 다른 물고기가 새우를 알아보는 정도(낮을수록 자주 놓친다) */
-const STAGES=[
- {name:'갓 나온 새끼',sea:'플랑크톤 바다',tip:'플랑크톤을 먹고 자라요',cm:[.5,1.5],size:1500,small:[0,1],large:[1],big:1,pace:.5,see:150,grow:.33,smart:.12,bad:3,top:'#56b3c4',bot:'#1f6f8b',young:true},
- {name:'어린 자리돔',sea:'바닷말 숲',tip:'바닷말 속에 숨으면 큰 물고기가 못 찾아요',cm:[1.5,4],size:2000,small:[0,1],large:[2,3],big:3,pace:.74,see:230,grow:.26,smart:.2,bad:6,kelp:12,top:'#3a9a92',bot:'#14524f',young:true},
- {name:'날쌘 자리돔',sea:'바위 골짜기',tip:'화살표 물살을 타면 빨라져요',cm:[4,8],size:2500,small:[0,1,2],large:[3,4],big:5,pace:.94,see:310,grow:.23,smart:.28,bad:10,flow:true,top:'#2f7fa3',bot:'#0f3f5f'},
- {name:'큰 자리돔',sea:'넓은 바다',tip:'빨간 줄이 보이면 비켜요! 방어 떼가 지나가요',cm:[8,12],size:3100,small:[1,2,3],large:[4,6],big:5,pace:.97,see:350,grow:.21,smart:.36,bad:13,dash:true,top:'#2a68a0',bot:'#0c2b52'},
- {name:'무리의 길잡이',sea:'독도 앞바다',tip:'친구를 모아요. 큰 그물이 오면 가운데 틈으로!',cm:[12,17],size:3800,small:[2,3,5],large:[4,6,7],big:6,pace:1.01,see:380,grow:.19,smart:.44,bad:15,pals:true,net:true,top:'#3c86b8',bot:'#123a63'}];
+ {name:'방어',body:'#4f78a8',belly:'#eef3c4',long:1.5,tall:.78},{name:'혹돔',body:'#9a4f45',belly:'#d9a892',long:1.2,tall:1.02,hump:true},
+ {name:'청새치',body:'#27559a',belly:'#e4eef6',long:1.7,tall:.66,bill:true},{name:'청상아리',body:'#5d7690',belly:'#f0f4f6',long:1.6,tall:.7,shark:true},{name:'자리돔',body:'#9a7327',belly:'#f3dca0',dot:true}];
+/* 내가 되는 물고기 열한 가지. kind는 KINDS 자리, fact는 자료에 있는 것만, gift는 놀이를 위해 지은 재주.
+   hp 기운, use 쌩 힘 쓰는 정도, fill 힘 차는 빠르기, fast 헤엄 빠르기, edge 이기는 데 필요한 차이, eat 먹은 것이 몸이 되는 비율, guard 몇 초마다 한 번 막기, net 그물을 지나감 */
+const SPECIES=[
+ {kind:10,name:'자리돔',max:17,fact:'2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나예요. 무리 지어 살아요.',gift:'친구를 부르면 줄지어 따라와요'},
+ {kind:1,name:'망상어',max:24,fact:'자리돔, 용치놀래기와 함께 독도 바다에서 늘어난 물고기예요.',gift:'기운이 하나 더 많아요',hp:4},
+ {kind:0,name:'용치놀래기',max:34,fact:'자리돔, 망상어와 함께 독도 바다에서 늘어난 물고기예요.',gift:'힘이 두 배 빨리 차요',fill:2},
+ {kind:3,name:'말쥐치',max:35,say:'이 놀이에서는 35cm까지',fact:'바닷물이 따뜻해지면서 늘었고, 바위가 많은 곳에 살아요.',gift:'15초마다 한 번 저절로 막아요',guard:15},
+ {kind:2,name:'벵에돔',max:50,fact:'어린 벵에돔은 동도와 서도 사이 얕은 바닷말 숲에서 자라요.',gift:'먹으면 더 많이 자라요',eat:1.25},
+ {kind:5,name:'연어병치',max:50,say:'50cm쯤 되는 것도 있어요',fact:'독도 바닷속 가지초 둘레를 떼 지어 헤엄쳐요.',gift:'헤엄이 조금 더 빨라요',fast:1.1},
+ {kind:4,name:'돌돔',max:80,fact:'어린 돌돔은 동도와 서도 사이 얕은 바닷말 숲에 살아요.',gift:'그물에 걸리지 않아요',net:true},
+ {kind:7,name:'혹돔',max:80,say:'80cm가 넘는 것도 있어요',fact:'독도 둘레에서 가장 큰 물고기로 알려졌어요. 밤에는 바위틈이나 굴속에서 자요.',gift:'박치기! 비슷한 크기도 이겨요',edge:1.02},
+ {kind:6,name:'방어',max:150,fact:'독도의 바위가 많은 바다에서 볼 수 있어요.',gift:'쌩을 두 배 오래 해요',use:.5},
+ {kind:8,name:'청새치',max:290,say:'이 놀이에서는 290cm까지',fact:'290cm쯤 되는 것이 흔한 아주 큰 물고기예요. 독도에 산다는 기록은 찾지 못했어요.',gift:'이 놀이에서 제일 빨라요',fast:1.22},
+ {kind:9,name:'청상아리',max:300,say:'이 놀이에서는 300cm까지',fact:'상어예요. 동해에서 3m짜리가 잡힌 적이 있어요.',gift:'힘이 세고 기운이 하나 더 많아요',hp:4,edge:1.05}];
+/* 바다 스무 곳. [물고기, 이름, 처음 cm, 끝 cm, 넓이, 작은 쪽, 큰 쪽, 규칙, 위 색, 아래 색, 안내]
+   규칙: kelp 바닷말 숨기 · flow 물살 · dash 방어 떼 · pals 친구 · net 큰 그물 · jelly 해파리 · whirl 소용돌이 · dark 깜깜한 바다 · storm 바뀌는 큰 물살 · boss 대장 */
+const SEAS=[
+ [0,'플랑크톤 바다',.5,1.5,1500,[0,1],[1],'','#56b3c4','#1f6f8b','플랑크톤을 먹고 자라요'],
+ [0,'바닷말 숲',1.5,4,2000,[0,1],[2,3],'kelp','#3a9a92','#14524f','바닷말 속에 숨으면 큰 물고기가 못 찾아요'],
+ [0,'바위 골짜기',4,8,2500,[0,1,9],[3,4],'flow','#2f7fa3','#0f3f5f','화살표 물살을 타면 빨라져요'],
+ [0,'넓은 바다',8,12,3100,[1,2,9],[4,6],'dash','#2a68a0','#0c2b52','빨간 줄이 보이면 비켜요! 방어 떼가 지나가요'],
+ [0,'독도 앞바다',12,17,3800,[2,3,8,9],[4,6,7],'pals net','#3c86b8','#123a63','친구를 모아요. 큰 그물이 오면 가운데 틈으로!'],
+ [1,'해파리 바다',6,13,2300,[10,0],[2,3],'jelly','#6a8fd0','#2a3f7c','해파리에 닿으면 찌릿! 사이로 헤엄쳐요'],
+ [1,'해파리 숲',13,24,2700,[10,0,9],[3,4,7],'jelly kelp','#4f9f9a','#1f4a5c','해파리를 피해 바닷말에 숨어요'],
+ [2,'소용돌이 바다',8,20,2500,[10,1],[2,4],'whirl','#3f9fc0','#174a72','소용돌이 둘레에는 새우가 많아요. 가운데는 위험해요!'],
+ [2,'빠른 물목',20,34,2900,[10,1,8],[4,5],'whirl flow','#3a8fb5','#123f60','물살을 타고, 소용돌이 가운데는 비켜 가요'],
+ [3,'깜깜한 바다',12,35,2500,[10,0,1],[4,7],'dark','#24506e','#0a1f33','어두워요. 빨간 눈이 보이면 달아나요!'],
+ [4,'바람 부는 바다',14,30,2700,[10,0,3],[4,6],'storm','#5d93a8','#24506b','바람이 바뀌면 물살 방향도 바뀌어요'],
+ [4,'거친 바다',30,50,3100,[0,3,9],[6,7],'storm net','#4b7f99','#1b3f58','큰 물살 속에서 그물 틈을 찾아요'],
+ [5,'가지초 둘레',18,50,2800,[10,2,3],[6,7],'dark jelly','#2c4f78','#0c1c38','어둠 속에서 해파리가 빛나요'],
+ [6,'바위 지대',20,45,2900,[0,3,2],[6,7],'dash kelp','#3d8f8c','#154b55','빨간 줄이 보이면 비켜요! 바닷말에도 숨을 수 있어요'],
+ [6,'깊은 물목',45,80,3200,[2,3,5],[6,7,8],'net whirl','#2f74a0','#0e2f52','돌돔은 그물을 그냥 지나가요. 소용돌이 가운데만 조심해요'],
+ [7,'대장의 바다',25,80,3000,[2,4,5],[6,7,8],'boss kelp','#347a86','#123c4c','대장을 만나면 달아나요. 두 배로 커지면 이길 수 있어요!'],
+ [8,'먼바다',40,90,3300,[10,4,5],[7,8,9],'pals storm','#3b7fb8','#123763','방어 친구를 모아 큰 물살을 건너요'],
+ [8,'큰 그물 바다',90,150,3600,[4,5,7],[8,9],'pals net flow','#2d6aa8','#0e2b55','친구와 물살을 타고 그물 틈으로 지나가요'],
+ [9,'푸른 먼바다',90,290,3800,[4,6,7],[9],'whirl net jelly','#2b78c2','#0c2f66','이 놀이에서 제일 빨라요. 마음껏 달려요!'],
+ [10,'바다의 으뜸',100,300,3800,[6,7,8],[9,8],'boss storm dash','#3a6f9e','#0b2340','대장 상어를 피하며 300cm까지 자라면 바다의 으뜸!']];
+/* 어려움: 뒤로 갈수록 거칠고, 새 물고기가 되면 한 숨 쉬어 간다. pace 다른 물고기 빠르기, see 나를 알아채는 거리, grow 먹은 것이 몸이 되는 비율, big 나보다 큰 물고기 수, bad 쓰레기 수, smart 새우를 알아보는 정도(낮을수록 자주 놓친다) */
+const PACE=[.5,.74,.94,.97,1.01,.84,.92,.87,.95,.88,.92,.98,.93,.95,1,.96,1.01,1.04,1.04,1],BIG=[1,3,5,5,6,4,5,4,6,4,5,6,5,5,6,5,6,7,6,5],GROW=[.33,.26,.23,.21,.19,.25,.22,.24,.22,.23,.23,.21,.23,.22,.2,.21,.21,.19,.2,.19];
+const STAGES=SEAS.map(([who,sea,a,b,size,small,large,rule,top,bot,tip],i)=>{const S={who,sea,tip,name:SPECIES[who].name,cm:[a,b],size,small,large,top,bot,pace:PACE[i],big:BIG[i],grow:GROW[i],see:i?Math.round(230+i*9):150,bad:[3,6,10,13,15][i]||9+Math.round(i*.25),smart:Math.min(.5,.12+.08*Math.min(i,4)+.005*i),young:i<2};for(const k of rule.split(' ').filter(Boolean))S[k]=true;return S;});
 // 먹으면 커지는 것과 작아지는 것. bit은 이긴 물고기가 남긴 먹이.
 const FOOD={plankton:1,shrimp:4,bit:2},BAD={bag:-4,bottle:-6,net:-10},BAD_NAME={bag:'비닐',bottle:'페트병',net:'버려진 그물'};
 /* 아이템. sec은 가는 시간(0이면 바로). 방울 속에 들어 떠다닌다 */
@@ -38,21 +72,23 @@ function rng(seed){let s=seed>>>0||1;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=M
 /** 몸집 m(한 바다에서 10→100)의 반지름과 빠르기. 클수록 조금 느리다. */
 const radius=m=>5+3.1*Math.sqrt(Math.max(1,m)),speedOf=m=>Math.max(120,222-5*Math.sqrt(Math.max(1,m)));
 const GIANT=1.85,POWER=5;/* 두 배 커지기: 보이는 크기와 겨루는 힘 */
-const powerOf=f=>f.m*(f.giant>1.4?POWER:1),beats=(a,b)=>powerOf(a)>=powerOf(b)*EDGE,bodyOf=f=>radius(f.m)*(f.giant||1);
+const powerOf=f=>f.m*(f.giant>1.4?POWER:1),beats=(a,b)=>b.boss?a.giant>1.4:a.boss?!(b.giant>1.4):powerOf(a)>=powerOf(b)*(a.edge||EDGE),bodyOf=f=>radius(f.m)*(f.giant||1);
 /** 화면에 보이는 몸길이(cm). 바다가 바뀌어도 줄지 않고 이어진다. */
-const cmOf=(stage,m)=>{const[a,b]=STAGES[stage].cm;return a+(b-a)*clamp((m-START)/(FULL-START),0,1);},cmText=v=>(Math.round(v*10)/10).toFixed(1);
-const nameOf=cm=>{let n=STAGES[0].name;for(const s of STAGES)if(cm>=s.cm[0]-1e-9)n=s.name;return n;};
+const cmOf=(stage,m)=>{const[a,b]=STAGES[stage].cm;return a+(b-a)*clamp((m-START)/(FULL-START),0,1);},cmText=v=>v<100?(Math.round(v*10)/10).toFixed(1):String(Math.round(v)),gift=g=>SPECIES[STAGES[g.stage].who];
 const sizeOf=g=>STAGES[g.stage].size;
 /** 나에게서 min~max 떨어진, 바다 안의 한 자리. */
 function spot(g,min,max){const W=sizeOf(g);for(let i=0;i<40;i++){const a=g.R()*TAU,d=min+g.R()*(max-min),x=g.me.x+Math.cos(a)*d,y=g.me.y+Math.sin(a)*d;if(x>50&&y>50&&x<W-50&&y<W-50)return[x,y];}return[g.me.x<W/2?W-120:120,g.me.y<W/2?W-120:120];}
+const maxHp=g=>SPECIES[STAGES[g.stage].who].hp||HEARTS;
 function create(seed,stage){
- const g={seed:seed>>>0||1,R:rng(seed),t:0,state:'play',stage:clamp(Math.floor(stage)||0,0,STAGES.length-1),me:{id:0,x:0,y:0,a:0,m:START,mine:true},hearts:HEARTS,energy:100,fish:[],food:[],bad:[],items:[],kelp:[],flows:[],pals:[],trail:[],fx:{},gate:null,ally:null,rush:null,rushT:9,sweep:null,sweepT:12,itemT:5,best:0,ate:0,hurt:0,picked:0,asked:false,inv:3,slow:0,boosting:false,hidden:false,nid:1,view:0,won:false,by:'',events:[]};
+ const g={seed:seed>>>0||1,R:rng(seed),t:0,state:'play',stage:clamp(Math.floor(stage)||0,0,STAGES.length-1),me:{id:0,x:0,y:0,a:0,m:START,mine:true},hearts:maxHp({stage:clamp(Math.floor(stage)||0,0,STAGES.length-1)}),guardT:0,jelly:[],whirls:[],wind:null,boss:0,energy:100,fish:[],food:[],bad:[],items:[],kelp:[],flows:[],pals:[],trail:[],fx:{},gate:null,ally:null,rush:null,rushT:9,sweep:null,sweepT:12,itemT:5,best:0,ate:0,hurt:0,picked:0,asked:false,inv:3,slow:0,boosting:false,hidden:false,nid:1,view:0,won:false,by:'',events:[]};
  g.from=g.stage;enter(g);return g;
 }
 /** 새 바다에 들어선다: 바다는 넓어지고, 나는 그 바다에서 다시 작은 물고기다. */
 function enter(g){
- const S=STAGES[g.stage],W=S.size,me=g.me;me.x=me.y=W/2;me.m=START;g.fish=[];g.food=[];g.bad=[];g.items=[];g.kelp=[];g.flows=[];g.trail=[];g.rush=g.sweep=g.gate=null;g.rushT=9;g.sweepT=12;g.asked=false;g.inv=3;g.itemT=4;g.pals=g.pals.filter(p=>p.on);
- for(let i=0;i<(S.kelp||0);i++){const a=i/S.kelp*TAU*2.4,d=230+i/S.kelp*(W*.44-230);g.kelp.push({x:W/2+Math.cos(a)*d,y:W/2+Math.sin(a)*d,r:78+g.R()*34,ph:g.R()*TAU});}
+ const S=STAGES[g.stage],W=S.size,me=g.me;me.x=me.y=W/2;me.m=START;g.peak=START;me.edge=gift(g).edge;g.guardT=0;g.jelly=[];g.whirls=[];g.boss=S.boss?6:0;g.wind=S.storm?{a:g.R()*TAU,t:9,v:0}:null;g.fish=[];g.food=[];g.bad=[];g.items=[];g.kelp=[];g.flows=[];g.trail=[];g.rush=g.sweep=g.gate=null;g.rushT=9;g.sweepT=12;g.asked=false;g.inv=3;g.itemT=4;g.pals=S.pals?g.pals.filter(p=>p.on):[];
+ const ring=(n,f)=>{for(let i=0;i<n;i++){const a=i/n*TAU*2.4+g.stage,d=250+i/n*(W*.44-250);f(W/2+Math.cos(a)*d,W/2+Math.sin(a)*d,i);}};
+ if(S.jelly)ring(Math.round(W/170),(x,y)=>g.jelly.push({x,y,ph:g.R()*TAU,a:g.R()*TAU}));if(S.whirl)ring(5,(x,y)=>g.whirls.push({x:clamp(x+90,260,W-260),y:clamp(y,260,W-260),r:235}));
+ for(let i=0,n=S.kelp?Math.round(W/165):0;i<n;i++){const a=i/n*TAU*2.4,d=230+i/n*(W*.44-230);g.kelp.push({x:W/2+Math.cos(a)*d,y:W/2+Math.sin(a)*d,r:78+g.R()*34,ph:g.R()*TAU});}
  if(S.flow)for(let i=0;i<4;i++)g.flows.push({y:W*(.14+.24*i),h:190,v:i%2?-150:150});
  for(let i=0;i<RIVALS;i++)addFish(g,i);stock(g);g.food=g.food.filter(f=>Math.hypot(f.x-me.x,f.y-me.y)>60);
  if(S.pals)for(let i=0;i<9;i++)addPal(g);
@@ -69,15 +105,17 @@ function stock(g){
  /* 먹이는 내 둘레에만 둔다: 바다가 아무리 넓어져도 먹을 것이 늘 보인다 */
  g.food=g.food.filter(keep);g.bad=g.bad.filter(keep);let p=0,s=0;for(const f of g.food){if(f.k==='plankton')p++;else if(f.k==='shrimp')s++;}
  while(p<PLANKTON){const[cx,cy]=spot(g,g.t===0?40:Math.max(420,g.view*.9),Math.max(NEAR,g.view+200)),n=Math.min(PLANKTON-p,3+Math.floor(g.R()*4));for(let i=0;i<n;i++,p++)g.food.push({k:'plankton',x:clamp(cx+(g.R()-.5)*120,20,W-20),y:clamp(cy+(g.R()-.5)*120,20,W-20),ph:g.R()*TAU});}
+ /* 소용돌이 둘레에는 새우가 몰린다: 위험한 만큼 얻는다 */
+ for(const q of g.whirls)if(Math.hypot(q.x-me.x,q.y-me.y)<far&&g.food.filter(f=>f.k==='shrimp'&&Math.hypot(f.x-q.x,f.y-q.y)<q.r).length<2){const a=g.R()*TAU,d=q.r*(.5+g.R()*.35);g.food.push({k:'shrimp',x:q.x+Math.cos(a)*d,y:q.y+Math.sin(a)*d,ph:g.R()*TAU});}
  for(;s<SHRIMP;s++){const[x,y]=spot(g,300,NEAR);g.food.push({k:'shrimp',x,y,ph:g.R()*TAU});}
  while(g.bad.length<S.bad){const[x,y]=spot(g,g.t===0?300:Math.max(520,g.view),Math.max(NEAR,g.view+200)),r=g.R();g.bad.push({k:r<.5?'bag':r<.82?'bottle':'net',x,y,a:g.R()*TAU,ph:g.R()*TAU});}
 }
 /** 지금 나를 쫓아오는 큰 물고기 수. 둘이 넘으면 나를 지켜 줄 아이템이 가는 쪽 앞에 나타난다. */
 const hunters=g=>g.fish.filter(f=>f.mode==='hunt'&&f.at==='me'&&beats(f,g.me)&&Math.hypot(f.x-g.me.x,f.y-g.me.y)<420).length;
 function spotAhead(g){const W=sizeOf(g),me=g.me,d=240+g.R()*80,a=me.a+(g.R()-.5)*.7;return[clamp(me.x+Math.cos(a)*d,60,W-60),clamp(me.y+Math.sin(a)*d,60,W-60)];}
-function addItem(g){let pool=ITEM_IDS.filter(k=>k!=='heart'||g.hearts<HEARTS);const chased=hunters(g)>1;if(chased)pool=['star','call','giant','shield'];else if(g.hearts<2&&g.R()<.5)pool=['heart'];const[x,y]=chased?spotAhead(g):spot(g,240,620);g.items.push({k:pool[Math.floor(g.R()*pool.length)],x,y,ph:g.R()*TAU,life:26});}
+function addItem(g){let pool=ITEM_IDS.filter(k=>k!=='heart'||g.hearts<maxHp(g));const chased=hunters(g)>1;if(chased)pool=['star','call','giant','shield'];else if(g.hearts<2&&g.R()<.5)pool=['heart'];else if(g.fish.some(f=>f.boss)&&!g.items.some(o=>o.k==='giant')&&g.R()<.5)pool=['giant'];const[x,y]=chased?spotAhead(g):spot(g,240,620);g.items.push({k:pool[Math.floor(g.R()*pool.length)],x,y,ph:g.R()*TAU,life:26});}
 function spill(g,x,y,v,spread){const W=sizeOf(g),n=clamp(Math.round(v/3),1,12),each=v/n;for(let i=0;i<n;i++){const a=g.R()*TAU,d=g.R()*spread;g.food.push({k:'bit',v:each,x:clamp(x+Math.cos(a)*d,20,W-20),y:clamp(y+Math.sin(a)*d,20,W-20),ph:g.R()*TAU});}}
-function move(g,f,dt,want,speed,turn=5){const W=sizeOf(g);if(want!=null)f.a+=clamp(wrap(want-f.a),-turn*dt,turn*dt);f.x+=Math.cos(f.a)*speed*dt;f.y+=Math.sin(f.a)*speed*dt;for(const q of g.flows)if(Math.abs(f.y-q.y)<q.h/2)f.x+=q.v*dt;f.x=clamp(f.x,16,W-16);f.y=clamp(f.y,16,W-16);}
+function move(g,f,dt,want,speed,turn=5){const W=sizeOf(g);if(want!=null)f.a+=clamp(wrap(want-f.a),-turn*dt,turn*dt);f.x+=Math.cos(f.a)*speed*dt;f.y+=Math.sin(f.a)*speed*dt;for(const q of g.flows)if(Math.abs(f.y-q.y)<q.h/2)f.x+=q.v*dt;if(g.wind&&!f.boss){f.x+=Math.cos(g.wind.a)*g.wind.v*dt;f.y+=Math.sin(g.wind.a)*g.wind.v*dt;}f.x=clamp(f.x,16,W-16);f.y=clamp(f.y,16,W-16);}
 const inKelp=g=>g.kelp.some(k=>Math.hypot(k.x-g.me.x,k.y-g.me.y)<k.r);
 function think(g,f){
  const me=g.me,S=STAGES[g.stage],W=S.size,r=radius(f.m);let flee=null,fd=1e9,prey=null,pd=1e9;
@@ -94,6 +132,7 @@ function think(g,f){
 /** 부딪혔다: 방패 → 친구 넷 → 기운 하나. 기운이 다 떨어져야 문제가 나온다. 조금 작아질 뿐 바로 이어서 헤엄친다. */
 function bump(g,by,fx,fy){
  const me=g.me;if(g.inv>0||g.state!=='play'||g.fx.star>0||g.ally)return false;g.by=by;
+ if(gift(g).guard&&g.guardT<=0){g.guardT=gift(g).guard;g.inv=1.6;g.events.push({t:'shield'});return true;}
  if(g.fx.shield>0){g.fx.shield=0;g.inv=1.6;g.events.push({t:'shield'});return true;}
  const on=g.pals.filter(p=>p.on);if(on.length>=4){on.slice(-4).forEach(p=>{p.on=false;p.a=g.R()*TAU;});g.inv=2;g.events.push({t:'pals',n:4});return true;}
  g.hearts--;const was=me.m;me.m=Math.max(START*.7,me.m*.75);g.inv=2.6;const a=Math.atan2(me.y-fy,me.x-fx),W=sizeOf(g);me.a=a;me.x=clamp(me.x+Math.cos(a)*46,16,W-16);me.y=clamp(me.y+Math.sin(a)*46,16,W-16);
@@ -102,38 +141,39 @@ function bump(g,by,fx,fy){
 /** 한 걸음. input: {a: 가고 싶은 쪽(라디안) 또는 null(손을 뗌: 가던 쪽으로 계속 헤엄친다), power: 0~1, boost: 쌩!} */
 function step(g,dt,input){
  if(g.state!=='play')return g;dt=Math.min(.05,dt);g.t+=dt;g.events.length=0;g.inv=Math.max(0,g.inv-dt);g.slow=Math.max(0,g.slow-dt);{const star=g.fx.star>0;for(const k in g.fx)g.fx[k]=Math.max(0,g.fx[k]-dt);if(star&&!g.fx.star)g.inv=Math.max(g.inv,1.4);}/* 끝나자마자 부딪히지 않게 */
- const S=STAGES[g.stage],W=S.size,me=g.me,free=g.fx.boost>0,want=!!(input&&input.boost);
- if(!want&&g.energy>=12)g.tired=false;g.boosting=free||want&&!g.tired&&g.energy>0;if(g.boosting&&!free){g.energy=Math.max(0,g.energy-USE*dt);if(!g.energy)g.tired=true;}else g.energy=Math.min(100,g.energy+FILL*dt);
+ const S=STAGES[g.stage],W=S.size,me=g.me,P=gift(g),free=g.fx.boost>0,want=!!(input&&input.boost);
+ if(!want&&g.energy>=12)g.tired=false;g.boosting=free||want&&!g.tired&&g.energy>0;if(g.boosting&&!free){g.energy=Math.max(0,g.energy-USE*(P.use||1)*dt);if(!g.energy)g.tired=true;}else g.energy=Math.min(100,g.energy+FILL*(P.fill||1)*dt);
  const idle=!input||input.a==null,pw=g.boosting?1:idle?CRUISE:clamp(input.power==null?1:input.power,.35,1);
- move(g,me,dt,idle?null:input.a,speedOf(me.m)*(g.boosting?BOOST:pw)*(g.slow>0?.5:1),11);
- if(idle){/* 손을 떼고 있으면 벽에 붙어 서지 않고 돌아 나온다 */if(me.x<20||me.x>W-20)me.a=Math.PI-me.a;if(me.y<20||me.y>W-20)me.a=-me.a;}
+ move(g,me,dt,idle?null:input.a,speedOf(me.m)*(P.fast||1)*(g.boosting?BOOST:pw)*(g.slow>0?.5:1),11);
+ if(idle){/* 손을 떼고 있으면 벽에 붙어 서지 않고 돌아 나온다 */const cx=Math.cos(me.a),cy=Math.sin(me.a);if(me.x<20&&cx<0||me.x>W-20&&cx>0)me.a=Math.PI-me.a;if(me.y<20&&cy<0||me.y>W-20&&cy>0)me.a=-me.a;}
  g.hidden=!g.boosting&&inKelp(g);
  const calmer=g.fx.slow>0?.4:1;
- for(const f of g.fish){f.think-=dt;if(f.think<=0){f.think=.3+g.R()*.25;think(g,f);}move(g,f,dt,Math.atan2(f.ty-f.y,f.tx-f.x),speedOf(f.m)*S.pace*calmer*(f.mode==='flee'?1.05:f.mode==='hunt'?1+.02*g.stage:.6));}
+ for(const f of g.fish){f.think-=dt;if(f.boss&&f.think<=0&&!g.hidden&&g.inv<=0&&!(g.fx.star>0)&&!g.ally&&!(me.giant>1.4)){f.think=.35;f.tx=me.x;f.ty=me.y;f.mode='hunt';f.at='me';}if(f.think<=0){f.think=.3+g.R()*.25;think(g,f);}move(g,f,dt,Math.atan2(f.ty-f.y,f.tx-f.x),speedOf(f.m)*S.pace*calmer*(f.mode==='flee'?1.05:f.mode==='hunt'?1+.02*Math.min(g.stage,4):.6));}
  const wide=g.fx.giant>0?GIANT:1;me.giant=(me.giant||1)+(wide-(me.giant||1))*Math.min(1,dt*7);if(g.fx.giant>0)g.wasGiant=true;else if(g.wasGiant){g.wasGiant=false;g.inv=Math.max(g.inv,1.4);}
- const r=bodyOf(me),grow=S.grow*(g.fx.twice>0?2:1)*(1+.03*g.pals.filter(p=>p.on).length);
+ const r=bodyOf(me),grow=S.grow*(P.eat||1)*(g.fx.twice>0?2:1)*(1+.03*g.pals.filter(p=>p.on).length);
  if(g.fx.magnet>0)for(const o of g.food){const d=Math.hypot(o.x-me.x,o.y-me.y);if(d<270&&d>1){const k=Math.min(d,430*dt)/d;o.x+=(me.x-o.x)*k;o.y+=(me.y-o.y)*k;}}
  else for(const o of g.food){const d=Math.hypot(o.x-me.x,o.y-me.y);if(d<r+REACH+34&&d>1){const k=Math.min(d,150*dt)/d;o.x+=(me.x-o.x)*k;o.y+=(me.y-o.y)*k;}}/* 입 가까이 온 먹이는 빨려 온다 */
  for(let i=g.food.length-1;i>=0;i--){const o=g.food[i];if(Math.hypot(o.x-me.x,o.y-me.y)<r+REACH){const v=(o.k==='bit'?o.v:FOOD[o.k])*grow;me.m+=v;g.energy=Math.min(100,g.energy+(o.k==='shrimp'?12:1.2));g.food.splice(i,1);g.events.push({t:'eat',k:o.k,v});}}
- if(g.inv<=0)for(let i=g.bad.length-1;i>=0;i--){const o=g.bad[i];if(Math.hypot(o.x-me.x,o.y-me.y)<r*.7+6){g.bad.splice(i,1);if(g.fx.star>0||g.ally)continue;if(g.fx.shield>0){g.fx.shield=0;g.events.push({t:'shield'});continue;}const was=me.m;me.m=Math.max(START*.7,me.m+BAD[o.k]);g.hurt++;if(o.k==='net')g.slow=1.1;g.events.push({t:'bad',k:o.k,v:me.m-was});}}
+ if(g.inv<=0)for(let i=g.bad.length-1;i>=0;i--){const o=g.bad[i];if(Math.hypot(o.x-me.x,o.y-me.y)<r*.7+6){g.bad.splice(i,1);if(g.fx.star>0||g.ally||o.k==='net'&&P.net)continue;if(g.fx.shield>0){g.fx.shield=0;g.events.push({t:'shield'});continue;}const was=me.m;me.m=Math.max(START*.7,me.m+BAD[o.k]);g.hurt++;if(o.k==='net')g.slow=1.1;g.events.push({t:'bad',k:o.k,v:me.m-was});}}
  // 아이템
  g.itemT-=dt;if(g.itemT<=0){if(g.items.length>2&&hunters(g)>1)g.items.shift();if(g.items.length<3)addItem(g);g.itemT=5.5+g.R()*3;}
  for(const o of g.items)o.life-=dt;g.items=g.items.filter(o=>{if(Math.hypot(o.x-me.x,o.y-me.y)<r+30){take(g,o.k);return false;}return o.life>0;});
  // 들이받기: 나와 물고기, 물고기끼리
  for(const f of g.fish){const d=Math.hypot(f.x-me.x,f.y-me.y),R1=Math.max(r,radius(f.m)),R2=Math.min(r,radius(f.m));if(d>R1-R2*.1)continue;
-  if(beats(me,f)){f.gone=true;const v=f.m*.18*grow;me.m+=v;g.ate++;spill(g,f.x,f.y,Math.min(18,f.m*.3),radius(f.m)+24);g.events.push({t:'win',name:labelOf(g,f),v});}
+  if(beats(me,f)){f.gone=true;const v=f.boss?16:f.m*.18*grow;me.m+=v;g.ate++;spill(g,f.x,f.y,Math.min(18,f.m*.3),radius(f.m)+24);g.events.push({t:f.boss?'boss':'win',name:labelOf(g,f),v});}
   else if(beats(f,me)&&(g.fx.star>0||g.ally)){f.think=1.4;f.tx=f.x+(f.x-me.x)*8;f.ty=f.y+(f.y-me.y)*8;f.mode='flee';const a=Math.atan2(f.y-me.y,f.x-me.x);f.x=clamp(f.x+Math.cos(a)*34,16,W-16);f.y=clamp(f.y+Math.sin(a)*34,16,W-16);f.a=a;g.events.push({t:'shove'});}
   else if(beats(f,me)&&!g.hidden){if(bump(g,labelOf(g,f),f.x,f.y)){f.think=1.6;f.tx=f.x+(f.x-me.x)*6;f.ty=f.y+(f.y-me.y)*6;f.mode='roam';if(g.state!=='play')break;}}}
  /* 다른 물고기도 새우를 먹으면 자란다 */
- for(const f of g.fish){if(f.gone)continue;const q=radius(f.m)+8;for(let i=g.food.length-1;i>=0;i--){const o=g.food[i];if(o.k==='shrimp'&&Math.abs(o.x-f.x)<q&&Math.hypot(o.x-f.x,o.y-f.y)<q){g.food.splice(i,1);f.m=Math.min(FULL*2,f.m*1.14+3);g.stolen=(g.stolen||0)+1;g.events.push({t:'rival',x:f.x,y:f.y-radius(f.m)});}}}
+ for(const f of g.fish){if(f.gone||f.boss)continue;const q=radius(f.m)+8;for(let i=g.food.length-1;i>=0;i--){const o=g.food[i];if(o.k==='shrimp'&&Math.abs(o.x-f.x)<q&&Math.hypot(o.x-f.x,o.y-f.y)<q){g.food.splice(i,1);f.m=Math.min(FULL*2,f.m*1.14+3);g.stolen=(g.stolen||0)+1;g.events.push({t:'rival',x:f.x,y:f.y-radius(f.m)});}}}
  if(g.ally)allyStep(g,dt,W);
  g.fish=g.fish.filter(f=>!f.gone&&Math.hypot(f.x-me.x,f.y-me.y)<1700);if(g.fish.length<RIVALS)addFish(g);
+ if(S.boss&&!g.fish.some(f=>f.boss)&&(g.boss-=dt)<=0){const[x,y]=spot(g,Math.max(700,g.view),NEAR+200);g.fish.push({id:g.nid++,x,y,a:0,m:230,kind:S.who===10?9:7,think:1,tx:x,ty:y,care:false,boss:true});g.boss=STAGES[g.stage].who===10?34:24;g.events.push({t:'bossin'});}
  if(g.state==='play')hazards(g,dt,S,W,r);schools(g,dt,S,r);
- g.best=Math.max(g.best,cmOf(g.stage,me.m));if(Math.floor(g.t*4)!==Math.floor((g.t-dt)*4))stock(g);
+ g.best=cmOf(g.stage,g.peak=Math.max(g.peak,me.m));if(Math.floor(g.t*4)!==Math.floor((g.t-dt)*4))stock(g);
  /* 목표: 다 자라면 다음 바다로 가는 물길이 열린다. 갑자기 넘어가지 않고, 내가 들어갈 때 넘어간다 */
  if(me.m>=FULL&&g.state==='play'){me.m=FULL;if(g.stage===STAGES.length-1){g.won=true;g.state='over';g.events.push({t:'goal'});}
   else if(!g.gate){const[x,y]=spot(g,330,480);g.gate={x:clamp(x,120,W-120),y:clamp(y,120,W-120)};g.events.push({t:'full'});}}
- if(g.gate&&g.state==='play'&&Math.hypot(g.gate.x-me.x,g.gate.y-me.y)<r+52){const was=r;g.stage++;g.hearts=Math.min(HEARTS,g.hearts+1);enter(g);me.giant=1;g.fx.giant=0;g.wasGiant=false;g.ally=null;g.fx.call=0;g.events.push({t:'stage',zoom:Math.max(1.6,was/radius(START))});}
+ if(g.gate&&g.state==='play'&&Math.hypot(g.gate.x-me.x,g.gate.y-me.y)<r+52){const was=r;g.stage++;g.hearts=STAGES[g.stage].who!==STAGES[g.stage-1].who?maxHp(g):Math.min(maxHp(g),g.hearts+1);enter(g);me.giant=1;g.fx.giant=0;g.wasGiant=false;g.ally=null;g.fx.call=0;g.events.push({t:'stage',fresh:STAGES[g.stage].who!==STAGES[g.stage-1].who,zoom:Math.max(1.6,was/radius(START))});}
  return g;
 }
 /** 강치: 나를 쫓는 큰 물고기를 차례로 물리치고, 없으면 내 둘레를 돈다. 그동안은 아무도 나를 못 건드린다. */
@@ -143,17 +183,22 @@ function allyStep(g,dt,W){
  const tx=best?best.x:me.x+Math.cos(g.t*2.2)*130,ty=best?best.y:me.y+Math.sin(g.t*2.2)*130,d=Math.hypot(tx-q.x,ty-q.y);q.a+=clamp(wrap(Math.atan2(ty-q.y,tx-q.x)-q.a),-9*dt,9*dt);const v=Math.min(470,d/dt);q.x=clamp(q.x+Math.cos(q.a)*v*dt,16,W-16);q.y=clamp(q.y+Math.sin(q.a)*v*dt,16,W-16);
  if(best&&Math.hypot(best.x-q.x,best.y-q.y)<52+radius(best.m)){best.gone=true;q.n++;spill(g,best.x,best.y,Math.min(20,best.m*.25),radius(best.m)+20);g.events.push({t:'saved',name:labelOf(g,best),x:best.x,y:best.y});}
 }
-const labelOf=(g,f)=>(STAGES[g.stage].young&&f.m<60?'어린 ':'')+KINDS[f.kind].name;
-function take(g,k){g.picked++;if(ITEMS[k].sec)g.fx[k]=ITEMS[k].sec;if(k==='boost')g.energy=100;if(k==='giant')g.inv=Math.max(g.inv,.4);if(k==='call'){const a=g.me.a+Math.PI;g.ally={x:clamp(g.me.x+Math.cos(a)*420,20,sizeOf(g)-20),y:clamp(g.me.y+Math.sin(a)*420,20,sizeOf(g)-20),a:g.me.a,n:0};}if(k==='heart')g.hearts=Math.min(HEARTS,g.hearts+1);if(k==='sweep'){const me=g.me,n=g.bad.length;g.bad=g.bad.filter(b=>Math.hypot(b.x-me.x,b.y-me.y)>520);g.me.m+=Math.min(6,n-g.bad.length);}g.events.push({t:'item',k});}
+/** 이름. 상어·청새치·방어도 작을 때는 새끼다. 작으면 누구든 진다. */
+const labelOf=(g,f)=>(f.boss?'대장 ':[6,8,9].includes(f.kind)?f.m<70?'새끼 ':'':STAGES[g.stage].young&&f.m<60?'어린 ':'')+KINDS[f.kind].name;
+function take(g,k){g.picked++;if(ITEMS[k].sec)g.fx[k]=ITEMS[k].sec;if(k==='boost')g.energy=100;if(k==='giant')g.inv=Math.max(g.inv,.4);if(k==='call'){const a=g.me.a+Math.PI;g.ally={x:clamp(g.me.x+Math.cos(a)*420,20,sizeOf(g)-20),y:clamp(g.me.y+Math.sin(a)*420,20,sizeOf(g)-20),a:g.me.a,n:0};}if(k==='heart')g.hearts=Math.min(maxHp(g),g.hearts+1);if(k==='sweep'){const me=g.me,n=g.bad.length;g.bad=g.bad.filter(b=>Math.hypot(b.x-me.x,b.y-me.y)>520);g.me.m+=Math.min(6,n-g.bad.length);}g.events.push({t:'item',k});}
 function hazards(g,dt,S,W,r){
- const me=g.me;
+ const me=g.me,safe=g.inv>0||g.fx.star>0||!!g.ally;g.guardT=Math.max(0,g.guardT-dt);
+ for(const q of g.jelly){q.a+=(g.R()-.5)*dt*2;q.x=clamp(q.x+Math.cos(q.a)*22*dt,40,W-40);q.y=clamp(q.y+Math.sin(q.a)*22*dt,40,W-40);if(!safe&&!(q.rest>g.t)&&Math.hypot(q.x-me.x,q.y-me.y)<r*.8+22){q.rest=g.t+2.5;if(g.fx.shield>0){g.fx.shield=0;g.events.push({t:'shield'});}else{me.m=Math.max(START*.7,me.m-4);g.slow=.9;g.events.push({t:'zap'});}}}
+ for(const q of g.whirls){const dx=q.x-me.x,dy=q.y-me.y,d=Math.hypot(dx,dy)||1;if(d<q.r&&!(g.fx.star>0)){const v=(35+110*(1-d/q.r))*dt;me.x=clamp(me.x+(dx*v-dy*v*.8)/d,16,W-16);me.y=clamp(me.y+(dy*v+dx*v*.8)/d,16,W-16);
+  if(d<32){const a=g.R()*TAU;me.x=clamp(q.x+Math.cos(a)*(q.r+60),16,W-16);me.y=clamp(q.y+Math.sin(a)*(q.r+60),16,W-16);me.a=a;g.slow=.8;me.m=Math.max(START*.7,me.m-3);g.inv=Math.max(g.inv,.8);g.events.push({t:'spin'});}}}
+ if(g.wind){const q=g.wind;q.t-=dt;if(q.t<=0){q.a+=Math.PI*(.5+g.R());q.t=7+g.R()*4;g.events.push({t:'wind'});}q.v+=((q.t<1?0:78)-q.v)*Math.min(1,dt*1.5);}
  if(S.dash){/* 방어 떼: 1.5초 전에 지나갈 길을 보여 준다 */
   if(!g.rush){g.rushT-=dt;if(g.rushT<=0){const dir=g.R()<.5?1:-1;g.rush={y:clamp(me.y,140,W-140),dir,warn:1.5,x:0};g.events.push({t:'rush'});}}
   else if(g.rush.warn>0){g.rush.warn-=dt;if(g.rush.warn<=0)g.rush.x=me.x-g.rush.dir*900;}
   else{const q=g.rush;q.x+=q.dir*760*dt*(g.fx.slow>0?.5:1);for(let i=0;i<3;i++){const x=q.x-q.dir*i*105,y=q.y+(i-1)*34;if(!g.hidden&&Math.hypot(x-me.x,y-me.y)<r+26)bump(g,'방어 떼',x,y);}if((q.x-me.x)*q.dir>1100){g.rush=null;g.rushT=6.5+g.R()*4;}}}
  if(S.net){/* 버려진 큰 그물: 천천히 밀려오고, 가운데 틈이 있다 */
   if(!g.sweep){g.sweepT-=dt;if(g.sweepT<=0){const dir=g.R()<.5?1:-1;g.sweep={x:me.x-dir*760,dir,y:clamp(me.y+(g.R()-.5)*360,260,W-260),hole:150,half:430,life:16};g.events.push({t:'net'});}}
-  else{const q=g.sweep;q.x+=q.dir*118*dt*(g.fx.slow>0?.4:1);const dy=Math.abs(me.y-q.y);if(Math.abs(q.x-me.x)<r+8&&dy<q.half&&dy>q.hole-r*.5)bump(g,'버려진 그물',q.x+q.dir*40,me.y);q.life-=dt;if((q.x-me.x)*q.dir>800||q.life<=0){g.sweep=null;g.sweepT=8+g.R()*5;}}}
+  else{const q=g.sweep;q.x+=q.dir*118*dt*(g.fx.slow>0?.4:1);const dy=Math.abs(me.y-q.y);if(!gift(g).net&&Math.abs(q.x-me.x)<r+8&&dy<q.half&&dy>q.hole-r*.5)bump(g,'버려진 그물',q.x+q.dir*40,me.y);q.life-=dt;if((q.x-me.x)*q.dir>800||q.life<=0){g.sweep=null;g.sweepT=8+g.R()*5;}}}
 }
 /** 친구: 다가가면 줄지어 따라온다. 많을수록 먹은 것이 조금씩 더 커지고, 부딪히면 넷이 대신 흩어진다. */
 function schools(g,dt,S,r){
@@ -166,7 +211,7 @@ function schools(g,dt,S,r){
 /** 기운이 다 떨어졌을 때 문제를 맞히면 그 바다에서 이어 간다. 바다마다 한 번. */
 function rescue(g,ok){
  if(g.state!=='ask')return false;g.asked=true;if(!ok){g.state='over';return false;}
- g.hearts=2;g.energy=100;g.inv=3;g.rush=g.sweep=g.ally=null;g.fx={};g.rushT=g.sweepT=8;for(const f of g.fish)if(beats(f,g.me)&&Math.hypot(f.x-g.me.x,f.y-g.me.y)<420)f.gone=true;g.fish=g.fish.filter(f=>!f.gone);g.state='play';return true;
+ g.hearts=2;g.energy=100;g.boss=12;g.inv=3;g.rush=g.sweep=g.ally=null;g.fx={};g.rushT=g.sweepT=8;for(const f of g.fish)if(beats(f,g.me)&&Math.hypot(f.x-g.me.x,f.y-g.me.y)<420)f.gone=true;g.fish=g.fish.filter(f=>!f.gone);g.state='play';return true;
 }
 const SEA_SRC=['forest','effect','nature'];
 function pickQuestion(data,used,R){
@@ -177,20 +222,23 @@ function pickQuestion(data,used,R){
 }
 /* 조작 세 가지. drag 어디든 누르고 민다 · follow 손가락을 따라온다 · stick 동그라미 */
 const MODES=['drag','follow','stick'];
-/** 저장. best는 1/1 판의 몸집 점수라 그대로 남겨 두고, 새 판의 몸길이는 mm에 따로 적는다. */
-function cleanSave(o){const n=(v,m)=>typeof v==='number'&&isFinite(v)&&v>=1?Math.min(Math.floor(v),m):0;o=o&&typeof o==='object'&&!Array.isArray(o)?o:{};return{best:n(o.best,9999),mm:n(o.mm,170),sea:n(o.sea,STAGES.length-1),plays:n(o.plays,99999),wins:n(o.wins,99999),ate:n(o.ate,999999),mode:MODES.includes(o.mode)?o.mode:'drag',sound:o.sound!==false,used:Array.isArray(o.used)?o.used.filter(Number.isInteger).slice(-60):[]};}
-function record(save,g){const s=cleanSave(save),mm=Math.round(g.best*10),out={newBest:mm>s.mm};s.mm=Math.max(s.mm,Math.min(170,mm));s.sea=Math.max(s.sea,g.stage);s.plays++;s.ate+=g.ate;if(g.won)s.wins++;out.save=s;return out;}
+/** 저장. best는 1/1 판의 몸집 점수, mm는 1/2~3 판의 몸길이라 그대로 남겨 두고, 이제는 가장 멀리 간 곳을 far(바다 번호×100 + 그 바다에서 자란 정도)에 적는다. */
+const progress=g=>g.won?STAGES.length*100:g.stage*100+Math.min(99,Math.floor(clamp((g.peak-START)/(FULL-START),0,1)*100));
+function cleanSave(o){const n=(v,m)=>typeof v==='number'&&isFinite(v)&&v>=1?Math.min(Math.floor(v),m):0;o=o&&typeof o==='object'&&!Array.isArray(o)?o:{};/* 다섯 바다뿐이던 판에서 다 자란 기록이면 여섯째 바다를 열어 준다 */const wins=n(o.wins,99999),old=o.far===undefined,sea=old&&wins&&o.sea===4?5:n(o.sea,STAGES.length-1);/* 몸길이만 적던 기록은 그 길이만큼 온 것으로 옮긴다 */let far=n(o.far,STAGES.length*100);if(old){const mm=n(o.mm,170);far=Math.min(n(o.sea,STAGES.length-1),4)*100;for(let i=0;i<5;i++){const[a,b]=STAGES[i].cm;if(mm>a*10)far=Math.max(far,i*100+Math.min(99,Math.floor((mm/10-a)/(b-a)*100+1e-6)));}}return{best:n(o.best,9999),mm:n(o.mm,170),sea,far,plays:n(o.plays,99999),wins,ate:n(o.ate,999999),mode:MODES.includes(o.mode)?o.mode:'drag',sound:o.sound!==false,used:Array.isArray(o.used)?o.used.filter(Number.isInteger).slice(-60):[]};}
+function record(save,g){const s=cleanSave(save),far=progress(g),out={newBest:far>s.far};s.far=Math.max(s.far,far);s.sea=Math.max(s.sea,g.stage);s.plays++;s.ate+=g.ate;if(g.won)s.wins++;out.save=s;return out;}
+/** 기록을 사람이 읽는 말로: "7번째 바다 · 망상어 18.5cm" */
+const farText=far=>{if(far>=STAGES.length*100)return'바다의 으뜸 · 청상아리 300cm';const i=clamp(Math.floor(far/100),0,STAGES.length-1),S=STAGES[i];return(i?i+1+'번째':'첫 번째')+' 바다 · '+S.name+' '+cmText(S.cm[0]+(S.cm[1]-S.cm[0])*(far%100)/100)+'cm';};
 /** 끌기 조작: 처음 누른 자리에서 얼마나, 어느 쪽으로 밀었나. 멀리 끌면 기준점이 따라와서 방향을 바로 돌릴 수 있다. */
 function dragVector(o,x,y){const dx=x-o.x,dy=y-o.y,d=Math.hypot(dx,dy);if(d>56){o.x=x-dx/d*56;o.y=y-dy/d*56;}if(d<9)return null;return{a:Math.atan2(dy,dx),power:clamp(d/34,.35,1)};}
 
 /* ───────── 화면 ───────── */
 function boot(){
- const $=id=>document.getElementById(id),cv=$('sea');if(!cv)return;const c=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const $=id=>document.getElementById(id),cv=$('sea');if(!cv)return;let c=cv.getContext('2d');const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const read=()=>{try{return cleanSave(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){return cleanSave(null);}};
  let save=read(),g=null,vw=0,vh=0,dpr=1,raf=0,last=0,paused=false,keys={},data=null,q=null,ac=null,shake=0,pops=[],cam={x:0,y:0,k:1},zoomT=0,rings=[];
  let hand=null,mouse=null,second=new Set(),lastUp=0,twice=false,press=false;/* hand 방향 잡는 손가락, second 함께 누른 손가락, press 쌩 단추·마우스 */
  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}},touchy=()=>!!(window.DokdoJoystick&&window.DokdoJoystick.touchy());
- const stick=window.DokdoJoystick?window.DokdoJoystick.create($('main')):null,PANELS=['title','pause-panel','ask','result'];
+ const stick=window.DokdoJoystick?window.DokdoJoystick.create($('main')):null,PANELS=['title','pause-panel','ask','result','meet'];
  const letGo=()=>{hand=null;second.clear();twice=press=false;keys={};};
  function only(id){for(const p of PANELS)$(p).hidden=p!==id;const play=!id;if(!play)$('banner').hidden=true;document.body.classList.toggle('playing',play);for(const x of['hud','boost','life'])$(x).hidden=!play;if(stick)stick.el.hidden=!play||!touchy()||save.mode!=='stick';$('fx').hidden=!play;}
  function bank(){if(data||bank.on)return;bank.on=true;const s=document.createElement('script');s.src='./assets/course-data.js';s.onload=()=>{data=window.DokdoCourseData||null;};s.onerror=()=>{bank.on=false;s.remove();};document.head.appendChild(s);}
@@ -205,14 +253,17 @@ function boot(){
   const L=r*1.25*(K.long||1),T=r*.84*(K.tall||1),wag=calm?0:Math.sin(performance.now()/90+x*.01)*r*.18;
   if(ring){c.strokeStyle=ring;c.lineWidth=Math.max(2.5,r*.13);c.globalAlpha*=.9;c.beginPath();c.ellipse(0,0,L+r*.34,T+r*.34,0,0,TAU);c.stroke();c.globalAlpha/=.9;}
   c.fillStyle=K.body;c.beginPath();c.moveTo(-L*.78,0);c.lineTo(-L*1.5,-T*.78+wag);c.quadraticCurveTo(-L*1.22,wag*.5,-L*1.5,T*.78+wag);c.closePath();c.fill();
-  c.beginPath();c.moveTo(-L*.45,-T*.72);c.quadraticCurveTo(0,-T*1.55,L*.42,-T*.74);c.closePath();c.fill();
+  c.beginPath();if(K.shark){c.moveTo(-L*.2,-T*.8);c.lineTo(-L*.12,-T*1.95);c.quadraticCurveTo(L*.12,-T*1.3,L*.28,-T*.78);}else if(K.bill){c.moveTo(-L*.5,-T*.7);c.quadraticCurveTo(L*.1,-T*1.2,L*.34,-T*2);c.lineTo(L*.48,-T*.7);}else{c.moveTo(-L*.45,-T*.72);c.quadraticCurveTo(0,-T*1.55,L*.42,-T*.74);}c.closePath();c.fill();
+  if(K.bill){c.beginPath();c.moveTo(L*.8,-T*.26);c.lineTo(L*1.75,-T*.02);c.lineTo(L*.8,T*.2);c.closePath();c.fill();}
   c.beginPath();c.ellipse(0,0,L,T,0,0,TAU);c.fill();if(K.hump){c.beginPath();c.arc(L*.62,-T*.55,T*.46,0,TAU);c.fill();}
   c.fillStyle=K.belly;c.beginPath();c.ellipse(L*.1,T*.34,L*.74,T*.46,0,0,TAU);c.fill();
   if(K.stripe){c.strokeStyle=K.stripe;c.lineWidth=Math.max(2,r*.16);for(const k of[-.5,-.15,.2]){c.beginPath();c.moveTo(L*k,-T*.8);c.lineTo(L*k,T*.8);c.stroke();}}
   c.fillStyle=K.body;c.globalAlpha*=.75;c.beginPath();c.ellipse(-L*.02,T*.12,L*.24,T*.2,.5+(calm?0:Math.sin(performance.now()/140)*.25),0,TAU);c.fill();c.globalAlpha/=.75;
+  if(K.shark){c.strokeStyle='rgba(20,34,48,.55)';c.lineWidth=Math.max(1.5,r*.07);for(const k of[.22,.31,.4]){c.beginPath();c.moveTo(L*k,-T*.3);c.lineTo(L*(k-.04),T*.22);c.stroke();}}
   if(K.dot){c.fillStyle='#fff';c.beginPath();c.arc(-L*.52,-T*.5,Math.max(1.4,r*.13),0,TAU);c.fill();}
   c.fillStyle='#fff';c.beginPath();c.arc(L*.6,-T*.18,Math.max(2.2,r*.2),0,TAU);c.fill();c.fillStyle='#0b1c26';c.beginPath();c.arc(L*.65,-T*.18,Math.max(1.2,r*.11),0,TAU);c.fill();c.restore();}
  const ME=[{body:'#f0cf7a',belly:'#fff6d8',long:1.1,tall:.72},{body:'#dfb24c',belly:'#fff0c4',long:1.05,tall:.85},{body:'#c79a2e',belly:'#ffeeb8',dot:true,tall:.95},{body:'#9a7327',belly:'#f3dca0',dot:true},{body:'#6f5524',belly:'#e8cf8f',dot:true,tall:1.05}];/* 자라면서 색이 짙어지고 등에 흰 점이 생긴다(놀이 그림) */
+ const lookOf=i=>i<5?ME[i]:KINDS[SPECIES[STAGES[i].who].kind];
  const text=(s,x,y,px,col)=>{c.font='700 '+px+'px Gmarket,sans-serif';c.textAlign='center';c.lineWidth=px*.28;c.strokeStyle='rgba(8,24,34,.78)';c.lineJoin='round';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y);};
  /* 강치: 옛날 독도 바다에 살던 바다사자. 동글동글한 놀이 그림 */
  function seal(q,t){c.save();c.translate(q.x,q.y);c.rotate(q.a);if(Math.cos(q.a)<0)c.scale(1,-1);const s=calm?0:Math.sin(t*10)*8;c.fillStyle='#5a463a';c.beginPath();c.moveTo(-62,0);c.quadraticCurveTo(-92,-20+s,-112,-18+s);c.lineTo(-104,s);c.lineTo(-112,18+s);c.quadraticCurveTo(-90,16+s,-62,8);c.fill();c.beginPath();c.ellipse(-8,2,68,31,0,0,TAU);c.fill();c.beginPath();c.ellipse(4,28,13,30,.7+(calm?0:Math.sin(t*9)*.35),0,TAU);c.fill();c.fillStyle='#6d5647';c.beginPath();c.arc(56,-10,27,0,TAU);c.fill();c.fillStyle='#8d7464';c.beginPath();c.ellipse(76,-4,15,12,0,0,TAU);c.fill();c.fillStyle='#1b1411';c.beginPath();c.arc(87,-8,4.5,0,TAU);c.fill();c.beginPath();c.arc(62,-18,5,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(63.5,-19.5,1.7,0,TAU);c.fill();c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=1.6;for(const k of[-5,0,5]){c.beginPath();c.moveTo(78,-1);c.lineTo(98,4+k);c.stroke();}c.restore();}
@@ -241,8 +292,11 @@ function boot(){
    else if(o.k==='bit'){c.fillStyle='#ffe08a';c.beginPath();c.arc(o.x,o.y+b,4+Math.min(4,o.v),0,TAU);c.fill();}
    else{c.save();c.translate(o.x,o.y+b);c.strokeStyle='#ff9aa8';c.lineWidth=6;c.lineCap='round';c.beginPath();c.arc(0,0,9,.4,Math.PI*1.25);c.stroke();c.fillStyle='#ff6f86';c.beginPath();c.arc(7,4,4.5,0,TAU);c.fill();c.strokeStyle='#ffd0d8';c.lineWidth=1.6;c.beginPath();c.moveTo(9,2);c.lineTo(19,-5);c.moveTo(9,3);c.lineTo(20,1);c.stroke();c.restore();}}
   for(const o of g.bad)if(seen(o.x,o.y))litter(o,t);
+  for(const q of g.whirls){if(!seen(q.x-q.r,q.y)&&!seen(q.x+q.r,q.y)&&!seen(q.x,q.y))continue;c.fillStyle='rgba(8,30,56,.25)';c.beginPath();c.arc(q.x,q.y,q.r,0,TAU);c.fill();c.lineCap='round';for(let i=0;i<4;i++){c.strokeStyle='rgba(225,246,255,'+(.2+i*.13)+')';c.lineWidth=7-i;const s=(calm?0:t*(1+i*.5))+i*1.3,z=q.r*(1-i*.23);c.beginPath();c.arc(q.x,q.y,z*.92,s,s+2.1);c.stroke();c.beginPath();c.arc(q.x,q.y,z*.92,s+3.1,s+5.2);c.stroke();}c.fillStyle='rgba(5,18,34,.85)';c.beginPath();c.arc(q.x,q.y,30,0,TAU);c.fill();}
+  if(g.wind&&g.wind.v>8){c.strokeStyle='rgba(235,250,255,.34)';c.lineWidth=4;c.lineCap='round';const a=g.wind.a,l=46,G1=150;for(let i=Math.floor((cam.x-hw)/G1);i<=(cam.x+hw)/G1;i++)for(let j=Math.floor((cam.y-hh)/G1);j<=(cam.y+hh)/G1;j++){const z=((i*7+j*13)%5+5)%5/5,k=calm?.5:(t*.7+z)%1,x=i*G1+z*60+Math.cos(a)*k*110,y=j*G1+z*40+Math.sin(a)*k*110;c.globalAlpha=Math.sin(k*Math.PI)*g.wind.v/78;c.beginPath();c.moveTo(x-Math.cos(a)*l,y-Math.sin(a)*l);c.lineTo(x,y);c.lineTo(x-Math.cos(a-.5)*14,y-Math.sin(a-.5)*14);c.moveTo(x,y);c.lineTo(x-Math.cos(a+.5)*14,y-Math.sin(a+.5)*14);c.stroke();}c.globalAlpha=1;}
+  for(const q of g.jelly){if(!seen(q.x,q.y))continue;const b=calm?0:Math.sin(t*2.2+q.ph)*5;c.fillStyle=q.rest>g.t?'rgba(255,255,255,.35)':'rgba(255,170,225,.75)';c.beginPath();c.arc(q.x,q.y+b,23,Math.PI,0);c.quadraticCurveTo(q.x,q.y+b+12,q.x-23,q.y+b);c.fill();c.strokeStyle='rgba(255,205,240,.85)';c.lineWidth=3;c.lineCap='round';for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(q.x+i*8,q.y+b+3);c.quadraticCurveTo(q.x+i*8+(calm?0:Math.sin(t*3+i+q.ph)*8),q.y+b+20,q.x+i*7,q.y+b+36);c.stroke();}}
   for(const o of g.items){if(!seen(o.x,o.y))continue;const b=calm?0:Math.sin(t*2.4+o.ph)*5,z=24+(calm?0:Math.sin(t*4+o.ph)*1.5);c.globalAlpha=o.life<4&&!calm?.5+.5*Math.sin(t*12):1;c.fillStyle='rgba(255,255,255,.3)';c.beginPath();c.arc(o.x,o.y+b,z,0,TAU);c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.font='27px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(ITEMS[o.k].icon,o.x,o.y+b+1);c.textBaseline='alphabetic';c.globalAlpha=1;}
-  const px=Math.max(14,14/cam.k),look=ME[g.stage];
+  const px=Math.max(14,14/cam.k),look=lookOf(g.stage);
   for(const p of g.pals)if(seen(p.x,p.y))fish(p.x,p.y,p.a,p.on?11:12,look,p.on?null:'rgba(255,255,255,.75)');
   for(const f of g.fish){if(!seen(f.x,f.y))continue;const K=KINDS[f.kind],rr=radius(f.m),danger=beats(f,me),prey=beats(me,f);fish(f.x,f.y,f.a,rr,K,danger?'#ff5a4e':prey?'#d7ff8a':null);text(labelOf(g,f),f.x,f.y-rr-px*.7,px,danger?'#ffc2ba':prey?'#e6ffb0':'#fff');}
   if(g.rush){const q=g.rush;if(q.warn>0){c.fillStyle='rgba(255,80,66,'+(.2+.16*(calm?1:Math.sin(t*14)))+')';c.fillRect(cam.x-hw,q.y-62,hw*2,124);text((q.dir>0?'→ ':'← ')+'방어 떼가 와요!',cam.x,q.y+px*.4,px*1.3,'#fff');}else for(let i=0;i<3;i++)fish(q.x-q.dir*i*105,q.y+(i-1)*34,q.dir>0?0:Math.PI,32,KINDS[6],'#ff5a4e');}
@@ -257,17 +311,24 @@ function boot(){
    if(g.fx.magnet>0&&!calm){c.strokeStyle='rgba(255,140,200,.5)';c.lineWidth=3;c.beginPath();c.arc(me.x,me.y,270-(t*220)%240,0,TAU);c.stroke();}}
   for(const k of g.kelp)if(seen(k.x,k.y))weed(k,t,true);if(g.hidden)text('쉿, 숨었어요',me.x,me.y-r-px,px,'#d7ff8a');
   for(const p of pops){c.globalAlpha=Math.min(1,p.t*2);text(p.text,p.x,p.y-(1.1-p.t)*46,Math.max(18,18/cam.k),p.col);c.globalAlpha=1;}
+  /* 깜깜한 바다: 둘레만 보이고, 나를 노리는 물고기는 눈이 빛난다 */
+  if(S.dark){const R0=(210+r)*(g.boosting?1.15:1),q=c.createRadialGradient(me.x,me.y,R0*.45,me.x,me.y,R0);q.addColorStop(0,'rgba(3,10,20,0)');q.addColorStop(1,'rgba(3,10,20,.88)');c.fillStyle=q;c.fillRect(cam.x-hw,cam.y-hh,hw*2,hh*2);for(const f of g.fish)if(seen(f.x,f.y)&&beats(f,me)&&Math.hypot(f.x-me.x,f.y-me.y)>R0*.6){c.fillStyle='#ff6a5c';const z=radius(f.m)*.6;for(const s of[-.3,.3]){c.beginPath();c.arc(f.x+Math.cos(f.a+s)*z,f.y+Math.sin(f.a+s)*z,5,0,TAU);c.fill();}}for(const o of[...g.items,...(g.gate?[g.gate]:[]),...g.jelly])if(seen(o.x,o.y)){const w=c.createRadialGradient(o.x,o.y,2,o.x,o.y,46);w.addColorStop(0,'rgba(255,240,200,.6)');w.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=w;c.beginPath();c.arc(o.x,o.y,46,0,TAU);c.fill();}}
   c.setTransform(dpr,0,0,dpr,0,0);
   if(g.gate)edge('🌊',g.gate,'#fff6be');for(const o of g.items)edge(ITEMS[o.k].icon,o);
   if(hand&&hand.touch&&save.mode==='drag'){c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=3;c.beginPath();c.arc(hand.o.x,hand.o.y,44,0,TAU);c.stroke();c.fillStyle='rgba(255,255,255,.55)';const dx=hand.x-hand.o.x,dy=hand.y-hand.o.y,d=Math.hypot(dx,dy)||1,z=Math.min(d,44)/d;c.beginPath();c.arc(hand.o.x+dx*z,hand.o.y+dy*z,19,0,TAU);c.fill();}
   if(g.slow>0){c.fillStyle='rgba(217,201,160,.18)';c.fillRect(0,0,vw,vh);}
  }
  let fxKey='';function hud(){
-  const S=STAGES[g.stage];$('h-count').textContent=cmText(cmOf(g.stage,g.me.m));$('h-sea').textContent=(g.stage+1)+' · '+S.sea;$('h-goal').textContent=g.gate?'🌊 빛나는 물길로 들어가요!':g.stage<STAGES.length-1?'목표 '+cmText(S.cm[1])+'cm':'마지막 목표 '+S.cm[1]+'cm';$('hud').classList.toggle('open',!!g.gate);const bar=$('h-bar');bar.max=FULL-START;bar.value=clamp(g.me.m-START,0,FULL-START);
-  const on=g.pals.filter(p=>p.on).length,hp='❤️'.repeat(g.hearts)+'🤍'.repeat(HEARTS-g.hearts)+(on?' 🐟'+on:'');if($('hearts').textContent!==hp){$('hearts').textContent=hp;$('hearts').setAttribute('aria-label','기운 '+g.hearts+'개'+(on?', 친구 '+on+'마리':''));}
+  const S=STAGES[g.stage];$('h-count').textContent=cmText(cmOf(g.stage,g.me.m));$('h-sea').textContent=(g.stage+1)+'/'+STAGES.length+' · '+S.sea;$('h-goal').textContent=g.gate?'🌊 빛나는 물길로!':g.stage<STAGES.length-1?S.name+' · 목표 '+S.cm[1]+'cm':'마지막 목표 '+S.cm[1]+'cm';$('hud').classList.toggle('open',!!g.gate);const bar=$('h-bar');bar.max=FULL-START;bar.value=clamp(g.me.m-START,0,FULL-START);
+  const on=g.pals.filter(p=>p.on).length,hp='❤️'.repeat(g.hearts)+'🤍'.repeat(maxHp(g)-g.hearts)+(on?' 🐟'+on:'');if($('hearts').textContent!==hp){$('hearts').textContent=hp;$('hearts').setAttribute('aria-label','기운 '+g.hearts+'개'+(on?', 친구 '+on+'마리':''));}
   $('boost').style.setProperty('--e',g.fx.boost>0?100:Math.round(g.energy));$('boost').classList.toggle('off',!!g.tired&&!(g.fx.boost>0));
   const l=ITEM_IDS.filter(k=>g.fx[k]>0),key=l.join();if(key!==fxKey){fxKey=key;$('fx').replaceChildren(...l.map(k=>{const s=document.createElement('span');s.dataset.fx=k;s.textContent=ITEMS[k].icon;s.append(document.createElement('i'));return s;}));}for(const k of l){const i=$('fx').querySelector('[data-fx='+k+'] i');if(i)i.style.width=g.fx[k]/ITEMS[k].sec*100+'%';}
  }
+ let meetNext=false;
+ /* 새 물고기를 만나는 쪽지: 그림, 크기, 자료에 있는 이야기 한 줄, 재주 */
+ function meet(){const S=STAGES[g.stage],P=SPECIES[S.who],was=SPECIES[STAGES[g.stage-1].who];paused=true;letGo();only('meet');$('m-was').textContent=was.name+josa(was.name,'이','가')+' 다 자랐어요! 이번에는';$('m-name').textContent=P.name;$('m-size').textContent=P.say||P.max+'cm까지 자란 기록이 있어요';$('m-fact').textContent=P.fact;$('m-gift').textContent='놀이 재주 · '+P.gift;
+  const k=$('m-pic'),x=k.getContext('2d');k.width=640;k.height=300;x.fillStyle=S.top;x.fillRect(0,0,640,300);drawOn(x,()=>fish(300,158,0,74,lookOf(g.stage)));$('m-go').focus();}
+ const drawOn=(x,f)=>{const o=c;c=x;try{f();}finally{c=o;}};
  let bannerT=0;function banner(big,small,ms){$('banner-big').textContent=big;$('banner-small').textContent=small;const b=$('banner');b.hidden=false;clearTimeout(bannerT);bannerT=setTimeout(()=>{b.hidden=true;},ms||2400);$('live').textContent=big+'. '+small;}
  function pop(s,col){const up=pops.filter(p=>p.t>.75).length;pops.push({text:s,col,x:g.me.x,y:g.me.y-bodyOf(g.me)-14-up*26/cam.k,t:1.1});if(pops.length>6)pops.shift();}
  const josa=(w,a,b)=>(w.charCodeAt(w.length-1)-44032)%28>0?a:b;
@@ -281,12 +342,17 @@ function boot(){
   else if(e.t==='item'){const I=ITEMS[e.k];banner(I.icon+' '+I.name,I.tip,1700);rings.push({t:1,col:'#fff'});SFX.item();}
   else if(e.t==='pal'){pop('🐟 친구 '+e.n,'#fff');SFX.pal();}
   else if(e.t==='rush'||e.t==='net'){SFX.warn();if(e.t==='net')banner('큰 그물이 와요!','가운데 틈으로 빠져나가요',1900);}
-  else if(e.t==='stage'){const S=STAGES[g.stage];cam.x=g.me.x;cam.y=g.me.y;cam.k*=calm?1:e.zoom;zoomT=2.2;pops=[];banner((g.stage+1)+' · '+S.sea,S.tip,3600);SFX.stage();save.sea=Math.max(save.sea,g.stage);keep();}
+  else if(e.t==='stage'){const S=STAGES[g.stage];cam.x=g.me.x;cam.y=g.me.y;cam.k*=calm?1:e.zoom;zoomT=2.2;pops=[];banner((g.stage+1)+' · '+S.sea,S.tip,3600);SFX.stage();save.sea=Math.max(save.sea,g.stage);save.far=Math.max(save.far,g.stage*100);keep();if(e.fresh)meetNext=true;}
   else if(e.t==='full'){banner('이 바다에서는 다 컸어요!','빛나는 물길로 들어가면 다음 바다예요',3200);rings.push({t:1,col:'#fff6be'});SFX.stage();}
   else if(e.t==='rival'){if(Math.hypot(e.x-g.me.x,e.y-g.me.y)<420)pops.push({text:'냠! 새우',col:'#ffb3c0',x:e.x,y:e.y-16,t:1});}
   else if(e.t==='saved'){pops.push({text:'강치가 물리쳤다!',col:'#ffe08a',x:e.x,y:e.y-16,t:1.1});SFX.win();}
   else if(e.t==='bye')pop('강치야, 고마워!','#ffe08a');
   else if(e.t==='shove'){if(performance.now()-shoveAt>300){shoveAt=performance.now();pop('튕!','#fff');SFX.pal();}}
+  else if(e.t==='zap'){pop('찌릿!','#ffc0ea');shake=.5;SFX.bad();}
+  else if(e.t==='spin'){pop('빙글빙글~','#dff4ff');shake=.7;SFX.lost();}
+  else if(e.t==='wind')pop('바람이 바뀌었어요','#dff4ff');
+  else if(e.t==='bossin'){banner('대장이 나타났어요!','달아나거나, 두 배로 커져서 겨뤄요',2400);SFX.warn();}
+  else if(e.t==='boss'){banner('대장을 이겼어요!','몸이 쑥 자랐어요',2600);shake=.8;SFX.stage();}
   else if(e.t==='goal')SFX.stage();}}
  /** 지금 가고 싶은 쪽. 손을 떼면 null이고, 가던 쪽으로 계속 헤엄친다. */
  function steer(){
@@ -298,6 +364,7 @@ function boot(){
  }
  function loop(now){raf=0;if(!g||paused||g.state!=='play')return;const dt=Math.min(.05,(now-last)/1000||0);last=now;zoomT=Math.max(0,zoomT-dt);
   step(g,dt,{...steer(),boost:press||twice||second.size>0||!!keys[' ']});events();shake=Math.max(0,shake-dt*2.4);for(const p of pops)p.t-=dt;pops=pops.filter(p=>p.t>0);for(const o of rings)o.t-=dt*1.6;rings=rings.filter(o=>o.t>0);hud();draw(now/1000);
+  if(meetNext){meetNext=false;meet();return;}
   if(g.state==='ask'){ask();return;}if(g.state==='over'){finish();return;}raf=requestAnimationFrame(loop);}
  const go=()=>{if(!raf&&g&&!paused&&g.state==='play'){last=performance.now();raf=requestAnimationFrame(loop);}};
  const HOW={drag:'화면 아무 데나 누르고 살짝 밀어요',follow:'손가락을 따라 헤엄쳐요',stick:'동그라미를 밀어요'};
@@ -312,18 +379,18 @@ function boot(){
   const ok=ch.right;$('ask-mark').textContent=ok?'정답! 기운이 돌아왔어요':'아쉬워요. 이번 헤엄은 여기까지예요';$('ask-explain').textContent=q.explain;const sb=$('ask-src');sb.replaceChildren();if(q.src.length){sb.append('출처 · ');q.src.forEach((x,i)=>{if(i)sb.append(' · ');if(/^https:\/\//.test(x.url||'')){const l=document.createElement('a');l.href=x.url;l.target='_blank';l.rel='noopener noreferrer';l.textContent=x.title;sb.append(l);}else sb.append(x.title);});}$('ask-next').textContent=ok?'이어서 헤엄치기':'결과 보기';$('ask-after').hidden=false;$('ask-next').onclick=()=>{rescue(g,ok);q=null;if(g.state==='play'){only(null);banner('다시 헤엄쳐요','잠깐은 아무도 나를 못 잡아요');go();}else finish();};$('ask-next').focus();(ok?SFX.win:SFX.lost)();}
  function finish(){
   cancelAnimationFrame(raf);raf=0;const r=record(save,g);save=r.save;keep();only('result');
-  $('r-title').textContent=g.won?'다 자라서 무리를 이끌어요!':g.hearts<1&&g.by?g.by+josa(g.by,'과','와')+' 부딪혔어요':'오늘 헤엄은 여기까지';$('r-count').textContent=cmText(g.best)+'cm';$('r-rank').textContent=g.won?STAGES[4].name:nameOf(g.best);
-  $('r-detail').textContent=(g.stage+1)+'번째 바다 · 이긴 물고기 '+g.ate+'마리 · 아이템 '+g.picked+'개';$('r-best').textContent=(r.newBest?'새 기록! ':'')+'가장 자랐을 때 '+cmText(save.mm/10)+'cm'+(save.wins?' · 다 자란 횟수 '+save.wins:'');
+  $('r-title').textContent=g.won?'0.5cm 자리돔에서 시작해 바다의 으뜸이 됐어요!':g.hearts<1&&g.by?g.by+josa(g.by,'과','와')+' 부딪혔어요':'오늘 헤엄은 여기까지';$('r-count').textContent=cmText(g.best)+'cm';$('r-rank').textContent=STAGES[g.stage].name;
+  $('r-detail').textContent=(g.stage+1)+'/'+STAGES.length+'번째 바다 · 이긴 물고기 '+g.ate+'마리 · 아이템 '+g.picked+'개';$('r-best').textContent=(r.newBest?'새 기록! ':'')+'가장 멀리 · '+farText(save.far);
   const a=$('again');a.textContent=g.stage&&!g.won?'이 바다부터 다시':'한 번 더 헤엄치기';a.dataset.sea=g.stage&&!g.won?g.stage:0;a.focus();
  }
- function seas(){const box=$('t-seas');box.replaceChildren();box.hidden=!save.sea;STAGES.forEach((S,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i+1;b.disabled=i>save.sea;b.setAttribute('aria-label',(i+1)+'번째 '+S.sea+(b.disabled?', 아직 못 가요':'부터 시작'));b.dataset.sea=i;b.onclick=()=>start(null,i);box.append(b);});}
- function title(){g=null;cancelAnimationFrame(raf);raf=0;only('title');$('t-best').textContent=save.mm?'나의 기록 · '+cmText(save.mm/10)+'cm · '+nameOf(save.mm/10)+(save.wins?' · 다 자란 횟수 '+save.wins:''):'';seas();sound();modes();}
+ function seas(){const box=$('t-seas');box.replaceChildren();$('t-pick').hidden=!save.sea;SPECIES.forEach((P,w)=>{const l=STAGES.map((S,i)=>[S,i]).filter(x=>x[0].who===w);if(l[0][1]>save.sea)return;const row=document.createElement('div'),n=document.createElement('span');n.textContent=P.name;row.append(n);for(const[S,i]of l){const b=document.createElement('button');b.type='button';b.textContent=i+1;b.disabled=i>save.sea;b.dataset.sea=i;b.setAttribute('aria-label',(i+1)+'번째 '+S.sea+(b.disabled?', 아직 못 가요':'부터 시작'));b.onclick=()=>start(null,i);row.append(b);}box.append(row);});const on=$('resume-sea');on.hidden=!save.sea||save.sea<1;on.textContent=(save.sea+1)+'번째 바다부터 이어 하기';}
+ function title(){g=null;cancelAnimationFrame(raf);raf=0;only('title');$('t-best').textContent=save.far||save.plays?'가장 멀리 · '+farText(save.far):'';seas();sound();modes();}
  function sound(){for(const id of['sound','sound2']){const b=$(id);b.setAttribute('aria-pressed',String(save.sound));b.textContent=save.sound?'소리 · 켜짐':'소리 · 꺼짐';}}
  function modes(){const pc=!touchy();for(const m of document.querySelectorAll('.j2-modes'))m.hidden=pc;for(const b of document.querySelectorAll('[data-mode]')){const on=b.dataset.mode===save.mode;b.setAttribute('aria-pressed',String(on));}for(const p of document.querySelectorAll('.j2-how'))p.textContent=pc?'마우스를 따라 헤엄쳐요. 화살표 키도 돼요. 누르거나 스페이스를 누르면 쌩!':HOW[save.mode]+'. 손을 떼도 계속 헤엄쳐요. 다른 손가락으로 누르면 쌩!';}
  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{save.mode=b.dataset.mode;keep();modes();};
  function pause(on){if(!g||g.state!=='play')return;paused=on;if(on){letGo();only('pause-panel');$('resume').focus();}else{only(null);go();}}
  for(const id of['sound','sound2'])$(id).onclick=()=>{save.sound=!save.sound;keep();sound();if(save.sound)wake();else if(window.DokdoLoud&&window.DokdoLoud.stop)window.DokdoLoud.stop();};
- $('start').onclick=()=>start();$('again').onclick=()=>start(null,+$('again').dataset.sea||0);$('home').onclick=title;$('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false);$('restart').onclick=()=>start();$('quit').onclick=()=>{paused=false;g.state='over';finish();};
+ $('start').onclick=()=>start();$('resume-sea').onclick=()=>start(null,save.sea);$('again').onclick=()=>start(null,+$('again').dataset.sea||0);$('home').onclick=title;$('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false);$('m-go').onclick=()=>{paused=false;only(null);const S=STAGES[g.stage];banner((g.stage+1)+' · '+S.sea,S.tip,3400);go();};$('restart').onclick=()=>start();$('quit').onclick=()=>{paused=false;g.state='over';finish();};
  const bb=$('boost');bb.addEventListener('pointerdown',e=>{e.preventDefault();press=true;try{bb.setPointerCapture(e.pointerId);}catch(x){}});for(const k of['pointerup','pointercancel','lostpointercapture'])bb.addEventListener(k,()=>{press=false;});bb.addEventListener('contextmenu',e=>e.preventDefault());
  const at=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
  cv.addEventListener('pointerdown',e=>{if(!g||g.state!=='play'||paused)return;e.preventDefault();const p=at(e);try{cv.setPointerCapture(e.pointerId);}catch(x){}
@@ -341,6 +408,6 @@ function boot(){
  addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(cv);size();title();
  api.test={game:()=>g,start,get save(){return save;},hand:()=>hand,steer,paused:()=>paused,ready:()=>!!data,cam:()=>cam};
 }
-const api={KEY,START,FULL,EDGE,HEARTS,RIVALS,KINDS,STAGES,FOOD,BAD,BAD_NAME,ITEMS,ITEM_IDS,PLANKTON,SHRIMP,REACH,CRUISE,BOOST,USE,PAL_MAX,MODES,radius,speedOf,beats,cmOf,nameOf,create,step,hunters,bodyOf,GIANT,take,bump,rescue,labelOf,dragVector,pickQuestion,cleanSave,record,rng,boot};
+const api={KEY,START,FULL,EDGE,HEARTS,RIVALS,KINDS,SPECIES,STAGES,FOOD,BAD,BAD_NAME,ITEMS,ITEM_IDS,PLANKTON,SHRIMP,REACH,CRUISE,BOOST,USE,PAL_MAX,MODES,radius,speedOf,beats,cmOf,cmText,maxHp,progress,farText,create,step,hunters,bodyOf,GIANT,take,bump,rescue,labelOf,dragVector,pickQuestion,cleanSave,record,rng,boot};
 return api;
 });

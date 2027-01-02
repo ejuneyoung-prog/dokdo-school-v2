@@ -197,7 +197,7 @@ const EN={'묶임':'Tied','오늘은 무엇을 할까요?':'What shall we play t
 for(let n=1;n<=8;n++)EN['밀물까지 '+n+'번']='Tide in '+n;for(let n=1;n<=3;n++){EN['연습 '+n+'/3번째 판이에요. 도전권을 쓰지 않아요.']='Practice run '+n+' of 3. No ticket used.';EN['한 판 더 하기 · 연습 '+n+'판 남음']='Play again · '+n+' practice left';}
 EN['2편 · 커지는 바다']='Part 2 · The Growing Sea';
 /* 자리돔 2(커지는 바다)의 기록은 그 놀이가 따로 저장한다. 있으면 단추에 보여 준다. */
-try{const j2=JSON.parse(localStorage.getItem('dk-jaridom2-v1')||'null'),b2=j2&&typeof j2.mm==='number'&&isFinite(j2.mm)?Math.min(170,Math.floor(j2.mm)):0,l2=document.getElementById('jari2-card-text');if(l2&&b2>0){const cm=(b2/10).toFixed(1)+'cm';l2.textContent='2편 · 커지는 바다 · 가장 자랐을 때 '+cm;EN[l2.textContent]='Part 2 · The Growing Sea · Longest '+cm;}}catch(e){}
+try{const j2=JSON.parse(localStorage.getItem('dk-jaridom2-v1')||'null'),b2=j2&&typeof j2.sea==='number'&&isFinite(j2.sea)&&(j2.plays>0||j2.sea>0)?Math.max(1,Math.min(20,Math.floor(j2.sea)+1)):0,l2=document.getElementById('jari2-card-text');if(l2&&b2>0){l2.textContent='2편 · 커지는 바다 · '+b2+'/20번째 바다까지';EN[l2.textContent]='Part 2 · The Growing Sea · Reached sea '+b2+' of 20';}}catch(e){}
 Object.assign(window.DokdoLanguage?.dictionary||{},EN);
 try{record=read();drawHub();A.preview($('blocks-preview'),'blocks');A.preview($('runner-preview'),'runner');paintToday();window.DokdoLanguage?.mount(document.body);const requested=new URLSearchParams(location.search).get('game');if(['blocks','runner'].includes(requested))launch(requested);}catch(e){fail(e);}
 })();

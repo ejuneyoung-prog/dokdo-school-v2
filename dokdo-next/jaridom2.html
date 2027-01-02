@@ -7,7 +7,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1d6c86">
 <meta name="robots" content="noindex">
-<meta name="description" content="자리돔 2 · 커지는 바다: 0.5cm 새끼 자리돔이 바다 다섯 곳을 지나며 17cm 어른으로 자라는 놀이. 기록은 이 기기에만 저장합니다.">
+<meta name="description" content="자리돔 2 · 커지는 바다: 0.5cm 새끼 자리돔에서 시작해 물고기 열한 가지로 바다 스무 곳을 지나는 놀이. 기록은 이 기기에만 저장합니다.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>자리돔 2 · 커지는 바다 · 독도 코리아 스쿨</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@
  <section class="j-panel" id="title" aria-labelledby="t-name">
   <p class="j-eyebrow">DAMSELFISH 2 · GROW</p>
   <h1 id="t-name">자리돔 2 · 커지는 바다</h1>
-  <p class="j-lead"><b>목표</b> · 목표 크기까지 자라면 다음 바다로 가는 물길이 열려요. 바다 다섯 곳을 지나 17cm 어른이 되세요!</p>
+  <p class="j-lead"><b>크기가 이기는 바다</b> · 작으면 상어도 자리돔에게 져요! 자리돔에서 시작해 다 자라면 다음 물고기가 되어, 스무 번째 바다의 상어까지 가요.</p>
   <ul class="j2-rules"><li><i style="background:#d7ff8a" aria-hidden="true"></i>연두 테 물고기는 이길 수 있어요</li><li><i style="background:#ff5a4e" aria-hidden="true"></i>빨간 테 물고기와 쓰레기는 피해요</li><li><i style="background:#bfeaf7" aria-hidden="true"></i>방울 속 아이템을 잡아요</li></ul>
   <div class="j2-modes" role="group" aria-label="조작 고르기">
    <button type="button" data-mode="drag" aria-pressed="true"><svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="40" cy="17" r="8" fill="currentColor"/><path d="M26 23l9-4" stroke="currentColor" stroke-width="3"/></svg>밀기</button>
@@ -49,17 +49,21 @@
   </div>
   <p class="j2-how"></p>
   <button type="button" class="primary j-start" id="start">헤엄치기 시작</button>
-  <div class="j2-seas" id="t-seas" role="group" aria-label="바다 고르기" hidden></div>
+  <button type="button" class="j-second" id="resume-sea" hidden></button>
+  <details class="j2-pick" id="t-pick" hidden><summary>바다 고르기</summary><div class="j2-seas" id="t-seas"></div></details>
   <p class="j-best" id="t-best"></p>
   <button type="button" class="j-chip" id="sound" aria-pressed="true">소리 · 켜짐</button>
   <details class="j-facts"><summary>사실과 상상, 자료 출처</summary>
-   <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 무리를 지어 살고, 6~8월에 알을 낳습니다. 부산과 울산 바다에서는 8~9월에 몸길이 0.5~1.5cm인 새끼가 많이 보였습니다. 다 자라면 17cm쯤까지 큽니다. 용치놀래기, 망상어, 말쥐치, 돌돔, 벵에돔, 연어병치, 방어, 혹돔도 독도 바다에서 볼 수 있는 물고기입니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다. 옛날 독도에는 강치가 무리 지어 살았지만 지금은 사라졌습니다.</p>
-   <p><b>상상</b> · 먹으면 곧바로 자라는 것, 빛나는 물길로 다른 바다에 가는 것, 다른 물고기가 새우를 먹고 금세 커지는 것, 1.5cm와 17cm 사이의 크기를 나눈 것, 자리돔이 독도새우나 다른 물고기가 남긴 먹이를 먹는 것, 물고기끼리 부딪혀 이기고 지는 것, 아이템과 물살, 강치가 구하러 오는 것은 모두 놀이를 위해 지어낸 것입니다. 쓰레기를 삼키면 작아진다는 것도 놀이 규칙입니다. 독도새우는 깊은 바다에 살아서 얕은 바다의 자리돔과 만나지 않습니다.</p>
+   <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 무리를 지어 살고, 6~8월에 알을 낳습니다. 부산과 울산 바다에서는 8~9월에 몸길이 0.5~1.5cm인 새끼가 많이 보였습니다. 다 자라면 17cm쯤까지 큽니다. 용치놀래기, 망상어, 말쥐치, 돌돔, 벵에돔, 연어병치, 방어, 혹돔도 독도 바다에서 볼 수 있는 물고기입니다. 혹돔은 독도 둘레에서 가장 큰 물고기로 알려져 있고 80cm가 넘는 것도 있으며, 밤에는 바위틈이나 굴속에서 잡니다. 말쥐치는 바닷물이 따뜻해지면서 늘었습니다. 방어는 150cm, 돌돔은 80cm, 벵에돔은 50cm, 용치놀래기는 34cm, 망상어는 24cm까지 자란 기록이 있습니다. 청새치는 290cm쯤이 흔하고, 청상아리는 동해에서 3m짜리가 잡힌 적이 있습니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다. 옛날 독도에는 강치가 무리 지어 살았지만 지금은 사라졌습니다.</p>
+   <p><b>상상</b> · 먹으면 곧바로 자라는 것, 다 자란 물고기가 다른 물고기로 바뀌는 것, 작은 상어나 청새치가 자리돔에게 지는 것, 물고기마다 지닌 재주, 해파리와 소용돌이, 대장, 빛나는 물길로 다른 바다에 가는 것, 다른 물고기가 새우를 먹고 금세 커지는 것, 바다마다 정한 크기(말쥐치의 크기도), 자리돔이 독도새우나 다른 물고기가 남긴 먹이를 먹는 것, 물고기끼리 부딪혀 이기고 지는 것, 아이템과 물살, 강치가 구하러 오는 것은 모두 놀이를 위해 지어낸 것입니다. 쓰레기를 삼키면 작아진다는 것도 놀이 규칙입니다. 청새치가 독도 바다에 산다는 기록은 찾지 못했습니다. 독도새우는 깊은 바다에 살아서 얕은 바다의 자리돔과 만나지 않습니다.</p>
+   <p><b>조심해요</b> · 진짜 바다에서는 센 물살, 소용돌이, 해파리, 버려진 그물 가까이 가지 않아요. 보이면 어른에게 알려요.</p>
    <ul>
     <li><a href="https://www.korea.kr/briefing/policyBriefingView.do?newsId=148782503" target="_blank" rel="noopener noreferrer">해양수산부 「독도주변 해양생태조사 결과」 2014</a> (흔한 물고기의 변화)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=134" target="_blank" rel="noopener noreferrer">독도연구소 「해양생태계」</a> (암반 지역의 물고기, 얕은 바닷말 숲의 어린 물고기)</li>
     <li><a href="https://koreascience.kr/article/JAKO202217157870614.pdf" target="_blank" rel="noopener noreferrer">이용득·이강민·곽우석 「과학잠수관찰을 통한 남해동부연안의 어류상」 2022</a> (새끼의 크기, 무리, 알 낳는 때)</li>
-    <li><a href="https://www.fishbase.se/summary/Chromis-notata.html" target="_blank" rel="noopener noreferrer">FishBase · Chromis notata</a> (다 자란 크기)</li>
+    <li><a href="https://www.fishbase.se/summary/Chromis-notata.html" target="_blank" rel="noopener noreferrer">FishBase 자리돔</a> · <a href="https://www.fishbase.se/summary/13038" target="_blank" rel="noopener noreferrer">망상어</a> · <a href="https://www.fishbase.se/summary/5372" target="_blank" rel="noopener noreferrer">용치놀래기</a> · <a href="https://www.fishbase.se/summary/6537" target="_blank" rel="noopener noreferrer">벵에돔</a> · <a href="https://www.fishbase.se/summary/6532" target="_blank" rel="noopener noreferrer">돌돔</a> · <a href="https://www.fishbase.se/summary/381" target="_blank" rel="noopener noreferrer">방어</a> · <a href="https://www.fishbase.se/summary/223" target="_blank" rel="noopener noreferrer">청새치</a> (크기)</li>
+    <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=89" target="_blank" rel="noopener noreferrer">독도연구소 「어류」</a> (혹돔, 연어병치)</li>
+    <li><a href="https://mobile.newsis.com/view/NISX20260723_0003720907" target="_blank" rel="noopener noreferrer">뉴시스 2026 · 올해 동해안 상어 56마리 확인</a> (청상아리)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82" target="_blank" rel="noopener noreferrer">한국해양과학기술원 · 독도 섬효과</a> (플랑크톤과 먹이 관계)</li>
     <li><a href="https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=10&amp;docSeq=45126&amp;menuSeq=971" target="_blank" rel="noopener noreferrer">대한민국 해양수산부 · 독도 강치 연구 발표(2022)</a></li>
     <li><a href="https://kbmaeil.com/article/201805040221061" target="_blank" rel="noopener noreferrer">경북매일 2018</a> (독도새우 세 종과 사는 깊이)</li>
@@ -80,6 +84,16 @@
   <button type="button" class="j-second" id="restart">처음부터 다시</button>
   <button type="button" class="j-second" id="quit">그만하고 결과 보기</button>
   <button type="button" class="j-chip" id="sound2" aria-pressed="true">소리 · 켜짐</button>
+ </section>
+
+ <section class="j-panel j-small j2-meet" id="meet" hidden aria-labelledby="m-name">
+  <p class="j-why" id="m-was"></p>
+  <h2 id="m-name"></h2>
+  <canvas id="m-pic" aria-hidden="true"></canvas>
+  <p class="j-rank" id="m-size"></p>
+  <p class="j-lead" id="m-fact"></p>
+  <p class="j2-gift" id="m-gift"></p>
+  <button type="button" class="primary" id="m-go">헤엄치러 가기</button>
  </section>
 
  <section class="j-panel j-small" id="ask" hidden aria-labelledby="ask-q">
