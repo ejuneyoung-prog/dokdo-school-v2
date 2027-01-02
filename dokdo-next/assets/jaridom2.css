@@ -1,13 +1,22 @@
-/* 자리돔 2 · 커지는 바다. 바탕 모양은 첫 편(jaridom.css)을 그대로 쓰고, 몸집 순서판만 더한다. */
-.jari2-page .j2-size small{display:inline!important;font-size:14px}
-.j2-board{position:absolute;top:calc(env(safe-area-inset-top,0px) + 104px);right:max(10px,env(safe-area-inset-right,0px));width:148px;background:#0b2230cc;color:#fff;border-radius:12px;padding:7px 9px;font-size:14px;line-height:1.35;pointer-events:none}
-.j2-board.shy{visibility:hidden}
-.j2-board>b{display:block;color:#d7ff8a;font-size:14px;margin-bottom:2px}
-.j2-board ol{list-style:none;margin:0;padding:0;display:grid;gap:1px}
-.j2-board li{display:grid;grid-template-columns:1.3em 1fr auto;gap:4px;align-items:baseline;white-space:nowrap}
-.j2-board li span{overflow:hidden;text-overflow:ellipsis}
-.j2-board li i{font-style:normal;font-variant-numeric:tabular-nums}
-.j2-board li.me{color:#232528;background:#d7ff8a;border-radius:6px;padding:0 4px;margin:0 -4px;font-weight:700}
-.jari2-page .j-boost.off{background:#9aa4a8;border-color:#dfe5e7}
-.jari2-page .j-boost.off span{font-size:14px}
-@media (max-height:460px){.j2-board{width:132px}}
+/* 자리돔 2 · 커지는 바다. 바탕 모양은 첫 편(jaridom.css)을 그대로 쓴다. */
+.jari2-page #sea{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.jari2-page .j-count small{display:inline!important;font-size:15px;font-weight:700}
+.jari2-page .j-count b{min-width:2.2ch}
+.j2-life{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 80px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none;font-size:19px;line-height:1}
+.j2-life[hidden],.j2-fx[hidden],.j2-seas[hidden]{display:none}
+.j2-life>span{background:#0b2230b8;color:#fff;border-radius:99px;padding:7px 11px;font-weight:700;white-space:nowrap}
+.j2-fx{display:flex;gap:6px}.j2-fx span{position:relative;overflow:hidden;background:#fffef8ee;border-radius:10px;padding:5px 8px 10px;font-size:20px}.j2-fx i{position:absolute;left:0;bottom:0;height:5px;background:#e0962a}
+/* 쌩 단추: 둘레가 힘. 먹거나 기다리면 차오른다 */
+.jari2-page .j2-boost{border:0;background:conic-gradient(#d7ff8a calc(var(--e,100)*1%),#0b223099 0);width:92px;height:92px;right:max(14px,env(safe-area-inset-right,0px));left:auto;isolation:isolate;touch-action:none}
+.jari2-page .j2-boost::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#e0962a;z-index:-1}
+.jari2-page .j2-boost.off::before{background:#8f9aa0}.jari2-page .j2-boost:active::before{background:#ffc25c}
+.jari2-page .j-stage:has(.joystick:not([hidden])) .j2-boost{right:auto;left:max(14px,env(safe-area-inset-left,0px))}
+.j2-rules{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}.j2-rules li{display:flex;align-items:center;gap:7px}.j2-rules i{width:16px;height:16px;border-radius:50%;border:2px solid #14262e;box-sizing:border-box}
+.j2-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.j2-modes button{display:grid;justify-items:center;gap:3px;min-height:76px;padding:7px 4px;border-radius:14px;border:2px solid #9dbdb4;background:#fff;color:#35505a;font:700 15px/1.2 var(--font);cursor:pointer}.j2-modes svg{width:64px;height:44px}.j2-modes button[aria-pressed=true]{border-color:#232528;background:#d7ff8a;color:#232528}
+.j2-how{margin:-4px 0 0;font-size:14px;color:#4c5f66;text-align:center}
+.j2-seas{display:flex;align-items:center;gap:7px}.j2-seas::before{content:"바다 고르기";font-size:14px;font-weight:700;margin-right:2px}.j2-seas button{flex:1;min-width:0;min-height:44px;border-radius:12px;border:2px solid #9dbdb4;background:#fff;color:#163e36;font:700 17px/1 var(--font);cursor:pointer}.j2-seas button:disabled{opacity:.35;cursor:default}
+@media (max-height:460px){.jari2-page .j2-boost{width:76px;height:76px}.j2-life{top:calc(env(safe-area-inset-top,0px) + 72px)}}
+@media (max-width:360px){.j2-seas::before{display:none}}
+.jari2-page .j-goal{align-content:center}.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 130px)}
+@media (max-height:460px){.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 74px)}}
+.j2-modes[hidden]{display:none}
