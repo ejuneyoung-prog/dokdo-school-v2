@@ -113,8 +113,9 @@ with sync_playwright() as pw:
     check('the question bank has arrived', until(pg, '!!DokdoJari.test.data', 15000))
     # 부딪힘 → 문제 → 정답이면 절반으로 이어 간다
     n0 = pg.evaluate(f'{G}.me.n')
-    # 큰 물고기에게 물린 직후에는 잠깐 부딪히지 않으므로, 큰 물고기를 치우고 부딪힐 때까지 그물을 놓는다
-    net = f"(()=>{{const g={G},m=g.me;if(g.state==='play'){{g.hunters.length=0;m.inv=0;g.junk.push({{x:m.x,y:m.y,k:'net',r:30,vx:0,vy:0,ph:0}})}}return !document.getElementById('ask').hidden}})()"
+    # 큰 물고기에게 물린 직후에는 잠깐 부딪히지 않으므로, 큰 물고기를 치우고 부딪힐 때까지 그물을 놓는다.
+    # 게임은 굴 둘레의 쓰레기를 밖으로 밀어내므로(2027-01-02 CI에서 그물이 밀려나 실패) 굴도 치운다
+    net = f"(()=>{{const g={G},m=g.me;if(g.state==='play'){{g.hunters.length=0;g.caves.length=0;m.inv=0;g.junk.push({{x:m.x,y:m.y,k:'net',r:30,vx:0,vy:0,ph:0}})}}return !document.getElementById('ask').hidden}})()"
     check('a crash asks a question', until(pg, net, 4000))
     shot(pg, '3-question')
     n0 = pg.evaluate(f'{G}.me.n')
