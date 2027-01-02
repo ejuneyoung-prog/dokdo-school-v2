@@ -35,7 +35,7 @@ const SPECIES=[
  {kind:8,name:'청새치',max:290,say:'이 놀이에서는 290cm까지',fact:'290cm쯤 되는 것이 흔한 아주 큰 물고기예요. 독도에 산다는 기록은 찾지 못했어요.',gift:'이 놀이에서 제일 빨라요',fast:1.22},
  {kind:9,name:'청상아리',max:300,say:'이 놀이에서는 300cm까지',fact:'상어예요. 동해에서 3m짜리가 잡힌 적이 있어요.',gift:'힘이 세고 기운이 하나 더 많아요',hp:4,edge:1.05},
  {kind:11,name:'밍크고래',max:700,say:'동해에서 7m짜리가 발견됐어요',fact:'고래는 물고기가 아니에요. 허파로 숨을 쉬러 물 위로 올라와요. 사람은 물속에서 숨을 쉴 수 없으니 따라 하지 않아요!',gift:'큰 입으로 먹이를 한꺼번에 빨아들여요',hp:4,gulp:70},
- {kind:12,name:'참고래',wake:'잠에서 깼어요! 나는 진짜 고래,',max:2300,say:'23m쯤 돼요',fact:'지구에서 두 번째로 큰 동물이에요. 2022년 동해에서 살아 있는 모습이 카메라에 담겼어요.',gift:'먹이를 더 멀리서 빨아들여요',hp:4,gulp:110}];
+ {kind:12,name:'참고래',wake:'잠에서 깼어요! 나는 아직 어린',max:2300,say:'23m쯤 돼요',fact:'지구에서 두 번째로 큰 동물이에요. 2022년 동해에서 살아 있는 모습이 카메라에 담겼어요.',gift:'먹이를 더 멀리서 빨아들여요',hp:4,gulp:110}];
 /* 바다 스물네 곳. [물고기, 이름, 처음 cm, 끝 cm, 넓이, 작은 쪽, 큰 쪽, 규칙, 위 색, 아래 색, 안내]
    규칙: kelp 바닷말 숨기 · flow 물살 · dash 방어 떼 · pals 친구 · net 큰 그물 · jelly 해파리 · whirl 소용돌이 · dark 깜깜한 바다 · storm 바뀌는 큰 물살 · boss 대장 · air 숨 쉬는 자리에 들러야 함(고래) */
 const SEAS=[
@@ -355,7 +355,7 @@ function boot(){
  }
  let meetNext=false;
  /* 새 물고기를 만나는 쪽지: 그림, 크기, 자료에 있는 이야기 한 줄, 재주 */
- function meet(){const S=STAGES[g.stage],P=SPECIES[S.who],was=SPECIES[STAGES[g.stage-1].who];paused=true;letGo();only('meet');$('m-was').textContent=P.wake||was.name+josa(was.name,'이','가')+' 다 자랐어요! '+(P.gulp?'꿈속에서 드디어':'이번에는');$('m-name').textContent=P.name;$('m-size').textContent=P.say||P.max+'cm까지 자란 기록이 있어요';$('m-fact').textContent=P.fact;$('m-gift').textContent='놀이 재주 · '+P.gift;
+ function meet(){const S=STAGES[g.stage],P=SPECIES[S.who],was=SPECIES[STAGES[g.stage-1].who];paused=true;letGo();only('meet');$('m-was').textContent=P.wake||(P.gulp?was.name+'로 다 자랐어요! 꿈속에서 드디어 고래로 변했어요':was.name+josa(was.name,'이','가')+' 다 자랐어요! 이번에는');$('m-name').textContent=P.name;$('m-size').textContent=P.say||P.max+'cm까지 자란 기록이 있어요';$('m-fact').textContent=P.fact;$('m-gift').textContent='놀이 재주 · '+P.gift;
   const k=$('m-pic'),x=k.getContext('2d');k.width=640;k.height=300;x.fillStyle=S.top;x.fillRect(0,0,640,300);drawOn(x,()=>fish(300,158,0,74,lookOf(g.stage)));$('m-go').focus();}
  /* 첫 장면: 잠든 새끼 고래와 꿈 방울 속의 0.5cm 물고기 */
  function dream(){only('dream');const k=$('d-pic'),x=k.getContext('2d');k.width=640;k.height=300;const w=x.createLinearGradient(0,0,0,300);w.addColorStop(0,'#2b4a86');w.addColorStop(1,'#0c1c40');x.fillStyle=w;x.fillRect(0,0,640,300);
