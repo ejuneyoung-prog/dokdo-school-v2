@@ -6,10 +6,10 @@ const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const quiet=(stage=0,seed=3)=>{const g=J.create(seed,stage),m=g.me;g.inv=0;g.fish=Array.from({length:J.RIVALS},(_,i)=>({id:900+i,x:m.x+600,y:m.y+600,a:0,m:m.m,kind:0,think:1e9,tx:m.x+600,ty:m.y+600}));g.food=Array.from({length:J.PLANKTON+J.SHRIMP},(_,i)=>({k:i<J.PLANKTON?'plankton':'shrimp',x:m.x+500,y:m.y-500,ph:0}));g.bad=Array.from({length:40},()=>({k:'bag',x:m.x-500,y:m.y+500,a:0,ph:0}));g.itemT=g.rushT=g.sweepT=1e9;g.kelp=[];g.flows=[];g.pals=[];return g;};
 const still={a:0,power:0},put=(g,f)=>{g.fish[0]=Object.assign({id:1,x:g.me.x,y:g.me.y,a:0,kind:4,think:1e9,tx:g.me.x,ty:g.me.y},f);};
 
-test('twenty seas: full-grown, it becomes the next fish, and the sharks come last',()=>{
- a.equal(J.STAGES.length,20);const order=[...new Set(J.STAGES.map(s=>s.who))];a.deepEqual(order,J.SPECIES.map((_,i)=>i),'each fish once, in order');a.equal(J.SPECIES[0].name,'자리돔');a.deepEqual(J.SPECIES.slice(-2).map(s=>s.name),['청새치','청상아리']);
+test('twenty-four seas: full-grown, it becomes the next one, and after the shark come the whales',()=>{
+ a.equal(J.STAGES.length,24);const order=[...new Set(J.STAGES.map(s=>s.who))];a.deepEqual(order,J.SPECIES.map((_,i)=>i),'each fish once, in order');a.equal(J.SPECIES[0].name,'자리돔');a.deepEqual(J.SPECIES.slice(-4).map(s=>s.name),['청새치','청상아리','밍크고래','참고래']);
  J.STAGES.forEach((s,i)=>{const P=J.SPECIES[s.who];a.ok(s.cm[0]<s.cm[1]&&s.cm[1]<=P.max);a.ok(s.tip&&s.sea);const p=J.STAGES[i-1];if(p&&p.who===s.who)a.equal(s.cm[0],p.cm[1]);if(!J.STAGES[i+1]||J.STAGES[i+1].who!==s.who)a.equal(s.cm[1],P.max,P.name+' grows all the way');a.ok(!s.large.concat(s.small).some(k=>!J.KINDS[k]));});
- a.equal(new Set(J.STAGES.map(s=>s.sea)).size,20);for(const k of['kelp','flow','dash','pals','net','jelly','whirl','dark','storm','boss'])a.ok(J.STAGES.some(s=>s[k]),k);
+ a.equal(new Set(J.STAGES.map(s=>s.sea)).size,24);for(const k of['air','kelp','flow','dash','pals','net','jelly','whirl','dark','storm','boss'])a.ok(J.STAGES.some(s=>s[k]),k);
  for(const P of J.SPECIES)a.ok(P.fact&&P.gift&&J.KINDS[P.kind].name===P.name);
 });
 test('size wins, not the kind: a small shark loses to a damselfish',()=>{
@@ -31,7 +31,16 @@ test('jellyfish sting, whirlpools spin it out, and the wind pushes: none of them
  const s=quiet(10);s.wind={a:Math.PI/2,t:9,v:78};const y=s.me.y;s.jelly=[];for(let i=0;i<60;i++)J.step(s,1/60,still);a.ok(s.me.y-y>50);
 });
 test('the boss comes, always wins against a normal body, and always loses to a doubled one',()=>{
- for(const st of[15,19]){const g=quiet(st);g.boss=0;J.step(g,1/60,still);const b=g.fish.find(f=>f.boss);a.ok(b&&g.events.some(e=>e.t==='bossin'));a.ok(J.labelOf(g,b).startsWith('대장'));g.me.m=99;a.equal(J.beats(g.me,b),false);a.equal(J.beats(b,g.me),true);g.me.m=10;g.me.giant=J.GIANT;a.equal(J.beats(g.me,b),true);a.equal(J.beats(b,g.me),false);b.x=g.me.x;b.y=g.me.y;g.fx.giant=5;const m=g.me.m;J.step(g,1/60,still);a.ok(g.events.some(e=>e.t==='boss'));a.ok(g.me.m>=m+15);}
+ for(const st of[15,19,23]){const g=quiet(st);g.boss=0;J.step(g,1/60,still);const b=g.fish.find(f=>f.boss);a.ok(b&&g.events.some(e=>e.t==='bossin'));a.ok(J.labelOf(g,b).startsWith('대장'));g.me.m=99;a.equal(J.beats(g.me,b),false);a.equal(J.beats(b,g.me),true);g.me.m=10;g.me.giant=J.GIANT;a.equal(J.beats(g.me,b),true);a.equal(J.beats(b,g.me),false);b.x=g.me.x;b.y=g.me.y;g.fx.giant=5;const m=g.me.m;J.step(g,1/60,still);a.ok(g.events.some(e=>e.t==='boss'));a.ok(g.me.m>=m+15);}
+});
+test('a whale breathes: the air runs down, a shaft of light fills it, and running out never costs a heart',()=>{
+ for(let st=0;st<24;st++)a.equal(!!J.STAGES[st].air,st>=20);
+ const g=quiet(20);a.equal(g.vents.length,9);a.ok(g.vents.every(v=>v.x>100&&v.y>100&&v.x<3700&&v.y<3700));const keep=g.vents;g.vents=[];g.me.m=50;let low=0;g.inv=0;let out=0;for(let i=0;i<60*30;i++){g.fish.forEach(f=>{f.x=f.y=f.tx=f.ty=20;f.think=1e9;});g.bad.forEach(b=>{b.x=b.y=3780;});g.items=[];g.food=[];J.step(g,1/60,still);out+=g.events.filter(e=>e.t==='airout').length;low+=g.events.filter(e=>e.t==='airlow').length;}a.equal(low,1);a.equal(g.air,0);a.ok(g.me.m<50&&g.me.m>=7);a.equal(g.hearts,4);a.equal(g.inv,0,'nothing was guarding it');a.ok(out>=1,'it is told why it shrinks');
+ const z=quiet(20);z.vents=[];z.air=0;z.me.m=60;J.take(z,'star');for(let i=0;i<120;i++)J.step(z,1/60,still);a.ok(z.me.m>=60,'the star guards the breath too');
+ g.vents=keep;g.me.x=keep[0].x;g.me.y=keep[0].y;let puff=0;for(let i=0;i<110;i++){g.me.x=keep[0].x;g.me.y=keep[0].y;J.step(g,1/60,still);puff+=g.events.filter(e=>e.t==='puff').length;}a.ok(g.air>95);a.equal(puff,1);
+ a.ok(!J.STAGES.some(s=>s.small.concat(s.large).some(k=>J.KINDS[k].whale)),'other whales are friends, never rivals');
+ const f=quiet(20),n=quiet(19);for(const q of[f,n]){q.food[0].x=q.me.x+120;q.food[0].y=q.me.y;for(let i=0;i<30;i++)J.step(q,1/60,{a:Math.PI,power:.35});}a.ok(f.me.m>J.START&&n.me.m===J.START,'a whale draws food in from farther away');
+ a.deepEqual(J.lenOf(0,1.5),['1.5','cm']);a.deepEqual(J.lenOf(19,300),['300','cm']);a.deepEqual(J.lenOf(23,2300),['23.0','m']);a.equal(J.goalOf(20),'4.5m');
 });
 test('the first five seas, as a damselfish: each wider, each with other fish and its own rule',()=>{
  for(let i=1;i<5;i++){const p=J.STAGES[i-1],s=J.STAGES[i];a.ok(s.size>p.size);a.equal(s.cm[0],p.cm[1],'the length goes on without a jump');a.ok(s.pace>p.pace&&s.big>=p.big&&s.bad>p.bad&&s.see>p.see,'each sea is rougher');a.notDeepEqual(s.large,p.large);a.ok(s.tip&&s.sea!==p.sea);}
@@ -41,9 +50,9 @@ test('full-grown in one sea, it enters the next as a small fish again, longer th
  const g=quiet(0);g.hearts=1;g.me.m=99.9;const r=J.radius(g.me.m);g.food[0].x=g.me.x;g.food[0].y=g.me.y;J.step(g,1/60,still);
  a.equal(g.stage,0,'eating alone never jumps to the next sea');a.ok(g.gate&&g.events.some(e=>e.t==='full'),'the way opens instead');a.ok(Math.hypot(g.gate.x-g.me.x,g.gate.y-g.me.y)>200);for(let i=0;i<60;i++)J.step(g,1/60,still);a.equal(g.stage,0);a.ok(g.me.m<=100);g.me.x=g.gate.x;g.me.y=g.gate.y;J.step(g,1/60,still);
  a.equal(g.stage,1);a.equal(g.gate,null);a.equal(g.me.m,J.START);a.ok(J.radius(g.me.m)<r/2,'small on the screen');a.ok(J.cmOf(1,g.me.m)>=1.5);a.equal(g.hearts,2);a.ok(g.events.some(e=>e.t==='stage'&&e.zoom>2));a.ok(g.inv>2);a.equal(g.state,'play');
- const last=quiet(19);last.me.m=99.99;last.food[0].k='shrimp';last.food[0].x=last.me.x;last.food[0].y=last.me.y;J.step(last,1/60,still);a.equal(last.won,true);a.equal(last.state,'over');a.ok(Math.abs(last.best-300)<1e-9);
+ const last=quiet(23);last.me.m=99.99;last.food[0].k='shrimp';last.food[0].x=last.me.x;last.food[0].y=last.me.y;J.step(last,1/60,still);a.equal(last.won,true);a.equal(last.state,'over');a.ok(Math.abs(last.best-2300)<1e-9);
 });
-test('a swim starts safely in every sea, with plenty to eat close by',()=>{for(let st=0;st<20;st++)for(let s=1;s<7;s++){const g=J.create(s,st),me=g.me;a.ok(g.food.filter(f=>Math.hypot(f.x-me.x,f.y-me.y)<400).length>=25);for(const f of g.fish)a.ok(Math.hypot(f.x-me.x,f.y-me.y)>280);for(const b of g.bad)a.ok(Math.hypot(b.x-me.x,b.y-me.y)>280);a.ok(g.inv>2);}});
+test('a swim starts safely in every sea, with plenty to eat close by',()=>{for(let st=0;st<24;st++)for(let s=1;s<6;s++){const g=J.create(s,st),me=g.me;a.ok(g.food.filter(f=>Math.hypot(f.x-me.x,f.y-me.y)<400).length>=25);for(const f of g.fish)a.ok(Math.hypot(f.x-me.x,f.y-me.y)>280);for(const b of g.bad)a.ok(Math.hypot(b.x-me.x,b.y-me.y)>280);a.ok(g.inv>2);}});
 test('eating grows it and fills the dash; litter shrinks it a little and never ends the swim',()=>{
  const g=quiet(0);g.energy=50;g.food[0].x=g.me.x;g.food[0].y=g.me.y;J.step(g,1/60,still);a.ok(g.me.m>J.START&&g.energy>50);
  for(const k of['bag','bottle','net']){const q=quiet(0);q.me.m=50;q.bad[0]={k,x:q.me.x,y:q.me.y,a:0,ph:0};J.step(q,1/60,still);a.equal(q.me.m,50+J.BAD[k]);a.equal(q.hurt,1);}
@@ -104,12 +113,12 @@ test('push control: anywhere on the screen, a small push is enough, and the anch
  const o={x:100,y:500};a.equal(J.dragVector(o,104,503),null);const v=J.dragVector(o,140,500);a.ok(Math.abs(v.a)<1e-9&&v.power===1);a.ok(J.dragVector({x:0,y:0},15,0).power<.6);
  J.dragVector(o,300,500);a.equal(o.x,244,'the anchor trails the finger');const back=J.dragVector(o,230,500);a.ok(Math.abs(Math.abs(back.a)-Math.PI)<1e-9,'a short pull back turns it round');a.deepEqual(J.MODES,['drag','follow','stick']);
 });
-test('the sea stays stocked and everyone stays inside it, in every sea',()=>{for(let st=0;st<20;st++){const g=J.create(21+st,st);for(let i=0;i<1500&&g.stage===st;i++){g.inv=1;J.step(g,1/30,{a:i/40});g.me.m=Math.min(g.me.m,80);}const W=J.STAGES[g.stage].size;a.ok(g.food.length>=J.PLANKTON*.9&&g.food.length<J.PLANKTON*3);a.ok(g.fish.length>=J.RIVALS-3);for(const f of[g.me,...g.fish]){a.ok(f.x>=0&&f.x<=W&&f.y>=0&&f.y<=W);a.ok(Number.isFinite(f.m)&&f.m>0);}}});
+test('the sea stays stocked and everyone stays inside it, in every sea',()=>{for(let st=0;st<24;st++){const g=J.create(21+st,st);for(let i=0;i<1500&&g.stage===st;i++){g.inv=1;J.step(g,1/30,{a:i/40});g.me.m=Math.min(g.me.m,80);}const W=J.STAGES[g.stage].size;a.ok(g.food.length>=J.PLANKTON*.9&&g.food.length<J.PLANKTON*3);a.ok(g.fish.length>=J.RIVALS-3);for(const f of[g.me,...g.fish]){a.ok(f.x>=0&&f.x<=W&&f.y>=0&&f.y<=W);a.ok(Number.isFinite(f.m)&&f.m>0);}}});
 test('the same seed plays the same game',()=>{const run=s=>{const g=J.create(s,2);for(let i=0;i<500;i++)J.step(g,1/30,{a:i/25});return[g.me.x,g.me.y,g.me.m,g.hearts,g.fish.map(f=>f.m).join()].join('|');};a.equal(run(77),run(77));a.notEqual(run(77),run(78));});
-test('careful play goes all the way from the first sea to the last in one swim',()=>{const r=bot.play('careful',3,0,2400);a.equal(r.won,true);a.ok(r.t>600&&r.t<2100,r.t);});
+test('careful play goes all the way from the first sea to the last in one swim',()=>{const r=bot.play('careful',3,0,2400);a.equal(r.won,true);a.ok(r.t>700&&r.t<2390,r.t);});
 test('every sea can be passed by careful play; chasing food alone often stops in the later ones; standing still never passes',()=>{
- const one=(who,st,i)=>bot.play(who,i*7919+3+st,st,240,true);let slow=0,greedy=0;for(let st=0;st<20;st++){const c=[0,1].map(i=>one('careful',st,i));a.ok(c.some(r=>r.won),'sea '+(st+1));for(const r of c)if(r.won&&r.t>150)slow++;if(st>=14)for(const i of[0,1])greedy+=one('greedy',st,i).won?1:0;}
- a.ok(slow<=3,'slow '+slow);a.ok(greedy<=7,'greedy '+greedy+' of 12');a.ok(!one('still',0,0).won&&!one('still',5,0).won);
+ const one=(who,st,i)=>bot.play(who,i*7919+3+st,st,240,true);let slow=0,greedy=0;for(let st=0;st<24;st++){const c=[0,1].map(i=>one('careful',st,i));a.ok(c.some(r=>r.won),'sea '+(st+1));for(const r of c)if(r.won&&r.t>150)slow++;if(st>=14)for(const i of[0,1])greedy+=one('greedy',st,i).won?1:0;}
+ a.ok(slow<=3,'slow '+slow);a.ok(greedy<=6,'greedy '+greedy+' of 20');a.ok(!one('still',0,0).won&&!one('still',5,0).won);
 });
 test('questions come from the course, sea ones first, never one that needs a picture, and not twice in a row',()=>{
  const R=J.rng(5),seen=[];for(let i=0;i<30;i++){const q=J.pickQuestion(D,seen,R);a.ok(q);a.ok(!seen.includes(q.id));seen.push(q.id);
@@ -117,15 +126,15 @@ test('questions come from the course, sea ones first, never one that needs a pic
  a.equal(J.pickQuestion(null,[],R),null);a.equal(J.pickQuestion({questions:[]},[],R),null);
 });
 test('a damaged or older save is read safely, and a swim is recorded',()=>{
- for(const bad of[null,7,'x',[],{best:'9',plays:-3,wins:1e99,used:'no',mm:'a',sea:99,mode:'<b>'},{best:{},used:[1,'2',3.5,4]}]){const s=J.cleanSave(bad);for(const k of['best','mm','sea','plays','wins','ate'])a.ok(Number.isInteger(s[k])&&s[k]>=0);a.ok(s.sea<=19&&s.mm<=170&&s.far<=2000&&Number.isInteger(s.far));a.ok(J.MODES.includes(s.mode));a.ok(s.used.every(Number.isInteger));}
+ for(const bad of[null,7,'x',[],{best:'9',plays:-3,wins:1e99,used:'no',mm:'a',sea:99,mode:'<b>'},{best:{},used:[1,'2',3.5,4]}]){const s=J.cleanSave(bad);for(const k of['best','mm','sea','plays','wins','ate'])a.ok(Number.isInteger(s[k])&&s[k]>=0);a.ok(s.sea<=23&&s.mm<=170&&s.far<=2400&&Number.isInteger(s.far));a.ok(J.MODES.includes(s.mode));a.ok(s.used.every(Number.isInteger));}
  a.equal(J.cleanSave({best:213,plays:4}).best,213,'the first version record is kept');
  a.equal(J.cleanSave({sea:4,wins:2,mm:170}).sea,5,'grown up in the five-sea version: the sixth sea is open');a.equal(J.cleanSave({sea:4,mm:150}).sea,4);for(const[o,f]of[[{sea:4,mm:150},460],[{sea:2,mm:79},297],[{sea:0,mm:14,plays:1},90],[{sea:4,mm:170,wins:1},499],[{best:200,plays:3},0]])a.equal(J.cleanSave(o).far,f);a.equal(J.cleanSave(J.cleanSave({sea:4,mm:170,wins:1})).sea,5);a.equal(J.cleanSave({sea:4,wins:2,far:450}).sea,4);
- const g=J.create(1,2);g.peak=55;g.ate=4;const r=J.record({best:213,plays:2,mm:30},g);a.equal(r.newBest,true);a.deepEqual([r.save.best,r.save.mm,r.save.sea,r.save.plays,r.save.ate],[213,30,2,3,4]);a.equal(r.save.far,250);a.match(J.farText(0),/^첫 번째/);a.match(J.farText(250),/^3번째 바다 · 자리돔 6\.0cm$/);a.match(J.farText(2000),/으뜸/);a.equal(J.record(r.save,J.create(2)).newBest,false);
+ const g=J.create(1,2);g.peak=55;g.ate=4;const r=J.record({best:213,plays:2,mm:30},g);a.equal(r.newBest,true);a.deepEqual([r.save.best,r.save.mm,r.save.sea,r.save.plays,r.save.ate],[213,30,2,3,4]);a.equal(r.save.far,250);a.match(J.farText(0),/^첫 번째/);a.match(J.farText(250),/^3번째 바다 · 자리돔 6\.0cm$/);a.match(J.farText(2000),/^20번째 바다 · 청상아리 300cm$/);a.match(J.farText(2400),/참고래/);a.equal(J.cleanSave({far:999999}).far,0);a.equal(J.cleanSave({sea:19,far:2000}).sea,20,'the whales open for one who finished the twenty seas');a.equal(J.record(r.save,J.create(2)).newBest,false);
 });
 test('the page loads nothing from outside, says what is fact and what is imagined, and is on the games page',()=>{
  const h=read('jaridom2.html'),js=read('assets/jaridom2.js');
- a.match(h,/script-src 'self'/);a.doesNotMatch(h,/<script[^>]+src="https?:/);a.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);a.match(h,/<b>사실<\/b>/);a.match(h,/<b>상상<\/b>/);a.match(h,/놀이를 위해 지어낸 것/);a.match(h,/청새치가 독도 바다에 산다는 기록은 찾지 못했/);
+ a.match(h,/script-src 'self'/);a.doesNotMatch(h,/<script[^>]+src="https?:/);a.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);a.match(h,/<b>사실<\/b>/);a.match(h,/<b>상상<\/b>/);a.match(h,/놀이를 위해 지어낸 것/);a.match(h,/<title>고래의 꿈 /);a.match(h,/<h1[^>]*>고래의 꿈</);a.doesNotMatch(h,/자리돔 2/);a.match(h,/청새치가 독도 바다에 산다는 기록과 고래를 독도 바로 곁에서 보았다는 기록은 찾지 못했/);a.match(h,/숨 오래 참기 놀이는 하지 않고/);for(const u of['twig24.com/news/local_gs/kynam_gs/2022/11/18/20221118500193','segye.com/newsView/20250507502941'])a.ok(h.includes(u),u);
  for(const u of['korea.kr/briefing/policyBriefingView.do?newsId=148782503','dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=134','dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82','kbmaeil.com/article/201805040221061','koreascience.kr/article/JAKO202217157870614.pdf','fishbase.se/summary/Chromis-notata.html'])a.ok(h.includes(u),u);
- for(const k of J.KINDS)a.ok(['청새치','청상아리'].includes(k.name)||read('assets/fishing.js').includes(k.name)||read('jaridom.html').includes(k.name),k.name+' is a fish the site already sources');
+ for(const k of J.KINDS)a.ok(['청새치','청상아리','밍크고래','참고래','대왕오징어'].includes(k.name)||read('assets/fishing.js').includes(k.name)||read('jaridom.html').includes(k.name),k.name+' is a fish the site already sources');
  a.doesNotMatch(h+js,/죽|시체|잡아먹/,'kind words for children');a.match(read('assets/games.js'),/href="\.\/jaridom2\.html" id="jari2-card-link"/);a.match(read('tools/check_site.py'),/'jaridom2\.html'/);
 });

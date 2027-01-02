@@ -14,7 +14,7 @@ function aim(g,who){
   if(g.sweep&&(g.sweep.x-me.x)*g.sweep.dir<60&&Math.abs(g.sweep.x-me.x)<420&&Math.abs(me.y-g.sweep.y)>g.sweep.hole-r-20)fy+=(g.sweep.y>me.y?1:-1)*5;
   for(const[x,y]of[[me.x,0],[me.x,W],[0,me.y],[W,me.y]]){const d=Math.hypot(x-me.x,y-me.y);if(d<90){fx+=(me.x-x)/60;fy+=(me.y-y)/60;}}
  }
- let best=null,bd=1e9;if(g.gate){best=g.gate;bd=0;}for(const o of g.food){const d=Math.hypot(o.x-me.x,o.y-me.y)/(o.k==='shrimp'?3:o.k==='bit'?1.8:1);if(d<bd){bd=d;best=o;}}
+ let best=null,bd=1e9;if(g.gate){best=g.gate;bd=0;}if(eye&&g.vents.length&&g.air<(who==='careful'?45:30)){g.botAir=true;}if(g.air>90)g.botAir=false;if(g.botAir){let q=null,z=1e9;for(const v of g.vents){const d=Math.hypot(v.x-me.x,v.y-me.y);if(d<z){z=d;q=v;}}best=q;bd=0;}for(const o of g.food){const d=Math.hypot(o.x-me.x,o.y-me.y)/(o.k==='shrimp'?3:o.k==='bit'?1.8:1);if(d<bd){bd=d;best=o;}}
  if(eye){for(const o of g.items){const d=Math.hypot(o.x-me.x,o.y-me.y)/5;if(d<bd){bd=d;best=o;}}for(const p of g.pals)if(!p.on){const d=Math.hypot(p.x-me.x,p.y-me.y)/3;if(d<bd){bd=d;best=p;}}
   for(const f of g.fish)if(E.beats(me,f)){const d=Math.hypot(f.x-me.x,f.y-me.y)/2;if(d<bd&&d<130){bd=d;best=f;}}}
  if(best){const d=Math.hypot(best.x-me.x,best.y-me.y)||1;fx+=(best.x-me.x)/d;fy+=(best.y-me.y)/d;}
