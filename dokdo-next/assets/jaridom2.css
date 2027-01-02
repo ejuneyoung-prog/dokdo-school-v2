@@ -29,3 +29,4 @@
 .j2-pick summary::after{content:'▾';margin-left:8px}.j2-pick[open] summary::after{content:'▴'}
 @media (max-height:640px){.j2-meet{gap:8px;padding:14px 16px}.j2-meet canvas{width:auto;height:min(112px,24vh);margin:0 auto}.j2-meet h2{font-size:24px;margin:0}}
 #r-pic{width:100%;height:auto;aspect-ratio:640/300;border-radius:16px}#r-pic[hidden],#r-story[hidden]{display:none}.j2-fx .low{background:#b8442c}
+.j2-chips{display:flex;flex-wrap:wrap;gap:8px}.j2-chips [hidden]{display:none}

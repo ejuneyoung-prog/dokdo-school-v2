@@ -79,6 +79,9 @@ with sync_playwright() as pw:
     check('three ways to steer are offered, pushing first', pg.evaluate("document.querySelectorAll('#title [data-mode]').length===3&&document.querySelector('#title [data-mode=drag]').getAttribute('aria-pressed')==='true'&&document.getElementById('t-pick').hidden&&document.getElementById('resume-sea').hidden"))
     shot(pg, '1-title')
     tap(pg, '#start')
+    check('the first time, a sleeping whale opens the story', until(pg, "!document.getElementById('dream').hidden&&document.getElementById('d-pic').width===640") and pg.evaluate("document.getElementById('dream').textContent.includes('새끼 고래가 잠이 들었어요')&&document.getElementById('d-go').getBoundingClientRect().bottom<=innerHeight"))
+    shot(pg, '1b-dream')
+    tap(pg, '#d-go')
     check('it starts as a tiny young fish', until(pg, f"{T}.game()&&{G}.state==='play'") and pg.evaluate("document.getElementById('h-count').textContent").startswith('0.') and pg.evaluate("document.getElementById('h-goal').textContent==='자리돔 · 목표 1.5cm'"))
     check('hearts and the dash button show; the stick stays away', pg.evaluate("document.getElementById('hearts').textContent.includes('❤️❤️❤️')&&!document.getElementById('boost').hidden&&getComputedStyle(document.querySelector('.joystick')).display==='none'"))
     # 조용한 바다: 물고기는 멀리, 쓰레기와 사건은 오지 않게
@@ -184,6 +187,12 @@ with sync_playwright() as pw:
     shot(pg, '6b-meet')
     tap(pg, '#m-go')
     check('then it swims as the new fish, small again', until(pg, f"{G}.stage===5&&{G}.t>{t1}&&document.getElementById('h-goal').textContent.startsWith('망상어')&&document.getElementById('h-sea').textContent.startsWith('6/24')", 3000))
+    # 밍크고래까지는 꿈, 참고래가 될 때 잠에서 깬다
+    for st, want in ((19, '꿈속에서 드디어'), (21, '잠에서 깼어요')):
+        pg.evaluate(f"{T}.start(5,{st})")
+        pg.evaluate(f"(()=>{{const g={G};g.inv=9;g.me.m=100;g.gate={{x:g.me.x,y:g.me.y}}}})()")
+        check(f'sea {st + 2}: {want}', until(pg, f"!document.getElementById('meet').hidden&&document.getElementById('m-was').textContent.includes('{want}')", 4000))
+    shot(pg, '6b-wake')
     # 스무 바다가 모두 그려진다
     for s in range(24):
         pg.evaluate(f"{T}.start({s + 3},{s})")
@@ -216,6 +225,7 @@ with sync_playwright() as pw:
     tap(pg, '#quit')
     check('the whale picture is only for the dream', until(pg, "!document.getElementById('result').hidden", 3000) and pg.evaluate("document.getElementById('r-pic').hidden&&document.getElementById('r-story').hidden"))
     tap(pg, '#home')
+    check('the first scene can be seen again, and is not forced twice', pg.evaluate("!document.getElementById('again-dream').hidden&&DokdoJari2.test.save.dream===true"))
     check('the first screen shows my record and the seas I reached', '참고래' in pg.evaluate("document.getElementById('t-best').textContent") and pg.evaluate("document.querySelectorAll('#t-seas button:not(:disabled)').length===24&&!document.getElementById('resume-sea').hidden"))
     shot(pg, '7-home')
     pg.goto(base + '/games.html')
@@ -233,6 +243,7 @@ with sync_playwright() as pw:
     w.on('pageerror', lambda e: errs.append(str(e)))
     w.goto(base + '/jaridom2.html')
     tap(w, '#start')
+    tap(w, '#d-go')
     w.mouse.move(900, 360)
     check('the mouse leads without pressing', until(w, f"Math.abs({T}.steer().a)<.1", 2000))
     w.mouse.down()
@@ -255,6 +266,11 @@ with sync_playwright() as pw:
         check(f'{name}: the start button can be reached and nothing spills sideways', r[0] >= 0 and r[1] <= r[2] and r[3], str(r))
         tap(w, '#title [data-mode=stick]')
         tap(w, '#start')
+        until(w, "!document.getElementById('dream').hidden")
+        r = w.evaluate("(()=>{const b=document.getElementById('d-go');const z=b.getBoundingClientRect();return [z.bottom,innerHeight]})()")
+        check(f'{name}: the first scene shows its button', r[0] <= r[1], str(r))
+        shot(w, '9-dream-' + name)
+        tap(w, '#d-go')
         until(w, f"{T}.game()&&{G}.state==='play'")
         w.evaluate(f"{T}.start(5,19)")
         w.evaluate(f"(()=>{{const g={G};g.inv=9;g.me.m=100;g.gate={{x:g.me.x,y:g.me.y}}}})()")

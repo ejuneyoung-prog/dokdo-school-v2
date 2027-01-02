@@ -1,5 +1,6 @@
 /* 고래의 꿈 (처음 이름은 「자리돔 2 · 커지는 바다」. 파일 이름과 저장 키는 기록이 이어지게 그대로 둔다)
    2027-01-05 교수님: "고래의 꿈으로 하고 고래까지 커지게 하자". 상어 다음에 밍크고래와 참고래의 바다 네 곳.
+   새끼 고래가 잠들어 0.5cm 물고기가 되는 꿈을 꾸고(첫 장면), 참고래가 될 때 잠에서 깬다(교수님 승인).
    (2027-01-01 교수님: "먹으면 커지고, 어떤 걸 먹으면 작아지고, 상대가 쓰러지면 그걸 먹고 내가 커지고").
    2027-01-02 다시 짬: "아이템이 다양해야", "부스터도", "조작이 너무 힘들어", "어장이 몸이 커지는 만큼 조금씩 커져야", "플랑크톤을 먹는 새끼부터 자라나는 모습", "너무 쉽게 멈춘다".
    다 자라면 바다가 넓어지고 나는 다시 작아 보인다. 그 바다에는 다른 물고기와 다른 규칙이 있다.
@@ -34,7 +35,7 @@ const SPECIES=[
  {kind:8,name:'청새치',max:290,say:'이 놀이에서는 290cm까지',fact:'290cm쯤 되는 것이 흔한 아주 큰 물고기예요. 독도에 산다는 기록은 찾지 못했어요.',gift:'이 놀이에서 제일 빨라요',fast:1.22},
  {kind:9,name:'청상아리',max:300,say:'이 놀이에서는 300cm까지',fact:'상어예요. 동해에서 3m짜리가 잡힌 적이 있어요.',gift:'힘이 세고 기운이 하나 더 많아요',hp:4,edge:1.05},
  {kind:11,name:'밍크고래',max:700,say:'동해에서 7m짜리가 발견됐어요',fact:'고래는 물고기가 아니에요. 허파로 숨을 쉬러 물 위로 올라와요. 사람은 물속에서 숨을 쉴 수 없으니 따라 하지 않아요!',gift:'큰 입으로 먹이를 한꺼번에 빨아들여요',hp:4,gulp:70},
- {kind:12,name:'참고래',max:2300,say:'23m쯤 돼요',fact:'지구에서 두 번째로 큰 동물이에요. 2022년 동해에서 살아 있는 모습이 카메라에 담겼어요.',gift:'먹이를 더 멀리서 빨아들여요',hp:4,gulp:110}];
+ {kind:12,name:'참고래',wake:'잠에서 깼어요! 나는 진짜 고래,',max:2300,say:'23m쯤 돼요',fact:'지구에서 두 번째로 큰 동물이에요. 2022년 동해에서 살아 있는 모습이 카메라에 담겼어요.',gift:'먹이를 더 멀리서 빨아들여요',hp:4,gulp:110}];
 /* 바다 스물네 곳. [물고기, 이름, 처음 cm, 끝 cm, 넓이, 작은 쪽, 큰 쪽, 규칙, 위 색, 아래 색, 안내]
    규칙: kelp 바닷말 숨기 · flow 물살 · dash 방어 떼 · pals 친구 · net 큰 그물 · jelly 해파리 · whirl 소용돌이 · dark 깜깜한 바다 · storm 바뀌는 큰 물살 · boss 대장 · air 숨 쉬는 자리에 들러야 함(고래) */
 const SEAS=[
@@ -243,7 +244,7 @@ function pickQuestion(data,used,R){
 const MODES=['drag','follow','stick'];
 /** 저장. best는 1/1 판의 몸집 점수, mm는 1/2~3 판의 몸길이라 그대로 남겨 두고, 이제는 가장 멀리 간 곳을 far(바다 번호×100 + 그 바다에서 자란 정도)에 적는다. */
 const progress=g=>g.won?STAGES.length*100:g.stage*100+Math.min(99,Math.floor(clamp((g.peak-START)/(FULL-START),0,1)*100));
-function cleanSave(o){const n=(v,m)=>typeof v==='number'&&isFinite(v)&&v>=1?Math.min(Math.floor(v),m):0;o=o&&typeof o==='object'&&!Array.isArray(o)?o:{};/* 다섯 바다뿐이던 판에서 다 자란 기록이면 여섯째 바다를 열어 준다 */const wins=n(o.wins,99999),old=o.far===undefined,sea=old&&wins&&o.sea===4?5:n(o.sea,STAGES.length-1);/* 몸길이만 적던 기록은 그 길이만큼 온 것으로 옮긴다 */let far=o.far>STAGES.length*100?0:n(o.far,STAGES.length*100);if(old){const mm=n(o.mm,170);far=Math.min(n(o.sea,STAGES.length-1),4)*100;for(let i=0;i<5;i++){const[a,b]=STAGES[i].cm;if(mm>a*10)far=Math.max(far,i*100+Math.min(99,Math.floor((mm/10-a)/(b-a)*100+1e-6)));}}return{best:n(o.best,9999),mm:n(o.mm,170),/* 스무 바다뿐이던 판에서 상어까지 다 자랐으면 고래 바다를 열어 준다 */sea:Math.max(sea,Math.min(STAGES.length-1,Math.floor(far/100))),far,plays:n(o.plays,99999),wins,ate:n(o.ate,999999),mode:MODES.includes(o.mode)?o.mode:'drag',sound:o.sound!==false,used:Array.isArray(o.used)?o.used.filter(Number.isInteger).slice(-60):[]};}
+function cleanSave(o){const n=(v,m)=>typeof v==='number'&&isFinite(v)&&v>=1?Math.min(Math.floor(v),m):0;o=o&&typeof o==='object'&&!Array.isArray(o)?o:{};/* 다섯 바다뿐이던 판에서 다 자란 기록이면 여섯째 바다를 열어 준다 */const wins=n(o.wins,99999),old=o.far===undefined,sea=old&&wins&&o.sea===4?5:n(o.sea,STAGES.length-1);/* 몸길이만 적던 기록은 그 길이만큼 온 것으로 옮긴다 */let far=o.far>STAGES.length*100?0:n(o.far,STAGES.length*100);if(old){const mm=n(o.mm,170);far=Math.min(n(o.sea,STAGES.length-1),4)*100;for(let i=0;i<5;i++){const[a,b]=STAGES[i].cm;if(mm>a*10)far=Math.max(far,i*100+Math.min(99,Math.floor((mm/10-a)/(b-a)*100+1e-6)));}}return{best:n(o.best,9999),mm:n(o.mm,170),/* 스무 바다뿐이던 판에서 상어까지 다 자랐으면 고래 바다를 열어 준다 */sea:Math.max(sea,Math.min(STAGES.length-1,Math.floor(far/100))),far,plays:n(o.plays,99999),wins,ate:n(o.ate,999999),mode:MODES.includes(o.mode)?o.mode:'drag',sound:o.sound!==false,dream:o.dream===true,used:Array.isArray(o.used)?o.used.filter(Number.isInteger).slice(-60):[]};}
 function record(save,g){const s=cleanSave(save),far=progress(g),out={newBest:far>s.far};s.far=Math.max(s.far,far);s.sea=Math.max(s.sea,g.stage);s.plays++;s.ate+=g.ate;if(g.won)s.wins++;out.save=s;return out;}
 /** 기록을 사람이 읽는 말로: "7번째 바다 · 망상어 18.5cm" */
 const farText=far=>{if(far>=STAGES.length*100)return'꿈을 이룬 참고래 · 23m';const i=clamp(Math.floor(far/100),0,STAGES.length-1),S=STAGES[i],p=STAGES[i-1];if(p&&far%100===0&&p.who!==S.who)return i+'번째 바다 · '+p.name+' '+lenOf(i-1,p.cm[1]).join('');/* 새 물고기로 바뀌기만 했으면 다 자란 앞 물고기로 적는다 */return(i?i+1+'번째':'첫 번째')+' 바다 · '+S.name+' '+lenOf(i,S.cm[0]+(S.cm[1]-S.cm[0])*(far%100)/100).join('');};
@@ -257,7 +258,7 @@ function boot(){
  let save=read(),g=null,vw=0,vh=0,dpr=1,raf=0,last=0,paused=false,keys={},data=null,q=null,ac=null,shake=0,pops=[],cam={x:0,y:0,k:1},zoomT=0,rings=[];
  let hand=null,mouse=null,second=new Set(),lastUp=0,twice=false,press=false;/* hand 방향 잡는 손가락, second 함께 누른 손가락, press 쌩 단추·마우스 */
  const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}},touchy=()=>!!(window.DokdoJoystick&&window.DokdoJoystick.touchy());
- const stick=window.DokdoJoystick?window.DokdoJoystick.create($('main')):null,PANELS=['title','pause-panel','ask','result','meet'];
+ const stick=window.DokdoJoystick?window.DokdoJoystick.create($('main')):null,PANELS=['title','dream','pause-panel','ask','result','meet'];
  const letGo=()=>{hand=null;second.clear();twice=press=false;keys={};};
  function only(id){for(const p of PANELS)$(p).hidden=p!==id;const play=!id;if(!play)$('banner').hidden=true;document.body.classList.toggle('playing',play);for(const x of['hud','boost','life'])$(x).hidden=!play;if(stick)stick.el.hidden=!play||!touchy()||save.mode!=='stick';$('fx').hidden=!play;}
  function bank(){if(data||bank.on)return;bank.on=true;const s=document.createElement('script');s.src='./assets/course-data.js';s.onload=()=>{data=window.DokdoCourseData||null;};s.onerror=()=>{bank.on=false;s.remove();};document.head.appendChild(s);}
@@ -285,6 +286,7 @@ function boot(){
   c.fillStyle=K.body;c.globalAlpha*=.75;c.beginPath();c.ellipse(-L*.02,T*.12,L*.24,T*.2,.5+(calm?0:Math.sin(performance.now()/140)*.25),0,TAU);c.fill();c.globalAlpha/=.75;if(K.band){c.fillStyle='#fff';c.beginPath();c.ellipse(L*.04,T*.2,L*.07,T*.17,.5,0,TAU);c.fill();}
   if(K.shark){c.strokeStyle='rgba(20,34,48,.55)';c.lineWidth=Math.max(1.5,r*.07);for(const k of[.22,.31,.4]){c.beginPath();c.moveTo(L*k,-T*.3);c.lineTo(L*(k-.04),T*.22);c.stroke();}}
   if(K.dot){c.fillStyle='#fff';c.beginPath();c.arc(-L*.52,-T*.5,Math.max(1.4,r*.13),0,TAU);c.fill();}
+  if(K.sleep){c.strokeStyle='#0b1c26';c.lineWidth=Math.max(2,r*.07);c.lineCap='round';c.beginPath();c.arc(L*.62,-T*.24,r*.17,.25,Math.PI-.25);c.stroke();c.restore();return;}
   c.fillStyle='#fff';c.beginPath();c.arc(L*.6,-T*.18,Math.max(2.2,r*.2),0,TAU);c.fill();c.fillStyle='#0b1c26';c.beginPath();c.arc(L*.65,-T*.18,Math.max(1.2,r*.11),0,TAU);c.fill();c.restore();}
  const ME=[{body:'#f0cf7a',belly:'#fff6d8',long:1.1,tall:.72},{body:'#dfb24c',belly:'#fff0c4',long:1.05,tall:.85},{body:'#c79a2e',belly:'#ffeeb8',dot:true,tall:.95},{body:'#9a7327',belly:'#f3dca0',dot:true},{body:'#6f5524',belly:'#e8cf8f',dot:true,tall:1.05}];/* 자라면서 색이 짙어지고 등에 흰 점이 생긴다(놀이 그림) */
  const look0=()=>!!lookOf(g.stage).whale;
@@ -353,8 +355,16 @@ function boot(){
  }
  let meetNext=false;
  /* 새 물고기를 만나는 쪽지: 그림, 크기, 자료에 있는 이야기 한 줄, 재주 */
- function meet(){const S=STAGES[g.stage],P=SPECIES[S.who],was=SPECIES[STAGES[g.stage-1].who];paused=true;letGo();only('meet');$('m-was').textContent=was.name+josa(was.name,'이','가')+' 다 자랐어요! 이번에는';$('m-name').textContent=P.name;$('m-size').textContent=P.say||P.max+'cm까지 자란 기록이 있어요';$('m-fact').textContent=P.fact;$('m-gift').textContent='놀이 재주 · '+P.gift;
+ function meet(){const S=STAGES[g.stage],P=SPECIES[S.who],was=SPECIES[STAGES[g.stage-1].who];paused=true;letGo();only('meet');$('m-was').textContent=P.wake||was.name+josa(was.name,'이','가')+' 다 자랐어요! '+(P.gulp?'꿈속에서 드디어':'이번에는');$('m-name').textContent=P.name;$('m-size').textContent=P.say||P.max+'cm까지 자란 기록이 있어요';$('m-fact').textContent=P.fact;$('m-gift').textContent='놀이 재주 · '+P.gift;
   const k=$('m-pic'),x=k.getContext('2d');k.width=640;k.height=300;x.fillStyle=S.top;x.fillRect(0,0,640,300);drawOn(x,()=>fish(300,158,0,74,lookOf(g.stage)));$('m-go').focus();}
+ /* 첫 장면: 잠든 새끼 고래와 꿈 방울 속의 0.5cm 물고기 */
+ function dream(){only('dream');const k=$('d-pic'),x=k.getContext('2d');k.width=640;k.height=300;const w=x.createLinearGradient(0,0,0,300);w.addColorStop(0,'#2b4a86');w.addColorStop(1,'#0c1c40');x.fillStyle=w;x.fillRect(0,0,640,300);
+  x.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<22;i++){x.beginPath();x.arc((i*97)%640,(i*53)%300,1.5+i%3,0,TAU);x.fill();}
+  drawOn(x,()=>fish(215,205,.06,50,{...KINDS[12],sleep:true}));
+  x.fillStyle='rgba(235,246,255,.93)';for(const[a,b,z]of[[345,160,9],[382,132,15],[500,92,74]]){x.beginPath();x.arc(a,b,z,0,TAU);x.fill();}
+  drawOn(x,()=>{fish(500,92,0,17,ME[0]);});x.fillStyle='#9ccf3a';for(const[a,b]of[[546,76],[541,112],[458,62],[462,124]]){x.beginPath();x.arc(a,b,5,0,TAU);x.fill();}
+  x.fillStyle='#dbe8ff';x.textAlign='center';for(const[s,a,b]of[[24,300,120],[32,272,88],[42,236,58]]){x.font='700 '+s+'px Gmarket,sans-serif';x.fillText('z',a,b);}
+  $('d-go').focus({preventScroll:true});$('dream').scrollTop=0;}
  const drawOn=(x,f)=>{const o=c;c=x;try{f();}finally{c=o;}};
  let bannerT=0;function banner(big,small,ms){$('banner-big').textContent=big;$('banner-small').textContent=small;const b=$('banner');b.hidden=false;clearTimeout(bannerT);bannerT=setTimeout(()=>{b.hidden=true;},ms||2400);$('live').textContent=big+'. '+small;}
  function pop(s,col){const up=pops.filter(p=>p.t>.75).length;pops.push({text:s,col,x:g.me.x,y:g.me.y-bodyOf(g.me)-14-up*26/cam.k,t:1.1});if(pops.length>6)pops.shift();}
@@ -414,14 +424,14 @@ function boot(){
   $('r-detail').textContent=(g.stage+1)+'/'+STAGES.length+'번째 바다 · 이긴 상대 '+g.ate+'마리 · 아이템 '+g.picked+'개';$('r-best').textContent=(r.newBest?'새 기록! ':'')+'가장 멀리 · '+farText(save.far);
   const a=$('again');a.textContent=g.stage&&!g.won?'이 바다부터 다시':'한 번 더 헤엄치기';a.dataset.sea=g.stage&&!g.won?g.stage:0;a.focus({preventScroll:true});$('result').scrollTop=0;/* 작은 화면에서도 제목과 그림부터 보이게 */
  }
- function seas(){const box=$('t-seas');box.replaceChildren();$('t-pick').hidden=!save.sea;SPECIES.forEach((P,w)=>{const l=STAGES.map((S,i)=>[S,i]).filter(x=>x[0].who===w);if(l[0][1]>save.sea)return;const row=document.createElement('div'),n=document.createElement('span');n.textContent=P.name;row.append(n);for(const[S,i]of l){const b=document.createElement('button');b.type='button';b.textContent=i+1;b.disabled=i>save.sea;b.dataset.sea=i;b.setAttribute('aria-label',(i+1)+'번째 '+S.sea+(b.disabled?', 아직 못 가요':'부터 시작'));b.onclick=()=>start(null,i);row.append(b);}box.append(row);});const on=$('resume-sea');on.hidden=!save.sea||save.sea<1;on.textContent=(save.sea+1)+'번째 바다부터 이어 하기';}
+ function seas(){const box=$('t-seas');box.replaceChildren();$('t-pick').hidden=!save.sea;SPECIES.forEach((P,w)=>{const l=STAGES.map((S,i)=>[S,i]).filter(x=>x[0].who===w);if(l[0][1]>save.sea)return;const row=document.createElement('div'),n=document.createElement('span');n.textContent=P.name;row.append(n);for(const[S,i]of l){const b=document.createElement('button');b.type='button';b.textContent=i+1;b.disabled=i>save.sea;b.dataset.sea=i;b.setAttribute('aria-label',(i+1)+'번째 '+S.sea+(b.disabled?', 아직 못 가요':'부터 시작'));b.onclick=()=>start(null,i);row.append(b);}box.append(row);});$('again-dream').hidden=!save.dream;const on=$('resume-sea');on.hidden=!save.sea||save.sea<1;on.textContent=(save.sea+1)+'번째 바다부터 이어 하기';}
  function title(){g=null;cancelAnimationFrame(raf);raf=0;only('title');$('t-best').textContent=save.far||save.plays?'가장 멀리 · '+farText(save.far):'';seas();sound();modes();}
  function sound(){for(const id of['sound','sound2']){const b=$(id);b.setAttribute('aria-pressed',String(save.sound));b.textContent=save.sound?'소리 · 켜짐':'소리 · 꺼짐';}}
  function modes(){const pc=!touchy();for(const m of document.querySelectorAll('.j2-modes'))m.hidden=pc;for(const b of document.querySelectorAll('[data-mode]')){const on=b.dataset.mode===save.mode;b.setAttribute('aria-pressed',String(on));}for(const p of document.querySelectorAll('.j2-how'))p.textContent=pc?'마우스를 따라 헤엄쳐요. 화살표 키도 돼요. 누르거나 스페이스를 누르면 쌩!':HOW[save.mode]+'. 손을 떼도 계속 헤엄쳐요. 다른 손가락으로 누르면 쌩!';}
  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{save.mode=b.dataset.mode;keep();modes();};
  function pause(on){if(!g||g.state!=='play')return;paused=on;if(on){letGo();only('pause-panel');$('resume').focus();}else{only(null);go();}}
  for(const id of['sound','sound2'])$(id).onclick=()=>{save.sound=!save.sound;keep();sound();if(save.sound)wake();else if(window.DokdoLoud&&window.DokdoLoud.stop)window.DokdoLoud.stop();};
- $('start').onclick=()=>start();$('resume-sea').onclick=()=>start(null,save.sea);$('again').onclick=()=>start(null,+$('again').dataset.sea||0);$('home').onclick=title;$('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false);$('m-go').onclick=()=>{paused=false;only(null);const S=STAGES[g.stage];banner((g.stage+1)+' · '+S.sea,S.tip,3400);go();};$('restart').onclick=()=>start();$('quit').onclick=()=>{paused=false;g.state='over';finish();};
+ $('start').onclick=()=>{wake();if(save.dream)start();else dream();};$('d-go').onclick=()=>{save.dream=true;keep();start();};$('again-dream').onclick=()=>{wake();dream();};$('resume-sea').onclick=()=>start(null,save.sea);$('again').onclick=()=>start(null,+$('again').dataset.sea||0);$('home').onclick=title;$('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false);$('m-go').onclick=()=>{paused=false;only(null);const S=STAGES[g.stage];banner((g.stage+1)+' · '+S.sea,S.tip,3400);go();};$('restart').onclick=()=>start();$('quit').onclick=()=>{paused=false;g.state='over';finish();};
  const bb=$('boost');bb.addEventListener('pointerdown',e=>{e.preventDefault();press=true;try{bb.setPointerCapture(e.pointerId);}catch(x){}});for(const k of['pointerup','pointercancel','lostpointercapture'])bb.addEventListener(k,()=>{press=false;});bb.addEventListener('contextmenu',e=>e.preventDefault());
  const at=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
  cv.addEventListener('pointerdown',e=>{if(!g||g.state!=='play'||paused)return;e.preventDefault();const p=at(e);try{cv.setPointerCapture(e.pointerId);}catch(x){}
