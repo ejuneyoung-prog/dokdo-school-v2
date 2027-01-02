@@ -20,3 +20,5 @@
 .jari2-page .j-goal{align-content:center}.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 130px)}
 @media (max-height:460px){.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 74px)}}
 .j2-modes[hidden]{display:none}
+.jari2-page .j-goal span{font-weight:700}.jari2-page .j-hud.open .j-goal{background:#fff6be;box-shadow:0 0 0 3px #e0962a}.j2-life{top:calc(env(safe-area-inset-top,0px) + 98px)}.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 146px)}
+@media (max-height:460px){.j2-life{top:calc(env(safe-area-inset-top,0px) + 96px)}.jari2-page .j-banner{top:calc(env(safe-area-inset-top,0px) + 96px)}}

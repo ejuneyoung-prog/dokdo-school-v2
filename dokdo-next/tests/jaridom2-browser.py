@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     check('three ways to steer are offered, pushing first', pg.evaluate("document.querySelectorAll('#title [data-mode]').length===3&&document.querySelector('#title [data-mode=drag]').getAttribute('aria-pressed')==='true'&&document.getElementById('t-seas').hidden"))
     shot(pg, '1-title')
     tap(pg, '#start')
-    check('it starts as a tiny young fish', until(pg, f"{T}.game()&&{G}.state==='play'") and pg.evaluate("document.getElementById('h-count').textContent").startswith('0.'))
+    check('it starts as a tiny young fish', until(pg, f"{T}.game()&&{G}.state==='play'") and pg.evaluate("document.getElementById('h-count').textContent").startswith('0.') and pg.evaluate("document.getElementById('h-goal').textContent==='목표 1.5cm'"))
     check('hearts and the dash button show; the stick stays away', pg.evaluate("document.getElementById('hearts').textContent.includes('❤️❤️❤️')&&!document.getElementById('boost').hidden&&getComputedStyle(document.querySelector('.joystick')).display==='none'"))
     # 조용한 바다: 물고기는 멀리, 쓰레기와 사건은 오지 않게
     QUIET = f"(()=>{{const g={G},m=g.me;g.fish.forEach(f=>{{f.x=f.tx=m.x+700;f.y=f.ty=m.y+700;f.think=1e9;f.m=m.m}});g.bad.forEach(b=>{{b.x=m.x-600;b.y=m.y+600}});g.items=[];g.kelp=[];g.itemT=g.rushT=g.sweepT=1e9;g.inv=0}})()"
@@ -115,10 +115,21 @@ with sync_playwright() as pw:
     BUMP = f"(()=>{{const g={G},m=g.me;g.inv=0;g.fish[0]={{id:1,x:m.x,y:m.y,a:0,m:Math.max(90,m.m*1.5),kind:4,think:1e9,tx:m.x,ty:m.y}}}})()"
     pg.evaluate(BUMP)
     check('the shield takes one bump', until(pg, f"!({G}.fx.shield>0)&&{G}.hearts===3", 3000))
+    # 강치 부르기, 두 배 커지기, 반짝 무적
+    pg.evaluate(QUIET)
+    pg.evaluate(f"(()=>{{const g={G},m=g.me;for(let i=0;i<3;i++)Object.assign(g.fish[i],{{x:m.x+170-i*150,y:m.y+190,tx:m.x+170-i*150,ty:m.y+190,m:60,kind:i+1}});for(const k of ['call','giant','star'])g.items.push({{k,x:m.x,y:m.y,ph:0,life:20}})}})()")
+    check('calling brings the sea lion, and doubling makes it big', until(pg, f"!!{G}.ally&&{G}.me.giant>1.7", 3000))
+    shot(pg, '2a-help')
+    check('it drives the big fish away', until(pg, f"{G}.ally&&{G}.ally.n>=1", 5000))
+    pg.evaluate(f"(()=>{{const g={G};g.fx={{}};g.ally=null;g.me.giant=1;g.wasGiant=false}})()")
     # 다 자라면 바다가 넓어지고 나는 다시 작아 보인다
     pg.evaluate(QUIET)
     pg.evaluate(f"(()=>{{const g={G};g.me.m=99.95;g.inv=3;g.food.push({{k:'shrimp',x:g.me.x,y:g.me.y,ph:0}})}})()")
-    check('full-grown, the next and wider sea opens', until(pg, f"{G}.stage===1&&{G}.me.m<40&&document.getElementById('h-sea').textContent.includes('바닷말 숲')", 3000))
+    check('full-grown, the way to the next sea opens and the goal says so', until(pg, f"!!{G}.gate&&{G}.stage===0&&document.getElementById('h-goal').textContent.includes('물길')&&document.getElementById('banner-big').textContent==='이 바다에서는 다 컸어요!'", 3000))
+    pg.wait_for_timeout(500)
+    shot(pg, '2b-gate')
+    pg.evaluate(f"(()=>{{const g={G};g.me.x=g.gate.x;g.me.y=g.gate.y}})()")
+    check('going in, the next and wider sea opens', until(pg, f"{G}.stage===1&&{G}.me.m<40&&document.getElementById('h-sea').textContent.includes('바닷말 숲')", 3000))
     k0 = pg.evaluate(f'{T}.cam().k')
     shot(pg, '3-zoom')
     pg.wait_for_timeout(1500)

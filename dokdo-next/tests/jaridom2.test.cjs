@@ -12,7 +12,8 @@ test('the sea grows with the fish: five seas, each wider, each with other fish a
 });
 test('full-grown in one sea, it enters the next as a small fish again, longer than before and with one heart back',()=>{
  const g=quiet(0);g.hearts=1;g.me.m=99.9;const r=J.radius(g.me.m);g.food[0].x=g.me.x;g.food[0].y=g.me.y;J.step(g,1/60,still);
- a.equal(g.stage,1);a.equal(g.me.m,J.START);a.ok(J.radius(g.me.m)<r/2,'small on the screen');a.ok(J.cmOf(1,g.me.m)>=1.5);a.equal(g.hearts,2);a.ok(g.events.some(e=>e.t==='stage'&&e.zoom>2));a.ok(g.inv>2);a.equal(g.state,'play');
+ a.equal(g.stage,0,'eating alone never jumps to the next sea');a.ok(g.gate&&g.events.some(e=>e.t==='full'),'the way opens instead');a.ok(Math.hypot(g.gate.x-g.me.x,g.gate.y-g.me.y)>200);for(let i=0;i<60;i++)J.step(g,1/60,still);a.equal(g.stage,0);a.ok(g.me.m<=100);g.me.x=g.gate.x;g.me.y=g.gate.y;J.step(g,1/60,still);
+ a.equal(g.stage,1);a.equal(g.gate,null);a.equal(g.me.m,J.START);a.ok(J.radius(g.me.m)<r/2,'small on the screen');a.ok(J.cmOf(1,g.me.m)>=1.5);a.equal(g.hearts,2);a.ok(g.events.some(e=>e.t==='stage'&&e.zoom>2));a.ok(g.inv>2);a.equal(g.state,'play');
  const last=quiet(4);last.me.m=99.99;last.food[0].k='shrimp';last.food[0].x=last.me.x;last.food[0].y=last.me.y;J.step(last,1/60,still);a.equal(last.won,true);a.equal(last.state,'over');a.ok(Math.abs(last.best-17)<1e-9);
 });
 test('a swim starts safely in every sea, with plenty to eat close by',()=>{for(let st=0;st<5;st++)for(let s=1;s<12;s++){const g=J.create(s,st),me=g.me;a.ok(g.food.filter(f=>Math.hypot(f.x-me.x,f.y-me.y)<400).length>=25);for(const f of g.fish)a.ok(Math.hypot(f.x-me.x,f.y-me.y)>280);for(const b of g.bad)a.ok(Math.hypot(b.x-me.x,b.y-me.y)>280);a.ok(g.inv>2);}});
@@ -27,7 +28,7 @@ test('the dash is fast, uses its own energy and not the body, and comes back by 
  let out=false;for(let i=0;i<600;i++){h.food.length=0;J.step(h,1/60,{a:Math.PI/2*(i%4),boost:true});out=out||!h.boosting;}a.ok(out,'it runs out');h.me.x=h.me.y=750;for(let i=0;i<600;i++)J.step(h,1/60,{a:i/30});a.ok(h.energy>80);
 });
 test('every item does what its card says',()=>{
- a.ok(J.ITEM_IDS.length>=7);for(const k of J.ITEM_IDS){const I=J.ITEMS[k];a.ok(I.icon&&I.name&&I.tip);}
+ a.ok(J.ITEM_IDS.length>=10);for(const k of J.ITEM_IDS){const I=J.ITEMS[k];a.ok(I.icon&&I.name&&I.tip);}
  let g=quiet(2);J.take(g,'boost');g.energy=40;for(let i=0;i<30;i++)J.step(g,1/60,{a:0});a.ok(g.boosting&&g.energy>=40,'no energy used');
  g=quiet(2);J.take(g,'shield');put(g,{m:60});J.step(g,1/60,still);a.equal(g.hearts,J.HEARTS);a.equal(g.fx.shield,0);a.ok(g.events.some(e=>e.t==='shield'));
  g=quiet(0);J.take(g,'magnet');g.food[0].x=g.me.x+220;g.food[0].y=g.me.y;for(let i=0;i<40;i++)J.step(g,1/60,{a:Math.PI,power:.35});a.ok(g.me.m>J.START,'food comes');
@@ -36,6 +37,24 @@ test('every item does what its card says',()=>{
  g=quiet(0);g.bad[0]={k:'bag',x:g.me.x+200,y:g.me.y,a:0,ph:0};J.take(g,'sweep');a.ok(!g.bad.some(b=>Math.hypot(b.x-g.me.x,b.y-g.me.y)<400));
  g=quiet(0);g.hearts=1;J.take(g,'heart');a.equal(g.hearts,2);g.hearts=3;J.take(g,'heart');a.equal(g.hearts,3);
  const seen=new Set();for(let s=1;s<30;s++){const q=J.create(s);q.hearts=2;q.inv=1e9;for(let i=0;i<900;i++){J.step(q,1/30,{a:i/20});for(const o of q.items)seen.add(o.k);}}a.equal(seen.size,J.ITEM_IDS.length,'all of them turn up');
+});
+test('doubling makes it look and count twice as big for a while, then it is safe for a moment',()=>{
+ const g=quiet(2);g.me.m=40;const r=J.bodyOf(g.me);put(g,{m:100,x:g.me.x+400,tx:g.me.x+400});a.equal(J.beats(g.fish[0],g.me),true);J.take(g,'giant');for(let i=0;i<40;i++)J.step(g,1/60,still);a.ok(J.bodyOf(g.me)>r*1.7);a.equal(J.beats(g.me,g.fish[0]),true,'even big ones lose');
+ g.fish[0].x=g.me.x;g.fish[0].y=g.me.y;J.step(g,1/60,still);a.equal(g.ate,1);a.equal(g.hearts,3);g.fx.giant=.01;J.step(g,1/60,still);J.step(g,1/60,still);a.ok(g.inv>1);for(let i=0;i<60;i++)J.step(g,1/60,still);a.ok(J.bodyOf(g.me)<J.radius(g.me.m)*1.1);
+});
+test('five seconds of star: nothing can hurt it, and big fish are pushed away',()=>{
+ a.equal(J.ITEMS.star.sec,5);const g=quiet(3);J.take(g,'star');put(g,{m:150});g.bad[0]={k:'net',x:g.me.x,y:g.me.y,a:0,ph:0};J.step(g,1/60,still);a.equal(g.hearts,3);a.equal(g.me.m,J.START);a.ok(g.events.some(e=>e.t==='shove'));a.ok(Math.hypot(g.fish[0].x-g.me.x,g.fish[0].y-g.me.y)>25);a.equal(J.bump(g,'방어 떼',0,0),false);
+ for(let i=0;i<299;i++)J.step(g,1/60,still);J.step(g,1/60,still);J.step(g,1/60,still);a.ok(g.inv>1,'a moment of safety when it ends');for(let i=0;i<100;i++)J.step(g,1/60,still);put(g,{m:150});g.inv=0;J.step(g,1/60,still);a.equal(g.hearts,2,'only for five seconds');
+});
+test('the sea lion comes when called, clears the big fish and not the small ones, and guards until it leaves',()=>{
+ const g=quiet(3);g.me.m=40;for(let i=0;i<3;i++)g.fish[i]={id:i+1,x:g.me.x+150+i*60,y:g.me.y+120,a:0,m:120,kind:4,think:1e9,tx:g.me.x+150+i*60,ty:g.me.y+120};g.fish[3]={id:9,x:g.me.x-200,y:g.me.y-90,a:0,m:15,kind:0,think:1e9,tx:g.me.x-200,ty:g.me.y-90};
+ J.take(g,'call');a.ok(g.ally);a.equal(J.bump(g,'돌돔',0,0),false);let n=0;for(let i=0;i<300;i++){J.step(g,1/60,{a:i/30,power:.35});n+=g.events.filter(e=>e.t==='saved').length;}a.ok(n>=3,'cleared '+n);a.ok(g.fish.some(f=>f.id===9),'small ones are left for me');a.equal(g.hearts,3);
+ for(let i=0;i<200;i++)J.step(g,1/60,still);a.equal(g.ally,null);
+});
+test('when several big fish are after me, something that saves me appears ahead',()=>{for(let s=1;s<20;s++){const g=quiet(3,s);g.me.m=30;for(let i=0;i<3;i++)g.fish[i]={id:i,x:g.me.x-200-i*20,y:g.me.y+i*30,a:0,m:100,kind:4,think:1e9,tx:0,ty:0,mode:'hunt',at:'me'};a.equal(J.hunters(g),3);g.itemT=0;J.step(g,1/60,still);const o=g.items[0];a.ok(['star','call','giant','shield'].includes(o.k));a.ok(Math.abs(Math.atan2(o.y-g.me.y,o.x-g.me.x))<.6&&Math.hypot(o.x-g.me.x,o.y-g.me.y)<340);}});
+test('other fish want shrimp too: they grow on it, but they are not clever and miss many',()=>{
+ const g=quiet(2);g.fish[0]={id:1,x:g.me.x+500,y:g.me.y-500,a:0,m:50,kind:4,think:1e9,tx:g.me.x+500,ty:g.me.y-500};J.step(g,1/60,still);a.ok(g.fish[0].m>55);a.ok(g.events.some(e=>e.t==='rival'));
+ for(let i=1;i<5;i++)a.ok(J.STAGES[i].smart>J.STAGES[i-1].smart);a.ok(J.STAGES[4].smart<.5);
 });
 test('a bump costs a heart and some size, then it swims on; only the third one asks a question',()=>{
  const g=quiet(1);g.me.m=40;for(let n=1;n<=3;n++){g.inv=0;put(g,{m:90});J.step(g,1/60,still);a.equal(g.hearts,3-n);a.equal(g.state,n<3?'play':'ask');a.ok(n>2||g.inv>1);}

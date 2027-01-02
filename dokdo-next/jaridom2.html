@@ -29,7 +29,7 @@
  <canvas id="sea" tabindex="-1" role="img" aria-label="독도 바닷속에서 먹이를 먹으며 자라는 자리돔 한 마리와 다른 물고기들"></canvas>
  <div class="j-hud" id="hud" hidden>
   <div class="j-count"><b id="h-count">0.5</b><small>cm</small></div>
-  <div class="j-goal"><strong id="h-sea"></strong><progress id="h-bar" max="90" value="0" aria-label="다음 바다까지"></progress></div>
+  <div class="j-goal"><strong id="h-sea"></strong><progress id="h-bar" max="90" value="0" aria-label="다음 바다까지"></progress><span id="h-goal"></span></div>
   <button type="button" id="pause" class="j-pause" aria-label="잠시 멈춤">Ⅱ</button>
  </div>
  <div class="j2-life" id="life" hidden><span id="hearts" role="img" aria-label="기운 3개"></span><div id="fx" class="j2-fx" aria-hidden="true"></div></div>
@@ -40,7 +40,7 @@
  <section class="j-panel" id="title" aria-labelledby="t-name">
   <p class="j-eyebrow">DAMSELFISH 2 · GROW</p>
   <h1 id="t-name">자리돔 2 · 커지는 바다</h1>
-  <p class="j-lead">0.5cm 새끼가 17cm 어른이 될 때까지, 바다 다섯 곳을 헤엄쳐요.</p>
+  <p class="j-lead"><b>목표</b> · 목표 크기까지 자라면 다음 바다로 가는 물길이 열려요. 바다 다섯 곳을 지나 17cm 어른이 되세요!</p>
   <ul class="j2-rules"><li><i style="background:#d7ff8a" aria-hidden="true"></i>연두 테 물고기는 이길 수 있어요</li><li><i style="background:#ff5a4e" aria-hidden="true"></i>빨간 테 물고기와 쓰레기는 피해요</li><li><i style="background:#bfeaf7" aria-hidden="true"></i>방울 속 아이템을 잡아요</li></ul>
   <div class="j2-modes" role="group" aria-label="조작 고르기">
    <button type="button" data-mode="drag" aria-pressed="true"><svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="40" cy="17" r="8" fill="currentColor"/><path d="M26 23l9-4" stroke="currentColor" stroke-width="3"/></svg>밀기</button>
@@ -53,14 +53,15 @@
   <p class="j-best" id="t-best"></p>
   <button type="button" class="j-chip" id="sound" aria-pressed="true">소리 · 켜짐</button>
   <details class="j-facts"><summary>사실과 상상, 자료 출처</summary>
-   <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 무리를 지어 살고, 6~8월에 알을 낳습니다. 부산과 울산 바다에서는 8~9월에 몸길이 0.5~1.5cm인 새끼가 많이 보였습니다. 다 자라면 17cm쯤까지 큽니다. 용치놀래기, 망상어, 말쥐치, 돌돔, 벵에돔, 연어병치, 방어, 혹돔도 독도 바다에서 볼 수 있는 물고기입니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다.</p>
-   <p><b>상상</b> · 먹으면 곧바로 자라는 것, 자랄 때마다 다른 바다로 가는 것, 1.5cm와 17cm 사이의 크기를 나눈 것, 자리돔이 독도새우나 다른 물고기가 남긴 먹이를 먹는 것, 물고기끼리 부딪혀 이기고 지는 것, 아이템과 물살은 모두 놀이를 위해 지어낸 것입니다. 쓰레기를 삼키면 작아진다는 것도 놀이 규칙입니다. 독도새우는 깊은 바다에 살아서 얕은 바다의 자리돔과 만나지 않습니다.</p>
+   <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 무리를 지어 살고, 6~8월에 알을 낳습니다. 부산과 울산 바다에서는 8~9월에 몸길이 0.5~1.5cm인 새끼가 많이 보였습니다. 다 자라면 17cm쯤까지 큽니다. 용치놀래기, 망상어, 말쥐치, 돌돔, 벵에돔, 연어병치, 방어, 혹돔도 독도 바다에서 볼 수 있는 물고기입니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다. 옛날 독도에는 강치가 무리 지어 살았지만 지금은 사라졌습니다.</p>
+   <p><b>상상</b> · 먹으면 곧바로 자라는 것, 빛나는 물길로 다른 바다에 가는 것, 다른 물고기가 새우를 먹고 금세 커지는 것, 1.5cm와 17cm 사이의 크기를 나눈 것, 자리돔이 독도새우나 다른 물고기가 남긴 먹이를 먹는 것, 물고기끼리 부딪혀 이기고 지는 것, 아이템과 물살, 강치가 구하러 오는 것은 모두 놀이를 위해 지어낸 것입니다. 쓰레기를 삼키면 작아진다는 것도 놀이 규칙입니다. 독도새우는 깊은 바다에 살아서 얕은 바다의 자리돔과 만나지 않습니다.</p>
    <ul>
     <li><a href="https://www.korea.kr/briefing/policyBriefingView.do?newsId=148782503" target="_blank" rel="noopener noreferrer">해양수산부 「독도주변 해양생태조사 결과」 2014</a> (흔한 물고기의 변화)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=134" target="_blank" rel="noopener noreferrer">독도연구소 「해양생태계」</a> (암반 지역의 물고기, 얕은 바닷말 숲의 어린 물고기)</li>
     <li><a href="https://koreascience.kr/article/JAKO202217157870614.pdf" target="_blank" rel="noopener noreferrer">이용득·이강민·곽우석 「과학잠수관찰을 통한 남해동부연안의 어류상」 2022</a> (새끼의 크기, 무리, 알 낳는 때)</li>
     <li><a href="https://www.fishbase.se/summary/Chromis-notata.html" target="_blank" rel="noopener noreferrer">FishBase · Chromis notata</a> (다 자란 크기)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82" target="_blank" rel="noopener noreferrer">한국해양과학기술원 · 독도 섬효과</a> (플랑크톤과 먹이 관계)</li>
+    <li><a href="https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=10&amp;docSeq=45126&amp;menuSeq=971" target="_blank" rel="noopener noreferrer">대한민국 해양수산부 · 독도 강치 연구 발표(2022)</a></li>
     <li><a href="https://kbmaeil.com/article/201805040221061" target="_blank" rel="noopener noreferrer">경북매일 2018</a> (독도새우 세 종과 사는 깊이)</li>
    </ul>
    <p>기록은 이 기기에만 저장하고 어디로도 보내지 않습니다.</p>
