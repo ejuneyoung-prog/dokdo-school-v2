@@ -7,9 +7,9 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#1d6c86">
 <meta name="robots" content="noindex">
-<meta name="description" content="자리돔 2 · 커지는 바다: 플랑크톤과 독도새우를 먹으면 몸집이 커지고, 버려진 쓰레기를 삼키면 작아지는 놀이. 기록은 이 기기에만 저장합니다.">
+<meta name="description" content="고래의 꿈: 0.5cm 새끼 자리돔에서 시작해 바다 스물네 곳을 지나 23m 고래까지 자라는 놀이. 기록은 이 기기에만 저장합니다.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<title>자리돔 2 · 커지는 바다 · 독도 코리아 스쿨</title>
+<title>고래의 꿈 · 독도 코리아 스쿨</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
 <link rel="stylesheet" href="./assets/games.css">
@@ -24,40 +24,49 @@
 </head>
 <body class="play-page jari-page jari2-page">
 <a class="skip" href="#start">놀이로 바로가기</a>
-<nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 코리아 어드벤처로 돌아가기"><span>← 어드벤처</span></a><span class="way-here">지금 · 자리돔 2</span></nav>
+<nav class="way" aria-label="길잡이"><a class="way-home" href="./" aria-label="홈 · 처음 화면으로"><b aria-hidden="true">⌂</b><span>홈</span></a><a class="way-up" href="./games.html" aria-label="독도 코리아 어드벤처로 돌아가기"><span>← 어드벤처</span></a><span class="way-here">지금 · 고래의 꿈</span></nav>
 <main id="main" class="j-stage">
- <canvas id="sea" tabindex="-1" role="img" aria-label="독도 바닷속에서 먹이를 먹으며 커지는 자리돔 한 마리와 다른 물고기들"></canvas>
+ <canvas id="sea" tabindex="-1" role="img" aria-label="독도 바닷속에서 먹이를 먹으며 자라는 나와 다른 물고기들"></canvas>
  <div class="j-hud" id="hud" hidden>
-  <div class="j-count j2-size"><small>몸집</small><b id="h-count">10</b></div>
-  <div class="j-goal"><strong id="h-sea"></strong><progress id="h-bar" max="20" value="0" aria-hidden="true"></progress><span id="h-goal"></span></div>
+  <div class="j-count"><b id="h-count">0.5</b><small id="h-unit">cm</small></div>
+  <div class="j-goal"><strong id="h-sea"></strong><progress id="h-bar" max="90" value="0" aria-label="다음 바다까지"></progress><span id="h-goal"></span></div>
   <button type="button" id="pause" class="j-pause" aria-label="잠시 멈춤">Ⅱ</button>
  </div>
- <div class="j2-board" id="board" hidden><b>몸집 순서</b><ol id="board-list"></ol></div>
+ <div class="j2-life" id="life" hidden><span id="hearts" role="img" aria-label="기운 3개"></span><div id="fx" class="j2-fx" aria-hidden="true"></div></div>
  <div class="j-banner" id="banner" hidden><b id="banner-big"></b><span id="banner-small"></span></div>
- <button type="button" id="boost" class="j-boost" hidden aria-label="빠르게 헤엄치기. 누르는 동안 몸집이 조금씩 줄어듭니다"><b aria-hidden="true">≫</b><span id="boost-text">쌩!</span></button>
+ <button type="button" id="boost" class="j-boost j2-boost" hidden aria-label="쌩! 누르는 동안 빠르게 헤엄치기"><b aria-hidden="true">≫</b><span>쌩!</span></button>
  <p class="j-sr" id="live" aria-live="polite"></p>
 
  <section class="j-panel" id="title" aria-labelledby="t-name">
-  <p class="j-eyebrow">DAMSELFISH 2 · GROW</p>
-  <h1 id="t-name">자리돔 2 · 커지는 바다</h1>
-  <p class="j-lead">작은 자리돔 한 마리로 시작해요. 먹을수록 몸집이 커져요. 몸집 300이 되면 독도 바다의 으뜸이에요!</p>
-  <ul class="j-tips">
-   <li><i class="i-move" aria-hidden="true">☝</i><span><b>움직이기</b> 동그라미를 밀거나, 가고 싶은 쪽을 누르고 있어요 <small>살짝 밀면 천천히, 손을 떼면 떠 있어요 · 컴퓨터는 마우스나 방향키</small></span></li>
-   <li><i class="i-eat" aria-hidden="true">✦</i><span><b>커지기</b> 플랑크톤 +1, 독도새우 +8</span></li>
-   <li><i class="i-stop" aria-hidden="true">!</i><span><b>작아지기</b> 비닐 −4, 페트병 −6, 버려진 그물 −12 <small>빨간 점선이 쳐진 것은 먹이가 아니에요</small></span></li>
-   <li><i class="i-eat" aria-hidden="true">◎</i><span><b>들이받기</b> 연두 테 물고기는 나보다 작아요. 들이받으면 먹이를 남겨요 <small>빨간 테 물고기는 나보다 커요. 달아나요!</small></span></li>
-   <li><i class="i-ask" aria-hidden="true">?</i><span><b>들이받히면</b> 문제를 맞혀 한 번 더 헤엄쳐요</span></li>
-  </ul>
+  <p class="j-eyebrow">DREAM OF A WHALE</p>
+  <h1 id="t-name">고래의 꿈</h1>
+  <p class="j-lead"><b>0.5cm 새끼 자리돔의 꿈은 고래!</b> 크기가 이기는 바다예요. 작으면 상어도 자리돔에게 져요. 다 자라면 다른 물고기가 되고, 마지막에는 23m 고래가 돼요.</p>
+  <ul class="j2-rules"><li><i style="background:#d7ff8a" aria-hidden="true"></i>연두 테 물고기는 이길 수 있어요</li><li><i style="background:#ff5a4e" aria-hidden="true"></i>빨간 테 물고기와 쓰레기는 피해요</li><li><i style="background:#bfeaf7" aria-hidden="true"></i>방울 속 아이템을 잡아요</li></ul>
+  <div class="j2-modes" role="group" aria-label="조작 고르기">
+   <button type="button" data-mode="drag" aria-pressed="true"><svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="40" cy="17" r="8" fill="currentColor"/><path d="M26 23l9-4" stroke="currentColor" stroke-width="3"/></svg>밀기</button>
+   <button type="button" data-mode="follow" aria-pressed="false"><svg viewBox="0 0 64 44" aria-hidden="true"><ellipse cx="18" cy="16" rx="11" ry="7" fill="currentColor"/><path d="M8 16L2 10v12z" fill="currentColor"/><path d="M30 20l12 8" stroke="currentColor" stroke-width="3" stroke-dasharray="3 4"/><circle cx="50" cy="33" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg>따라오기</button>
+   <button type="button" data-mode="stick" aria-pressed="false"><svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="44" cy="26" r="15" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="48" cy="22" r="7" fill="currentColor"/></svg>동그라미</button>
+  </div>
+  <p class="j2-how"></p>
   <button type="button" class="primary j-start" id="start">헤엄치기 시작</button>
+  <button type="button" class="j-second" id="resume-sea" hidden></button>
+  <details class="j2-pick" id="t-pick" hidden><summary>바다 고르기</summary><div class="j2-seas" id="t-seas"></div></details>
   <p class="j-best" id="t-best"></p>
   <button type="button" class="j-chip" id="sound" aria-pressed="true">소리 · 켜짐</button>
   <details class="j-facts"><summary>사실과 상상, 자료 출처</summary>
-   <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 용치놀래기, 말쥐치, 돌돔, 벵에돔, 방어도 독도 바다에서 볼 수 있는 물고기입니다. 독도새우는 도화새우·가시배새우·물렁가시붉은새우를 함께 부르는 말로, 수심 150~300m에 삽니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다.</p>
-   <p><b>상상</b> · 먹으면 곧바로 몸집이 커지는 것, 자리돔이 독도새우나 다른 물고기가 남긴 먹이를 먹는 것, 물고기끼리 들이받아 이기고 지는 것, 몸집에 매긴 숫자와 이름은 모두 놀이를 위해 지어낸 것입니다. 쓰레기를 삼키면 작아진다는 것도 놀이 규칙입니다. 독도새우는 깊은 바다에 살아서 얕은 바다의 자리돔과 만나지 않습니다.</p>
+   <p><b>사실</b> · 자리돔은 2006년 뒤 독도 바다에서 가장 흔해진 물고기 가운데 하나입니다. 무리를 지어 살고, 6~8월에 알을 낳습니다. 부산과 울산 바다에서는 8~9월에 몸길이 0.5~1.5cm인 새끼가 많이 보였습니다. 다 자라면 17cm쯤까지 큽니다. 용치놀래기, 망상어, 말쥐치, 돌돔, 벵에돔, 연어병치, 방어, 혹돔도 독도 바다에서 볼 수 있는 물고기입니다. 혹돔은 독도 둘레에서 가장 큰 물고기로 알려져 있고 80cm가 넘는 것도 있으며, 밤에는 바위틈이나 굴속에서 잡니다. 말쥐치는 바닷물이 따뜻해지면서 늘었습니다. 방어는 150cm, 돌돔은 80cm, 벵에돔은 50cm, 용치놀래기는 34cm, 망상어는 24cm까지 자란 기록이 있습니다. 청새치는 290cm쯤이 흔하고, 청상아리는 동해에서 3m짜리가 잡힌 적이 있습니다. 고래는 물고기가 아니라 허파로 숨을 쉬는 젖먹이동물입니다. 밍크고래는 2025년 포항 앞바다에서 7m짜리가 발견됐습니다. 참고래는 대왕고래 다음으로 큰 동물로 23m쯤 되고, 2022년 동해에서 살아 있는 모습이 카메라에 담겼습니다. 독도 바다에서는 식물플랑크톤에서 동물플랑크톤과 어린 물고기로 먹이가 이어질 수 있습니다. 옛날 독도에는 강치가 무리 지어 살았지만 지금은 사라졌습니다.</p>
+   <p><b>상상</b> · 먹으면 곧바로 자라는 것, 다 자란 물고기가 다른 물고기로 바뀌는 것, 작은 상어나 청새치가 자리돔에게 지는 것, 물고기마다 지닌 재주, 해파리와 소용돌이, 대장, 물고기가 고래가 되는 것, 고래가 숨 쉬는 빛기둥, 대왕오징어와 겨루는 것, 빛나는 물길로 다른 바다에 가는 것, 다른 물고기가 새우를 먹고 금세 커지는 것, 바다마다 정한 크기(말쥐치의 크기도), 자리돔이 독도새우나 다른 물고기가 남긴 먹이를 먹는 것, 물고기끼리 부딪혀 이기고 지는 것, 아이템과 물살, 강치가 구하러 오는 것은 모두 놀이를 위해 지어낸 것입니다. 쓰레기를 삼키면 작아진다는 것도 놀이 규칙입니다. 청새치가 독도 바다에 산다는 기록과 고래를 독도 바로 곁에서 보았다는 기록은 찾지 못했습니다. 독도새우는 깊은 바다에 살아서 얕은 바다의 자리돔과 만나지 않습니다.</p>
+   <p><b>조심해요</b> · 진짜 바다에서는 센 물살, 소용돌이, 해파리, 버려진 그물 가까이 가지 않아요. 보이면 어른에게 알려요. 사람은 물속에서 숨을 쉴 수 없어요. 숨 오래 참기 놀이는 하지 않고, 물놀이는 꼭 어른과 함께해요.</p>
    <ul>
     <li><a href="https://www.korea.kr/briefing/policyBriefingView.do?newsId=148782503" target="_blank" rel="noopener noreferrer">해양수산부 「독도주변 해양생태조사 결과」 2014</a> (흔한 물고기의 변화)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=134" target="_blank" rel="noopener noreferrer">독도연구소 「해양생태계」</a> (암반 지역의 물고기, 얕은 바닷말 숲의 어린 물고기)</li>
+    <li><a href="https://koreascience.kr/article/JAKO202217157870614.pdf" target="_blank" rel="noopener noreferrer">이용득·이강민·곽우석 「과학잠수관찰을 통한 남해동부연안의 어류상」 2022</a> (새끼의 크기, 무리, 알 낳는 때)</li>
+    <li><a href="https://www.fishbase.se/summary/Chromis-notata.html" target="_blank" rel="noopener noreferrer">FishBase 자리돔</a> · <a href="https://www.fishbase.se/summary/13038" target="_blank" rel="noopener noreferrer">망상어</a> · <a href="https://www.fishbase.se/summary/5372" target="_blank" rel="noopener noreferrer">용치놀래기</a> · <a href="https://www.fishbase.se/summary/6537" target="_blank" rel="noopener noreferrer">벵에돔</a> · <a href="https://www.fishbase.se/summary/6532" target="_blank" rel="noopener noreferrer">돌돔</a> · <a href="https://www.fishbase.se/summary/381" target="_blank" rel="noopener noreferrer">방어</a> · <a href="https://www.fishbase.se/summary/223" target="_blank" rel="noopener noreferrer">청새치</a> (크기)</li>
+    <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=89" target="_blank" rel="noopener noreferrer">독도연구소 「어류」</a> (혹돔, 연어병치)</li>
+    <li><a href="https://mobile.newsis.com/view/NISX20260723_0003720907" target="_blank" rel="noopener noreferrer">뉴시스 2026 · 올해 동해안 상어 56마리 확인</a> (청상아리)</li>
+    <li><a href="https://www.twig24.com/news/local_gs/kynam_gs/2022/11/18/20221118500193" target="_blank" rel="noopener noreferrer">2022년 동해 고래 조사 보도</a> (참고래) · <a href="https://www.segye.com/newsView/20250507502941" target="_blank" rel="noopener noreferrer">세계일보 2025</a> (밍크고래)</li>
     <li><a href="https://www.dokdo.re.kr/home/cms/cmsCont.do?cntnts_sn=82" target="_blank" rel="noopener noreferrer">한국해양과학기술원 · 독도 섬효과</a> (플랑크톤과 먹이 관계)</li>
+    <li><a href="https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=10&amp;docSeq=45126&amp;menuSeq=971" target="_blank" rel="noopener noreferrer">대한민국 해양수산부 · 독도 강치 연구 발표(2022)</a></li>
     <li><a href="https://kbmaeil.com/article/201805040221061" target="_blank" rel="noopener noreferrer">경북매일 2018</a> (독도새우 세 종과 사는 깊이)</li>
    </ul>
    <p>기록은 이 기기에만 저장하고 어디로도 보내지 않습니다.</p>
@@ -67,9 +76,25 @@
  <section class="j-panel j-small" id="pause-panel" hidden aria-labelledby="p-name">
   <h2 id="p-name">잠시 멈춤</h2>
   <button type="button" class="primary" id="resume">이어서 헤엄치기</button>
+  <div class="j2-modes" role="group" aria-label="조작 고르기">
+   <button type="button" data-mode="drag" aria-pressed="true"><svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 4"/><circle cx="40" cy="17" r="8" fill="currentColor"/><path d="M26 23l9-4" stroke="currentColor" stroke-width="3"/></svg>밀기</button>
+   <button type="button" data-mode="follow" aria-pressed="false"><svg viewBox="0 0 64 44" aria-hidden="true"><ellipse cx="18" cy="16" rx="11" ry="7" fill="currentColor"/><path d="M8 16L2 10v12z" fill="currentColor"/><path d="M30 20l12 8" stroke="currentColor" stroke-width="3" stroke-dasharray="3 4"/><circle cx="50" cy="33" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg>따라오기</button>
+   <button type="button" data-mode="stick" aria-pressed="false"><svg viewBox="0 0 64 44" aria-hidden="true"><circle cx="44" cy="26" r="15" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="48" cy="22" r="7" fill="currentColor"/></svg>동그라미</button>
+  </div>
+  <p class="j2-how"></p>
   <button type="button" class="j-second" id="restart">처음부터 다시</button>
   <button type="button" class="j-second" id="quit">그만하고 결과 보기</button>
   <button type="button" class="j-chip" id="sound2" aria-pressed="true">소리 · 켜짐</button>
+ </section>
+
+ <section class="j-panel j-small j2-meet" id="meet" hidden aria-labelledby="m-name">
+  <p class="j-why" id="m-was"></p>
+  <h2 id="m-name"></h2>
+  <canvas id="m-pic" aria-hidden="true"></canvas>
+  <p class="j-rank" id="m-size"></p>
+  <p class="j-lead" id="m-fact"></p>
+  <p class="j2-gift" id="m-gift"></p>
+  <button type="button" class="primary" id="m-go">헤엄치러 가기</button>
  </section>
 
  <section class="j-panel j-small" id="ask" hidden aria-labelledby="ask-q">
@@ -81,15 +106,17 @@
  </section>
 
  <section class="j-panel j-small" id="result" hidden aria-labelledby="r-title">
-  <p class="j-eyebrow">MY BIGGEST FISH</p>
+  <p class="j-eyebrow">MY BIGGEST SWIM</p>
   <h2 id="r-title"></h2>
+  <canvas id="r-pic" aria-hidden="true" hidden></canvas>
+  <p class="j-lead" id="r-story" hidden>플랑크톤을 먹던 0.5cm 새끼가, 이제 23m 고래가 되었어요.</p>
   <div class="j-big" id="r-count"></div>
   <p class="j-rank" id="r-rank"></p>
   <p class="j-lead" id="r-detail"></p>
   <p class="j-best" id="r-best"></p>
   <button type="button" class="primary" id="again">한 번 더 헤엄치기</button>
   <button type="button" class="j-second" id="home">첫 화면</button>
-  <a class="j-second" href="./jaridom.html">자리돔 대행진(1편) 하러 가기</a>
+  <a class="j-second" href="./jaridom.html">자리돔 대행진 하러 가기</a>
   <a class="j-second" href="./games.html">다른 놀이 하러 가기</a>
  </section>
 </main>
